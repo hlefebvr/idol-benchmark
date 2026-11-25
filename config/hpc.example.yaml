@@ -1,0 +1,56 @@
+# HPC configuration template — copy to config/hpc.yaml and fill in.
+# config/hpc.yaml is gitignored; never commit credentials or private paths.
+
+hpc:
+  host: isdm                        # SSH alias/hostname
+  user: lefebvreh                   # HPC username
+  remote_root: /storage/simple/users/lefebvreh/idol-benchmark
+                                    # Absolute path on HPC; must not end in /
+
+slurm:
+  partition: cpu-dedicated          # SLURM partition name
+  account: ""                       # Leave empty if not required
+  qos: ""                           # Leave empty if not required
+  array_max_concurrent: 50          # Max simultaneously running array tasks
+  # Walltime for one solver task (seconds). Must exceed time_limit_s + overhead.
+  walltime_s: 4000
+  # Memory per task in megabytes (10 GB = 10240 MB).
+  mem_mb: 10240
+  # Number of CPUs per task (must be 1 unless explicitly approved).
+  cpus_per_task: 1
+
+modules:
+  # List of `module load` names needed on the HPC before compilation/running.
+  # Order matters. Leave empty list [] if no modules are needed.
+  load:
+    - gcc/11.3.0
+    - cmake/3.24.0
+    # - julia/1.9.4
+
+cplex:
+  # Absolute path to CPLEX Studio installation on HPC.
+  install_dir: /home/lefebvreh/Research/solvers/IBM/CPLEX_Studio2211
+  # Python version for CPLEX Python API (must match HPC Python).
+  python_version: "3.9"
+
+julia:
+  # Absolute path to Julia binary on HPC (leave empty to use PATH).
+  binary: ""
+  # Absolute path to Coluna.jl project directory on HPC.
+  coluna_project: ""
+
+gcg:
+  # Absolute path to GCG/SCIP binary on HPC.
+  binary: /home/lefebvreh/Research/solvers/gcg/bin/gcg
+
+resource_profile:
+  # Solver time limit in seconds (benchmark protocol: 3600).
+  time_limit_s: 3600
+  # Memory limit in bytes (benchmark protocol: 10 GB = 10737418240).
+  mem_limit_bytes: 10737418240
+  # Number of solver threads (benchmark protocol: 1).
+  threads: 1
+  # Random seed (applied where the solver API supports it).
+  seed: 0
+  # Relative optimality gap tolerance (benchmark protocol: 1e-4).
+  rel_gap: 1.0e-4

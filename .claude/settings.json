@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ssh isdm *)",
+      "Bash(./setup.sh *)",
+      "Bash(./analyze.sh *)",
+      "Bash(./submit.sh *)",
+      "Bash(rsync *)",
+      "Bash(CPLEX_HOME=* bash setup.sh *)",
+      "Bash(mkdir -p *)",
+      "Bash(chmod *)",
+      "Bash(cp *)",
+      "Bash(mv *)"
+    ]
+  }
+}

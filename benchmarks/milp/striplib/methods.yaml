@@ -1,0 +1,27 @@
+# Method registry for MILP/Striplib benchmark.
+# Each entry defines a stable method ID, human label and adapter reference.
+# Configuration details are in scripts/adapters/<method_id>/; freeze configs
+# before any campaign run and never silently change them.
+
+methods:
+  - id: cplex
+    label: "Direct CPLEX"
+    adapter: scripts/adapters/cplex/
+
+  - id: gcg
+    label: "GCG"
+    adapter: scripts/adapters/gcg/
+
+  - id: coluna
+    label: "Coluna.jl"
+    adapter: scripts/adapters/coluna/
+
+  - id: idol-bap-bare
+    label: "idol B&P (bare)"
+    adapter: scripts/adapters/idol_bap/
+    config: bare
+
+  - id: idol-bap-recommended
+    label: "idol B&P (recommended)"
+    adapter: scripts/adapters/idol_bap/
+    config: recommended

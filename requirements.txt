@@ -1,0 +1,10 @@
+# Pinned analysis dependencies.
+# Install with: python3 -m pip install -r requirements.txt
+# Solver-specific build dependencies (CPLEX Python API, Julia, GCG) are
+# installed separately; see config/hpc.example.yaml and task-specific notes.
+
+PyYAML==6.0.2
+Jinja2==3.1.4
+plotly==5.24.1
+pandas==2.2.3
+numpy==2.1.3

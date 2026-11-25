@@ -1,0 +1,139 @@
+IDOL-BENCHMARK — ORDERED IMPLEMENTATION ROADMAP
+================================================
+Fresh repository; read AGENTS.md and SPEC.md first. All tasks initially TODO.
+Work in order. [D] means present a decision/proposal to the maintainer before
+implementing that part; [H] means maintainer action or input is required.
+Do not submit real jobs, push or publish. Do not modify idol itself.
+No dedicated automated benchmark test suite. Use smoke runs and integrity checks.
+
+01 [TODO] Establish the minimal repository skeleton
+    Create the layout, README, ignored local config/data/build/log directories,
+    pinned analysis dependencies and reserved Robust/Bilevel sections. Keep
+    the three shell entry points small. Do not migrate the previous repo.
+    Done: documented local installation and clean Git status after generation.
+
+02 [TODO] [D] [H] Select and freeze the Striplib cohort
+    Inspect Striplib and actual instance/decomposition formats and download terms.
+    Propose approximately 200 diversified original MILPs, one decomposition each,
+    using reproducible selection independent of performance; include family,
+    size/structure metadata and checksums. Select five small local smoke instances.
+    Confirm with maintainer before locking. No silent replacement of failed cases.
+    Done: versioned complete manifest and reproducible input acquisition/staging.
+
+03 [TODO] Define the data, campaign and reference contracts
+    Implement a small manifest/schema and canonical result normalization with
+    explicit missing fields and status/reason/metric semantics. Generate the full
+    planned method-instance matrix; define reference reuse and chronological
+    baseline/previous/latest/release indexing. Document units and tolerances.
+    Done: complete deterministic plan and example schema (not fake real data).
+
+04 [TODO] [H] Configure the actual HPC environment
+    Ask for SSH host, remote paths, SLURM partition/account/QoS and array limits,
+    modules/compiler, CPLEX installation/license and GCG/Julia availability.
+    Define the common 3600s, 10 GB, one-thread profile, memory convention,
+    scheduler walltime overhead and measurement window. No credentials in Git.
+    Done: sanitized config template and documented actual prerequisites.
+
+05 [TODO] Implement direct CPLEX adapter
+    Solve original MILP; record status, reason, objective, valid best bound,
+    elapsed time, nodes and applicable stats. Handle infeasible, timeout, errors,
+    objective sense/constants and absent incumbents/bounds correctly.
+    Done: small local execution if licensed dependency available, otherwise
+    document blocked check. No expensive solve or HPC submission.
+
+06 [TODO] Implement GCG adapter
+    Use same MILP and supplied decomposition; pin GCG/SCIP and LP solver versions.
+    Normalize output and preserve native status/diagnostics; errors are unsolved.
+    Do not debug/patch GCG. Record metrics only when semantics are known.
+    Done: adapter, build/dependency instructions and small local check if possible.
+
+07 [TODO] Implement Coluna.jl adapter
+    Map supplied decomposition to equivalent Coluna formulation; use CPLEX for
+    pricing/master as supported; pin Julia/project manifest and precompile.
+    No silent decomposition or solver fallback. Failures are unsolved and reported.
+    Done: adapter, pinned environment and small local check if possible.
+
+08 [TODO] [D] Implement bare and recommended idol branch-and-price adapters
+    Use idol's own Striplib support; if required revision lacks it, report blocker.
+    Agree explicit bare configuration with maintainer; freeze it, no stabilization.
+    Recommended initially same base + Wentges(.4), temporary benchmark-side preset.
+    Once official idol preset exists, use it for compatible revisions and document
+    effective configuration. Both must solve original integer problem, with CPLEX.
+    Record any unavailable API or metric; never silently change algorithms.
+    Done: both configurations selectable, explicit and reproducible, smoke checked
+    where available. No pure column generation benchmark.
+
+09 [TODO] Implement ./setup.sh <hash-or-tag>
+    Resolve SHA/tag, stage benchmark snapshot and inputs on HPC, check dependencies,
+    build all needed adapters/solvers and precompile Julia as applicable. Prepare
+    the manifest and executable hashes; successful exit means fully ready.
+    Fail nonzero and invalidate stale readiness on any required failure. Do not
+    submit jobs or run lengthy optimizations. Document local smoke build procedure.
+    Done: explicit ready marker and actionable setup diagnostics; user can submit
+    immediately after successful setup. Actual remote verification needs access.
+
+10 [TODO] Implement ./submit.sh and ./submit.sh --local
+    SLURM arrays from immutable plan, no compile or downloads. Protect paths and
+    active jobs; resubmission completely replaces only selected campaign, with
+    generation isolation. Reuse retained external references, never erase them
+    during idol rerun. Local flag runs fixed small subset with isolated output,
+    no SSH or SLURM. No resume/failed-only mode. Include per-task atomic results,
+    error capture and accounting. Do not run actual sbatch as agent.
+    Done: user-facing submission instructions, local smoke/dry inspection and
+    safe reset semantics. Document how to cancel active jobs manually if needed.
+
+11 [TODO] Implement statistics collection and archive
+    Stage downloaded results, reconcile planned rows against terminal scheduler
+    states, normalize metrics and errors, validate checksums/schema/duplicates.
+    Promote complete campaigns atomically; label incomplete, don't advance
+    baseline/previous/latest until complete. Protect release and reference results.
+    Reimport is idempotent. Commit only compact stats and safe metadata, no logs.
+    Done: reliable collection and offline-readable archive with version records.
+
+12 [TODO] Implement scientific comparison and inconsistency reporting
+    Compare against references, baseline, previous and retained releases. Check
+    objective sense, feasible/infeasible contradictions, incompatible optima and
+    valid bound interval disjointness; separate disputed/invalid results from
+    verified failures and performance regressions. Provide reproducible instance
+    and method identifiers; do not patch external solvers or idol.
+    Done: concise report and normalized statuses; inspect failure/missing examples.
+
+13 [TODO] Implement common-denominator performance analysis
+    Exact solved-event ECDFs of wall time, nodes, comparable iterations and peak
+    memory; gap plot for valid gaps; all planned instances in denominator. Correct
+    proven infeasibility counts solved, failures never count at time cap. For
+    summaries penalize errors/timeouts at 3600s; missing distinct. Report metric
+    coverage, counts and units; paired comparisons and release evolution.
+    Done: numerical tables and plots with endpoints matching solved counts, no
+    silent denominator changes, no invented missing measurements.
+
+14 [TODO] Implement static interactive website and ./analyze.sh
+    Download by default; --no-download strictly local; same pipeline for CI.
+    Python/Jinja/Plotly, interactive legend, hover, zoom/export, sortable tables,
+    latest five methods and selectable revision comparisons, release history,
+    inconsistencies, metadata and download links. Empty site builds honestly.
+    Output site/ with relative paths, offline assets where practical. No push.
+    Done: local build from empty and saved data, no solver/HPC requirements for
+    offline analysis, inspect site visually.
+
+15 [TODO] Implement GitHub Actions Pages deployment
+    .github/workflows/pages.yml runs on push to main, optional manual dispatch.
+    Install pinned analysis dependencies, run ./analyze.sh --no-download,
+    upload site/ artifact and deploy with official Pages actions, least privilege
+    and concurrency. No HPC connection, secrets, licensed solver or job submission.
+    Document Pages settings and URL/base path; no visibility changes. Build fails
+    on broken input/site rather than deploying misleading plots.
+    Done: reviewed workflow and README instructions; actual deployment is the
+    maintainer's push. Report any Pages plan/permissions blocker.
+
+16 [TODO] [H] First campaign handoff and operational walkthrough
+    Demonstrate exact commands for setup, local smoke, HPC submit, local analyze,
+    then maintainer review/commit/push. Report any unmet prerequisites; do not run
+    actual HPC campaign yourself. Provide a concise operational checklist and
+    instructions for reruns, reference reuse, new revisions and release retention.
+    Done: maintainer can execute campaign independently. Do not manufacture data
+    to demonstrate success; actual campaign results are a separate human action.
+
+LATER (not part of first implementation): Robust and Bilevel campaigns; new
+instance cohorts; additional methods; official idol preset integration when ready.
+No speculative benchmark framework or separate pure-CG campaign.

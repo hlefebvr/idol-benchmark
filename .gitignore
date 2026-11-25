@@ -1,0 +1,67 @@
+# Local configuration (contains HPC credentials and private paths)
+config/hpc.yaml
+config/hpc.local.yaml
+
+# Generated site output (built by CI or analyze.sh)
+site/
+
+# Local build artifacts
+build/
+*.egg-info/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Local solver/adapter build directories (per revision)
+hpc_build/
+local_build/
+
+# Python virtual environment
+.venv/
+
+# Striplib API cache (large, not version-controlled)
+.striplib_cache.json
+
+# Compiled binaries and shared libraries — solvers (GCG, Coluna, CPLEX) and
+# adapter objects are never committed; setup.sh installs them on the target machine
+*.so
+*.so.*
+*.a
+*.o
+*.dylib
+*.exe
+
+# GCG installation/build tree (if cloned locally for reference)
+gcg/
+soplex/
+
+# Julia depot and package precompile cache
+julia_depot/
+*.ji
+*.jld2
+
+# Local smoke run output (isolated, not production)
+local_results/
+
+# Raw logs (kept locally/HPC only, never committed)
+logs/
+*.log
+
+# Local data staging (inputs may not be redistributable)
+data/
+
+# Julia artifacts
+*.ji
+Manifest.toml
+
+# HPC readiness markers with absolute paths or secrets
+.ready
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+*.swp
