@@ -118,6 +118,15 @@ COLLECT_ARGS=(
 
 python3 "$REPO/scripts/collect.py" "${COLLECT_ARGS[@]}"
 
+# ── Scientific comparison and inconsistency report ────────────────────────────
+echo ""
+echo "Running comparison ..."
+
+COMPARE_ARGS=("--results" "$REPO/results")
+[[ "$DRY_RUN" -eq 1 ]] && COMPARE_ARGS+=("--dry-run")
+
+python3 "$REPO/scripts/compare.py" "${COMPARE_ARGS[@]}"
+
 # ── Build static website ──────────────────────────────────────────────────────
 # Implemented in task 14. For now, report what is available.
 echo ""
