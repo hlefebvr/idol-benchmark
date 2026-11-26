@@ -140,24 +140,19 @@ PERF_ARGS=(
 python3 "$REPO/scripts/analyze_perf.py" "${PERF_ARGS[@]}"
 
 # ── Build static website ──────────────────────────────────────────────────────
-# Implemented in task 14. For now, report what is available.
 echo ""
-echo "Website generation: not yet implemented (task 14)."
-echo ""
-echo "Available data:"
-if [[ -f "$RESULTS/index.json" ]]; then
-    python3 -c "
-import json
-idx = json.load(open('$RESULTS/index.json'))
-print(f\"  campaigns : {len(idx.get('campaigns', []))}\")
-print(f\"  baseline  : {idx.get('baseline_id') or 'none'}\")
-print(f\"  previous  : {idx.get('previous_id') or 'none'}\")
-print(f\"  latest    : {idx.get('latest_id') or 'none'}\")
-print(f\"  releases  : {list(idx.get('releases', {}).keys()) or 'none'}\")
-print(f\"  refs      : {idx.get('refs_latest_id') or 'none'}\")
-"
-else
-    echo "  (no index.json yet — run setup.sh and submit.sh first)"
+echo "Building static website ..."
+
+SITE_ARGS=(
+    "--results" "$REPO/results"
+    "--site"    "$REPO/site"
+)
+[[ "$DRY_RUN" -eq 1 ]] && SITE_ARGS+=("--dry-run")
+
+python3 "$REPO/scripts/build_site.py" "${SITE_ARGS[@]}"
+
+if [[ "$DRY_RUN" -eq 0 && -f "$REPO/site/index.html" ]]; then
+    echo "  site/index.html ready for local review or push-to-deploy."
 fi
 
 echo ""
