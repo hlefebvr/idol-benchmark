@@ -221,21 +221,56 @@ def write_results_csv(rows: list[ResultRow], path: Path) -> None:
             w.writerow(asdict(row))
 
 
+def _coerce_field(v: str, fobj) -> object:
+    """
+    Coerce a CSV string value to the declared field type.
+
+    Works with both old-style string annotations ("Optional[float]") and
+    modern Python type objects (float | None, introduced in 3.10+).
+    """
+    import typing, dataclasses
+
+    ft = fobj.type
+    # Resolve string annotations to actual type objects where possible.
+    if isinstance(ft, str):
+        try:
+            ft = eval(ft, {"Optional": typing.Optional,  # noqa: S307
+                           "int": int, "float": float, "bool": bool,
+                           "str": str, "list": list, "dict": dict})
+        except Exception:
+            pass
+
+    origin   = typing.get_origin(ft)
+    ft_args  = typing.get_args(ft) if origin is not None else ()
+    is_opt   = type(None) in ft_args
+    base_t   = next((a for a in ft_args if a is not type(None)), ft) if ft_args else ft
+    default  = fobj.default if fobj.default is not dataclasses.MISSING else None
+
+    if v == "" or v is None:
+        return None if is_opt else default
+    if base_t is int:
+        try:
+            return int(float(v))   # handles "5.0" written by Python
+        except (ValueError, TypeError):
+            return default
+    if base_t is float:
+        try:
+            return float(v)
+        except (ValueError, TypeError):
+            return default
+    if base_t is bool:
+        return v.lower() in ("true", "1", "yes")
+    return v   # str and other types kept as-is
+
+
 def read_results_csv(path: Path) -> list[ResultRow]:
+    field_map = {f.name: f for f in fields(ResultRow)}
     rows = []
     with open(path, newline="") as f:
         for rec in csv.DictReader(f):
-            # Coerce types back from string
-            for fname, fobj in {f.name: f for f in fields(ResultRow)}.items():
-                v = rec.get(fname, "")
-                ft = fobj.type
-                if v == "" or v is None:
-                    rec[fname] = None if "Optional" in str(ft) else fobj.default
-                elif ft in ("int", "Optional[int]"):
-                    rec[fname] = int(v)
-                elif ft in ("float", "Optional[float]"):
-                    rec[fname] = float(v)
-                elif ft in ("bool",):
-                    rec[fname] = v.lower() in ("true", "1", "yes")
-            rows.append(ResultRow(**{f.name: rec.get(f.name) for f in fields(ResultRow)}))
+            coerced = {
+                fname: _coerce_field(rec.get(fname, ""), fobj)
+                for fname, fobj in field_map.items()
+            }
+            rows.append(ResultRow(**coerced))
     return rows

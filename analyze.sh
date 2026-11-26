@@ -127,6 +127,18 @@ COMPARE_ARGS=("--results" "$REPO/results")
 
 python3 "$REPO/scripts/compare.py" "${COMPARE_ARGS[@]}"
 
+# ── Performance analysis (ECDF, gap, scatter, evolution) ─────────────────────
+echo ""
+echo "Computing performance analysis ..."
+
+PERF_ARGS=(
+    "--results" "$REPO/results"
+    "--plan"    "$REPO/benchmarks/milp/striplib/plan.csv"
+)
+[[ "$DRY_RUN" -eq 1 ]] && PERF_ARGS+=("--dry-run")
+
+python3 "$REPO/scripts/analyze_perf.py" "${PERF_ARGS[@]}"
+
 # ── Build static website ──────────────────────────────────────────────────────
 # Implemented in task 14. For now, report what is available.
 echo ""

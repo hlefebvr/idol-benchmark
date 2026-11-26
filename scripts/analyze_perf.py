@@ -1,0 +1,511 @@
+#!/usr/bin/env python3
+"""
+analyze_perf.py — compute performance analysis data for the benchmark.
+
+Reads normalized stats.csv files from results/, computes:
+  - ECDF curves for wall time, nodes, B&P iterations, peak memory
+  - Gap distribution for all instances
+  - Summary tables (counts, penalized mean, shifted geometric mean)
+  - Paired time scatter data for all method pairs
+  - Release evolution series (solved % per idol revision)
+
+Writes results/milp/striplib/analysis_latest.json.
+
+Denominator invariant: N = all planned instances from plan.csv.  Solved events
+only appear in ECDF curves.  Timeout/error rows are penalized at TIME_LIMIT_S
+in means but are NEVER counted as solved events at the time cap.
+
+Usage:
+    python3 scripts/analyze_perf.py [--results <dir>] [--plan <csv>] [--dry-run]
+"""
+
+import argparse
+import csv
+import datetime
+import json
+import math
+import sys
+from collections import defaultdict
+from itertools import combinations
+from pathlib import Path
+from typing import Optional
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from analysis.schema import (
+    ResultRow, Status, Termination, SOLVED_STATUSES,
+    TIME_LIMIT_S, read_results_csv,
+)
+from analysis.campaign import load_index
+
+BENCHMARK      = "milp/striplib"
+GEOMEAN_SHIFT  = 1.0          # seconds; standard benchmark shift
+
+# Methods that perform column generation and have comparable bp_iterations.
+CG_METHODS = {"gcg", "coluna", "idol-bap-bare", "idol-bap-recommended"}
+
+# cplex lp_iterations are LP simplex iterations (whole MIP solve), not CG
+# master iterations — semantically incomparable to bp_iterations of CG methods.
+BP_ITER_EXCLUDED = {"cplex": "Direct MIP solver: lp_iterations are LP simplex "
+                               "iterations for the full solve, not B&P master "
+                               "iterations (different semantics from CG methods)."}
+
+
+# ── Loading ───────────────────────────────────────────────────────────────────
+
+def load_campaign(results_base: Path, subdir: str, campaign_id: str,
+                  ) -> list[ResultRow]:
+    p = results_base / subdir / campaign_id / "stats.csv"
+    if not p.exists():
+        return []
+    return read_results_csv(p)
+
+
+def load_plan(plan_csv: Path) -> int:
+    """Return total number of planned rows (the fixed denominator N)."""
+    with open(plan_csv, newline="") as f:
+        return sum(1 for _ in csv.DictReader(f))
+
+
+# ── ECDF ──────────────────────────────────────────────────────────────────────
+
+def compute_ecdf(values: list[float], denominator: int) -> dict:
+    """
+    Exact step ECDF over solved events with available metric.
+
+    values     : metric values for solved rows where metric != None (pre-filtered)
+    denominator: N (total planned instances, fixed)
+
+    Returns x/y arrays for the step function.
+    y[i] = (i+1)/denominator, so y[-1] = len(values)/denominator.
+    At the time-budget endpoint x=TIME_LIMIT_S, y = len(values)/denominator
+    (i.e. correctly solved fraction — only solved events, never fabricated).
+    """
+    if not values:
+        return {"x": [], "y": [], "n_events": 0}
+    xs = sorted(values)
+    ys = [(i + 1) / denominator for i in range(len(xs))]
+    return {"x": xs, "y": ys, "n_events": len(xs)}
+
+
+def ecdf_for_metric(
+    rows_by_method: dict[str, list[ResultRow]],
+    metric: str,
+    denominator: int,
+    excluded_methods: Optional[set[str]] = None,
+) -> dict:
+    """Build per-method ECDF curves for a given metric attribute."""
+    excluded = excluded_methods or set()
+    curves: dict[str, dict] = {}
+    for method, rows in sorted(rows_by_method.items()):
+        if method in excluded:
+            continue
+        # Only solved events where the metric is available.
+        values = [
+            getattr(r, metric)
+            for r in rows
+            if r.status in SOLVED_STATUSES
+            and getattr(r, metric) is not None
+        ]
+        n_solved = sum(1 for r in rows if r.status in SOLVED_STATUSES)
+        curves[method] = {
+            **compute_ecdf(values, denominator),
+            "n_solved":           n_solved,
+            "n_metric_available": len(values),
+        }
+    return curves
+
+
+# ── Summary table ─────────────────────────────────────────────────────────────
+
+def _penalized_time(row: ResultRow, cap: float = TIME_LIMIT_S) -> Optional[float]:
+    """
+    Return the time to use for means:
+      - solved with known wall_time_s → wall_time_s
+      - solved but no wall_time_s → None (skip)
+      - unsolved (timeout/error/unknown) → cap
+      - missing → None (skip, excluded from means)
+    """
+    if row.status == Status.MISSING:
+        return None
+    if row.status in SOLVED_STATUSES:
+        return row.wall_time_s   # None means unknown (skip)
+    return cap
+
+
+def _shifted_geomean(times: list[float], shift: float = GEOMEAN_SHIFT) -> Optional[float]:
+    if not times:
+        return None
+    return math.exp(sum(math.log(t + shift) for t in times) / len(times)) - shift
+
+
+def summary_for_method(rows: list[ResultRow],
+                        denominator: int,
+                        cap: float = TIME_LIMIT_S) -> dict:
+    n_planned    = denominator
+    n_found      = sum(1 for r in rows if r.status != Status.MISSING)
+    n_missing    = n_planned - n_found
+
+    n_optimal    = sum(1 for r in rows if r.status == Status.OPTIMAL)
+    n_infeasible = sum(1 for r in rows if r.status == Status.INFEASIBLE)
+    n_feasible   = sum(1 for r in rows if r.status == Status.FEASIBLE)
+    n_unknown    = sum(1 for r in rows if r.status == Status.UNKNOWN)
+    n_error      = sum(1 for r in rows if r.status == Status.ERROR)
+    n_timeout    = sum(1 for r in rows
+                       if r.termination == Termination.TIME_LIMIT)
+    n_memlimit   = sum(1 for r in rows
+                       if r.termination == Termination.MEMORY_LIMIT)
+    n_solved     = n_optimal + n_infeasible
+
+    # Penalized mean: solved → actual time, unsolved → cap, missing → excluded.
+    pen_times = [pt for r in rows if (pt := _penalized_time(r, cap)) is not None]
+    pen_mean  = (sum(pen_times) / len(pen_times)) if pen_times else None
+
+    # Shifted geometric mean over same penalized set.
+    sgm = _shifted_geomean(pen_times)
+
+    return {
+        "n_planned":           n_planned,
+        "n_found":             n_found,
+        "n_missing":           n_missing,
+        "n_optimal":           n_optimal,
+        "n_infeasible":        n_infeasible,
+        "n_feasible":          n_feasible,
+        "n_unknown":           n_unknown,
+        "n_timeout":           n_timeout,
+        "n_memory_limit":      n_memlimit,
+        "n_error":             n_error,
+        "n_solved":            n_solved,
+        "pct_solved":          round(100.0 * n_solved / max(n_planned, 1), 2),
+        "penalized_mean_s":    round(pen_mean, 3) if pen_mean is not None else None,
+        "shifted_geomean_s":   round(sgm, 3)      if sgm is not None else None,
+        "geomean_shift_s":     GEOMEAN_SHIFT,
+        "n_in_mean":           len(pen_times),
+        "mean_note":           (
+            f"timeout/error/unknown → {cap:.0f}s; "
+            "missing excluded; solved with unknown wall_time_s excluded"
+        ),
+    }
+
+
+# ── Gap distribution ──────────────────────────────────────────────────────────
+
+def gap_distribution(rows_by_method: dict[str, list[ResultRow]]) -> dict:
+    """
+    Collect valid relative gaps for all instances per method.
+
+    Optimal instances have gap ≈ 0 (within declared tolerance); they are counted
+    separately rather than listed, to avoid cluttering the distribution.
+    For unsolved rows with both valid bounds: include the relative_gap.
+    Infeasible and missing/error are counted separately.
+    """
+    data: dict[str, dict] = {}
+    for method, rows in sorted(rows_by_method.items()):
+        valid_gaps: list[float] = []
+        n_optimal    = 0
+        n_infeasible = 0
+        n_no_gap     = 0
+
+        for r in rows:
+            if r.status == Status.MISSING:
+                n_no_gap += 1
+            elif r.status == Status.INFEASIBLE:
+                n_infeasible += 1
+            elif r.status == Status.OPTIMAL:
+                n_optimal += 1
+                # Include the achieved gap (should be ≤ REL_GAP, but record it).
+                if r.relative_gap is not None:
+                    valid_gaps.append(min(r.relative_gap, 1.0))
+            else:
+                # feasible / unknown / error: include gap if both bounds valid.
+                if r.relative_gap is not None:
+                    valid_gaps.append(min(r.relative_gap, 1.0))
+                else:
+                    n_no_gap += 1
+
+        data[method] = {
+            "valid_gaps":        sorted(valid_gaps),
+            "n_optimal":         n_optimal,
+            "n_infeasible":      n_infeasible,
+            "n_with_valid_gap":  len(valid_gaps),
+            "n_no_valid_gap":    n_no_gap,
+        }
+    return data
+
+
+# ── Paired scatter ────────────────────────────────────────────────────────────
+
+def paired_scatter_time(
+    rows_by_method: dict[str, list[ResultRow]],
+    method_a: str,
+    method_b: str,
+    cap: float = TIME_LIMIT_S,
+) -> dict:
+    """
+    Paired time comparison for every instance present in both methods.
+
+    Points where a method is missing are excluded from the scatter (counted
+    separately).  Timeout/error/unknown → plotted at cap.
+    """
+    rows_a = {r.instance_id: r for r in rows_by_method.get(method_a, [])
+              if r.status != Status.MISSING}
+    rows_b = {r.instance_id: r for r in rows_by_method.get(method_b, [])
+              if r.status != Status.MISSING}
+
+    all_ids = sorted(set(rows_a) | set(rows_b))
+    points: list[dict] = []
+    n_a_only = 0
+    n_b_only = 0
+    n_both_missing = 0
+
+    for iid in all_ids:
+        ra = rows_a.get(iid)
+        rb = rows_b.get(iid)
+        if ra is None:
+            n_a_only += 1
+            continue
+        if rb is None:
+            n_b_only += 1
+            continue
+
+        x_solved = ra.status in SOLVED_STATUSES
+        y_solved = rb.status in SOLVED_STATUSES
+        x_time   = ra.wall_time_s if x_solved and ra.wall_time_s is not None else cap
+        y_time   = rb.wall_time_s if y_solved and rb.wall_time_s is not None else cap
+
+        points.append({
+            "instance_id": iid,
+            "x":           x_time,
+            "y":           y_time,
+            "x_solved":    x_solved,
+            "y_solved":    y_solved,
+            "x_capped":    not x_solved,
+            "y_capped":    not y_solved,
+            "x_status":    ra.status,
+            "y_status":    rb.status,
+        })
+
+    return {
+        "method_a":        method_a,
+        "method_b":        method_b,
+        "unit":            "seconds",
+        "cap":             cap,
+        "points":          points,
+        "n_both_found":    len(points),
+        "n_a_only":        n_a_only,
+        "n_b_only":        n_b_only,
+        "n_both_missing":  n_both_missing,
+        "n_both_solved":   sum(1 for p in points if p["x_solved"] and p["y_solved"]),
+    }
+
+
+# ── Release evolution ─────────────────────────────────────────────────────────
+
+def release_evolution(
+    results_base: Path,
+    index,
+    denominator: int,
+) -> list[dict]:
+    """
+    Solved fraction per idol method per complete campaign, ordered by import time.
+    Only idol B&P methods (bare / recommended) are tracked — reference methods
+    are run once and not associated with idol revisions.
+    """
+    IDOL_METHODS = {"idol-bap-bare", "idol-bap-recommended"}
+    series: list[dict] = []
+
+    complete_campaigns = sorted(
+        [c for c in index.campaigns if c.get("complete")],
+        key=lambda c: c.get("import_timestamp", ""),
+    )
+
+    for cm in complete_campaigns:
+        cid = cm["id"]
+        rows = load_campaign(results_base, "idol", cid)
+        if not rows:
+            continue
+
+        by_method: dict[str, dict] = {}
+        for mid in IDOL_METHODS:
+            method_rows = [r for r in rows if r.method_id == mid]
+            n_solved = sum(1 for r in method_rows if r.status in SOLVED_STATUSES)
+            by_method[mid] = {
+                "n_solved":  n_solved,
+                "pct_solved": round(100.0 * n_solved / max(denominator, 1), 2),
+            }
+
+        series.append({
+            "campaign_id":        cid,
+            "idol_sha":           cm.get("idol_revision", ""),
+            "idol_tag":           cm.get("idol_tag"),
+            "import_timestamp":   cm.get("import_timestamp", ""),
+            "methods":            by_method,
+        })
+    return series
+
+
+# ── Main ──────────────────────────────────────────────────────────────────────
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--results",  default="results")
+    p.add_argument("--plan",     default="benchmarks/milp/striplib/plan.csv")
+    p.add_argument("--dry-run",  action="store_true")
+    args = p.parse_args()
+
+    results_base = Path(args.results) / BENCHMARK
+    index_path   = results_base / "index.json"
+
+    if not index_path.exists():
+        print("No index.json — run collect.py first.", file=sys.stderr)
+        sys.exit(0)
+
+    index = load_index(index_path)
+
+    if not index.latest_id:
+        print("No complete campaign in index yet — nothing to analyse.")
+        return
+
+    denominator = load_plan(Path(args.plan))
+    latest_id   = index.latest_id
+    refs_id     = index.refs_latest_id
+
+    # Load latest idol rows.
+    idol_rows = load_campaign(results_base, "idol", latest_id)
+    if not idol_rows:
+        print(f"stats.csv not found for {latest_id}", file=sys.stderr)
+        sys.exit(1)
+
+    # Load reference rows (may be absent).
+    ref_rows: list[ResultRow] = []
+    if refs_id:
+        ref_rows = load_campaign(results_base, "refs", refs_id)
+
+    all_rows = idol_rows + ref_rows
+
+    # Group by method.
+    rows_by_method: dict[str, list[ResultRow]] = defaultdict(list)
+    for r in all_rows:
+        rows_by_method[r.method_id].append(r)
+    methods = sorted(rows_by_method)
+
+    print(f"Campaign: {latest_id}  "
+          f"({sum(len(v) for v in rows_by_method.values())} rows, "
+          f"{len(methods)} methods, N={denominator})")
+    for mid, rs in sorted(rows_by_method.items()):
+        n_s = sum(1 for r in rs if r.status in SOLVED_STATUSES)
+        print(f"  {mid}: {n_s}/{denominator} solved")
+
+    # ── Summary table ─────────────────────────────────────────────────────────
+    summary: dict[str, dict] = {
+        mid: summary_for_method(rows, denominator)
+        for mid, rows in rows_by_method.items()
+    }
+
+    # ── ECDF curves ───────────────────────────────────────────────────────────
+    ecdf_time = {
+        "unit":        "seconds",
+        "xlabel":      "Wall time (s)",
+        "denominator": denominator,
+        "note":        "solved events only; denominator = all planned instances",
+        "curves":      ecdf_for_metric(rows_by_method, "wall_time_s", denominator),
+    }
+
+    ecdf_nodes = {
+        "unit":        "nodes",
+        "xlabel":      "B&B nodes explored",
+        "denominator": denominator,
+        "note":        "solved events with available node count",
+        "curves":      ecdf_for_metric(rows_by_method, "nodes", denominator),
+    }
+
+    # B&P iterations: CG methods only.
+    ecdf_bp = {
+        "unit":             "iterations",
+        "xlabel":           "B&P master iterations",
+        "denominator":      denominator,
+        "note":             ("Column-generation methods only. "
+                             "GCG=pricing rounds; idol/Coluna=master LP iterations."),
+        "excluded_methods": sorted(BP_ITER_EXCLUDED),
+        "excluded_reason":  BP_ITER_EXCLUDED,
+        "curves":           ecdf_for_metric(
+                                rows_by_method, "bp_iterations", denominator,
+                                excluded_methods=set(BP_ITER_EXCLUDED)),
+    }
+
+    ecdf_memory = {
+        "unit":        "bytes",
+        "xlabel":      "Peak memory (bytes)",
+        "denominator": denominator,
+        "note":        "solved events with available peak_memory_bytes",
+        "curves":      ecdf_for_metric(rows_by_method, "peak_memory_bytes", denominator),
+    }
+
+    # ── Gap distribution ──────────────────────────────────────────────────────
+    gap_dist = {
+        "denominator": denominator,
+        "note":        ("valid relative gaps for all runs; "
+                        "optimal counted separately; infeasible and missing separate"),
+        "data":        gap_distribution(rows_by_method),
+    }
+
+    # ── Paired scatter (time) for all method pairs ────────────────────────────
+    paired = [
+        paired_scatter_time(rows_by_method, a, b)
+        for a, b in combinations(methods, 2)
+    ]
+
+    # ── Release evolution ─────────────────────────────────────────────────────
+    evolution = release_evolution(results_base, index, denominator)
+
+    # ── Assemble output ───────────────────────────────────────────────────────
+    latest_meta = next((c for c in index.campaigns if c["id"] == latest_id), {})
+    output = {
+        "schema_version":    1,
+        "generated_at":      datetime.datetime.utcnow().isoformat() + "Z",
+        "campaign_id":       latest_id,
+        "idol_sha":          latest_meta.get("idol_revision", ""),
+        "idol_tag":          latest_meta.get("idol_tag"),
+        "refs_campaign_id":  refs_id,
+        "denominator":       denominator,
+        "methods":           methods,
+        "summary_table":     summary,
+        "ecdf_time":         ecdf_time,
+        "ecdf_nodes":        ecdf_nodes,
+        "ecdf_bp_iterations": ecdf_bp,
+        "ecdf_memory":       ecdf_memory,
+        "gap_distribution":  gap_dist,
+        "paired_scatter_time": paired,
+        "release_evolution": evolution,
+    }
+
+    # ── Print key numbers ─────────────────────────────────────────────────────
+    print()
+    print("── Summary ──────────────────────────────────────────────────────")
+    for mid, s in sorted(summary.items()):
+        gm = s.get("shifted_geomean_s")
+        gm_str = f"sgm={gm:.1f}s" if gm is not None else "sgm=n/a"
+        print(f"  {mid:<30s}  {s['n_solved']:>3}/{denominator}  "
+              f"({s['pct_solved']:.1f}%)  {gm_str}")
+    print()
+    for ec_name, ec in [("time", ecdf_time), ("nodes", ecdf_nodes),
+                         ("bp_iter", ecdf_bp), ("memory", ecdf_memory)]:
+        covers = {m: c["n_metric_available"]
+                  for m, c in ec["curves"].items()}
+        print(f"  {ec_name} ECDF: "
+              + "  ".join(f"{m}={n}" for m, n in sorted(covers.items())))
+
+    # ── Write output ──────────────────────────────────────────────────────────
+    out_path = results_base / "analysis_latest.json"
+    if args.dry_run:
+        print(f"\n[DRY RUN] Would write {out_path}")
+    else:
+        tmp = out_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(output, indent=2) + "\n")
+        tmp.rename(out_path)
+        print(f"\nWrote {out_path}")
+
+
+if __name__ == "__main__":
+    main()
