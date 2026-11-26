@@ -1,20 +1,445 @@
 #!/usr/bin/env bash
-# setup.sh <hash-or-tag>
-# Resolve the idol SHA, synchronize/stage inputs on HPC, verify dependencies,
-# compile all adapters (CPLEX, GCG, Coluna, idol). No job submission.
-# Success (exit 0) means the campaign is fully ready to submit.
-# Any required failure exits nonzero and removes the .ready marker.
+# setup.sh <hash-or-tag> [--rebuild-refs]
+#
+# Prepares the HPC for a benchmark campaign at the specified idol revision.
+# Runs locally; SSH-es to HPC for all build steps.
+# Successful exit means submit.sh can be run immediately.
+#
+# What this script does:
+#   1. Resolve the exact idol SHA (from GitHub).
+#   2. Verify local instance files are present and checksummed.
+#   3. SSH to HPC:
+#      a. Build reference tools (cplex_runner, GCG 4.0, Julia+Coluna) — once,
+#         reused across idol revisions unless --rebuild-refs is passed.
+#      b. Build idol at the specified SHA (libidol.a + idol_bap_runner) — always.
+#      c. Stage instances (rsync once; kept unless --rebuild-refs).
+#      d. Write ready_state.json.
+#
+# Reference campaigns (CPLEX, GCG, Coluna) run against fixed binaries and are
+# not rebuilt on every idol revision; only idol B&P adapters change per revision.
+#
+# Usage:
+#   ./setup.sh v0.10.8                   # from a git tag
+#   ./setup.sh abc123def                 # from a commit SHA (prefix or full)
+#   ./setup.sh v0.10.8 --rebuild-refs    # also rebuild GCG/CPLEX/Coluna tools
+#
+# Prerequisites (local):
+#   - SSH alias 'isdm' configured in ~/.ssh/config
+#   - config/hpc.yaml (copy config/hpc.example.yaml and fill in)
+#   - benchmarks/milp/striplib/instances/ populated (see scripts/acquire_instances.py)
+#   - Python 3.9+ with pyyaml: pip install pyyaml
+#
+# Prerequisites (HPC — setup.sh checks/installs):
+#   - gcc/g++ (C++20), cmake >= 3.22, make, git, wget, python3
+#   - CPLEX Studio pre-installed (config: cplex.install_dir)
+#   - Internet access from login node (for GCG/SCIP/Julia download if first run)
+
 set -euo pipefail
+REPO="$(cd "$(dirname "$0")" && pwd)"
 
-# ------------------------------------------------------------------
-# Implemented in task 09. Stub only until then.
-# ------------------------------------------------------------------
+# ── Argument parsing ──────────────────────────────────────────────────────────
+REBUILD_REFS=0
+IDOL_REF=""
 
-if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <idol-hash-or-tag>" >&2
-  exit 1
+for arg in "$@"; do
+    case "$arg" in
+        --rebuild-refs) REBUILD_REFS=1 ;;
+        -*)  echo "Unknown option: $arg" >&2; exit 2 ;;
+        *)   IDOL_REF="$arg" ;;
+    esac
+done
+
+if [[ -z "$IDOL_REF" ]]; then
+    echo "Usage: $0 <hash-or-tag> [--rebuild-refs]" >&2
+    exit 2
 fi
 
-echo "setup.sh: not yet implemented (task 09)." >&2
-echo "Requested ref: $1" >&2
-exit 1
+echo "=== idol-benchmark setup ==="
+echo "Idol ref:     $IDOL_REF"
+echo "Rebuild refs: $REBUILD_REFS"
+
+# ── Load config ───────────────────────────────────────────────────────────────
+CONFIG="$REPO/config/hpc.yaml"
+if [[ ! -f "$CONFIG" ]]; then
+    echo "ERROR: $CONFIG not found." >&2
+    echo "  Copy config/hpc.example.yaml to config/hpc.yaml and fill in." >&2
+    exit 1
+fi
+
+_cfg() {
+    python3 -c "
+import yaml, sys
+with open('$CONFIG') as f:
+    c = yaml.safe_load(f)
+keys = '$1'.split('.')
+v = c
+for k in keys:
+    v = v.get(k, '')
+sys.stdout.write(str(v) if v is not None else '')
+"
+}
+
+HPC_HOST=$(_cfg hpc.host)
+REMOTE_ROOT=$(_cfg hpc.remote_root)
+RESULTS_ROOT=$(_cfg hpc.results_root)
+CPLEX_INSTALL_BASE=$(_cfg cplex.install_dir)
+GCG_INSTALL_PREFIX=$(_cfg gcg.install_prefix)
+JULIA_INSTALL_PREFIX=$(_cfg julia.install_prefix)
+JULIA_BINARY=$(_cfg julia.binary)
+SLURM_PARTITION=$(_cfg slurm.partition)
+SLURM_ACCOUNT=$(_cfg slurm.account)
+SLURM_QOS=$(_cfg slurm.qos)
+
+echo "HPC:          $HPC_HOST → $REMOTE_ROOT"
+
+# ── Resolve exact idol SHA ────────────────────────────────────────────────────
+echo ""
+echo "Resolving idol SHA for '$IDOL_REF' ..."
+IDOL_REPO="https://github.com/hlefebvr/idol.git"
+
+# Try as a ref (tag or branch HEAD), then refs/tags/ explicitly
+IDOL_SHA=$(git ls-remote "$IDOL_REPO" "$IDOL_REF" 2>/dev/null | awk '{print $1}' | head -1)
+if [[ -z "$IDOL_SHA" ]]; then
+    IDOL_SHA=$(git ls-remote "$IDOL_REPO" "refs/tags/$IDOL_REF" 2>/dev/null | awk '{print $1}' | head -1)
+fi
+# If it looks like a full/partial SHA, accept it directly
+if [[ -z "$IDOL_SHA" ]] && echo "$IDOL_REF" | grep -qE '^[0-9a-f]{7,40}$'; then
+    IDOL_SHA="$IDOL_REF"
+    echo "  Treating as explicit SHA: $IDOL_SHA"
+else
+    [[ -z "$IDOL_SHA" ]] && { echo "ERROR: cannot resolve '$IDOL_REF' in $IDOL_REPO" >&2; exit 1; }
+    echo "  Resolved: $IDOL_SHA"
+fi
+IDOL_SHORT="${IDOL_SHA:0:12}"
+
+IDOL_TAG=$(git ls-remote --tags "$IDOL_REPO" 2>/dev/null \
+    | awk -v sha="$IDOL_SHA" '$1==sha{print $2}' \
+    | sed 's|refs/tags/||' | head -1)
+echo "  Tag: ${IDOL_TAG:-<none>}"
+
+# ── Verify local instance files ───────────────────────────────────────────────
+echo ""
+echo "Verifying local instance files ..."
+cd "$REPO"
+if ! python3 scripts/acquire_instances.py --check; then
+    echo "" >&2
+    echo "ERROR: Instance files missing or corrupt." >&2
+    echo "  Run: python3 scripts/acquire_instances.py" >&2
+    echo "  Populate benchmarks/milp/striplib/instances/ and retry." >&2
+    exit 1
+fi
+
+MANIFEST_DIGEST=$(sha256sum "$REPO/benchmarks/milp/striplib/manifest.csv" | awk '{print $1}')
+BENCHMARK_SHA=$(git rev-parse HEAD 2>/dev/null || echo "unknown")
+
+# ── SSH: create directory structure ──────────────────────────────────────────
+echo ""
+echo "Creating HPC directory structure ..."
+ssh "$HPC_HOST" "mkdir -p \
+    '$REMOTE_ROOT/bin' \
+    '$REMOTE_ROOT/build/cplex' \
+    '$REMOTE_ROOT/build/gcg' \
+    '$REMOTE_ROOT/build/idol' \
+    '$REMOTE_ROOT/build/idol_bap' \
+    '$REMOTE_ROOT/instances/milp/striplib' \
+    '$REMOTE_ROOT/manifests' \
+    '$RESULTS_ROOT'"
+
+# ── SSH: detect CPLEX Studio on HPC ──────────────────────────────────────────
+echo "Detecting CPLEX Studio on HPC ..."
+CPLEX_STUDIO_DIR=$(ssh "$HPC_HOST" "
+    lib=\$(find '$CPLEX_INSTALL_BASE' -name 'libcplex*.so' -path '*/bin/*' 2>/dev/null | head -1)
+    if [[ -z \"\$lib\" ]]; then echo ''; exit 0; fi
+    echo \"\$lib\" | sed 's|/cplex/bin/.*||'
+")
+if [[ -z "$CPLEX_STUDIO_DIR" ]]; then
+    echo "ERROR: CPLEX not found under $CPLEX_INSTALL_BASE on HPC." >&2
+    echo "  Verify cplex.install_dir in config/hpc.yaml." >&2
+    exit 1
+fi
+CPLEX_VERSION=$(ssh "$HPC_HOST" "
+    find '$CPLEX_STUDIO_DIR' -name 'libcplex*.so' -path '*/bin/*' 2>/dev/null | head -1 \
+    | grep -oP 'libcplex\K[0-9]+' || echo unknown
+")
+echo "  CPLEX Studio: $CPLEX_STUDIO_DIR (libcplex$CPLEX_VERSION)"
+
+# ── Rsync benchmark source tree to HPC ───────────────────────────────────────
+echo ""
+echo "Rsyncing benchmark source to HPC ..."
+rsync -az --delete \
+    --exclude='.git' \
+    --exclude='benchmarks/milp/striplib/instances/' \
+    --exclude='*.pyc' --exclude='__pycache__' \
+    --exclude='.venv' --exclude='*.egg-info' \
+    --exclude='results/' \
+    --exclude='site/' \
+    --exclude='*.so' --exclude='*.a' --exclude='*.o' \
+    "$REPO/" "$HPC_HOST:$REMOTE_ROOT/src/"
+echo "  Source staged."
+
+# ── SSH: build reference tools (once per cluster, reused across revisions) ───
+echo ""
+if [[ $REBUILD_REFS -eq 1 ]]; then
+    echo "Building ALL reference tools (--rebuild-refs) ..."
+else
+    echo "Checking reference tools (build only if missing) ..."
+fi
+
+ssh "$HPC_HOST" bash -s <<- ENDHPC
+	set -euo pipefail
+	REMOTE_ROOT='$REMOTE_ROOT'
+	CPLEX_STUDIO_DIR='$CPLEX_STUDIO_DIR'
+	GCG_INSTALL_PREFIX='$GCG_INSTALL_PREFIX'
+	JULIA_INSTALL_PREFIX='$JULIA_INSTALL_PREFIX'
+	JULIA_BINARY='$JULIA_BINARY'
+	REBUILD='$REBUILD_REFS'
+	SRC="\$REMOTE_ROOT/src"
+
+	# ── cplex_runner ──────────────────────────────────────────────────────────
+	if [[ "\$REBUILD" == "1" ]] || [[ ! -x "\$REMOTE_ROOT/bin/cplex_runner" ]]; then
+	    echo "  Building cplex_runner ..."
+	    BUILD="\$REMOTE_ROOT/build/cplex"
+	    cmake -S "\$SRC/benchmarks/milp/striplib/src/cplex" -B "\$BUILD" \
+	          -DCPLEX_DIR="\$CPLEX_STUDIO_DIR" -DCMAKE_BUILD_TYPE=Release \
+	          > "\$BUILD/cmake.log" 2>&1
+	    cmake --build "\$BUILD" >> "\$BUILD/cmake.log" 2>&1
+	    cp "\$BUILD/cplex_runner" "\$REMOTE_ROOT/bin/cplex_runner"
+	    echo "  cplex_runner OK."
+	else
+	    echo "  cplex_runner already present — skipping."
+	fi
+
+	# ── GCG 4.0 (with CPLEX as LP solver) ────────────────────────────────────
+	GCG_BIN="\$GCG_INSTALL_PREFIX/bin/gcg"
+	if [[ "\$REBUILD" == "1" ]] || [[ ! -x "\$GCG_BIN" ]]; then
+	    echo "  Building GCG 4.0 (10–20 min; logs at $REMOTE_ROOT/build/gcg/build/cmake.log) ..."
+	    GCG_SRC="\$REMOTE_ROOT/build/gcg/src"
+	    GCG_BUILD="\$REMOTE_ROOT/build/gcg/build"
+	    mkdir -p "\$GCG_SRC" "\$GCG_BUILD"
+	    if [[ ! -f "\$GCG_SRC/CMakeLists.txt" ]]; then
+	        echo "    Downloading GCG 4.0.0 ..."
+	        wget -q -O "\$REMOTE_ROOT/build/gcg/gcg-4.0.0.tar.gz" \
+	            "https://github.com/scipopt/gcg/archive/refs/tags/v4.0.0.tar.gz"
+	        tar -xzf "\$REMOTE_ROOT/build/gcg/gcg-4.0.0.tar.gz" -C "\$REMOTE_ROOT/build/gcg/"
+	        gcg_dir=\$(find "\$REMOTE_ROOT/build/gcg" -maxdepth 1 -name 'gcg-*' -type d | head -1)
+	        [[ -n "\$gcg_dir" ]] && mv "\$gcg_dir" "\$GCG_SRC"
+	    fi
+	    # GCG's cmake FetchContent downloads SCIP and SoPlex automatically.
+	    cmake -S "\$GCG_SRC" -B "\$GCG_BUILD" \
+	          -DLPS=cpx \
+	          -DCPLEX_DIR="\$CPLEX_STUDIO_DIR" \
+	          -DCMAKE_BUILD_TYPE=Release \
+	          -DCMAKE_INSTALL_PREFIX="\$GCG_INSTALL_PREFIX" \
+	          -DGCG_TESTS=OFF -DGCG_EXAMPLES=OFF -DGCG_DOCUMENTATION=OFF \
+	          > "\$GCG_BUILD/cmake.log" 2>&1
+	    cmake --build "\$GCG_BUILD" -j\$(nproc) --target gcg \
+	          >> "\$GCG_BUILD/cmake.log" 2>&1
+	    cmake --install "\$GCG_BUILD" >> "\$GCG_BUILD/cmake.log" 2>&1
+	    echo "  GCG OK: \$(\$GCG_BIN --version 2>&1 | head -1)"
+	else
+	    echo "  GCG already present — skipping."
+	    echo "  GCG: \$("\$GCG_BIN" --version 2>&1 | head -1)"
+	fi
+
+	# ── Julia ─────────────────────────────────────────────────────────────────
+	JULIA="\$JULIA_BINARY"
+	[[ -z "\$JULIA" ]] && JULIA="\$JULIA_INSTALL_PREFIX/bin/julia"
+
+	if [[ "\$REBUILD" == "1" ]] || [[ ! -x "\$JULIA" ]]; then
+	    echo "  Installing Julia 1.10.5 ..."
+	    mkdir -p "\$JULIA_INSTALL_PREFIX"
+	    JULIA_TAR="julia-1.10.5-linux-x86_64.tar.gz"
+	    wget -q -O "/tmp/\$JULIA_TAR" \
+	        "https://julialang-s3.julialang.org/bin/linux/x64/1.10/\$JULIA_TAR"
+	    tar -xzf "/tmp/\$JULIA_TAR" -C "/tmp/"
+	    rsync -a "/tmp/julia-1.10.5/" "\$JULIA_INSTALL_PREFIX/"
+	    rm -rf "/tmp/julia-1.10.5" "/tmp/\$JULIA_TAR"
+	    echo "  Julia OK: \$("\$JULIA" --version)"
+	else
+	    echo "  Julia already present: \$("\$JULIA" --version)"
+	fi
+
+	# ── Coluna.jl ─────────────────────────────────────────────────────────────
+	COLUNA_PROJECT="\$REMOTE_ROOT/src/benchmarks/milp/striplib/src/coluna"
+	JULIA_DEPOT="\$REMOTE_ROOT/julia_depot"
+	mkdir -p "\$JULIA_DEPOT"
+	if [[ "\$REBUILD" == "1" ]] || [[ ! -f "\$COLUNA_PROJECT/Manifest.toml" ]]; then
+	    echo "  Installing Coluna.jl (may take a few minutes) ..."
+	    JULIA_DEPOT_PATH="\$JULIA_DEPOT" CPLEX_STUDIO_DIR="\$CPLEX_STUDIO_DIR" \
+	    "\$JULIA" --project="\$COLUNA_PROJECT" -e "
+	        import Pkg; Pkg.instantiate()
+	        using Coluna, BlockDecomposition, CPLEX, JuMP
+	        println(\"  Coluna \", pkgversion(Coluna), \" OK\")
+	    " 2>&1 | grep -v '^\s*$' | tail -10
+	else
+	    echo "  Coluna already instantiated — skipping."
+	fi
+	ENDHPC
+
+# ── SSH: build idol at specified SHA ─────────────────────────────────────────
+echo ""
+echo "Building idol @ $IDOL_SHORT ..."
+
+ssh "$HPC_HOST" bash -s <<- ENDHPC
+	set -euo pipefail
+	REMOTE_ROOT='$REMOTE_ROOT'
+	CPLEX_STUDIO_DIR='$CPLEX_STUDIO_DIR'
+	IDOL_SHA='$IDOL_SHA'
+	IDOL_SHORT='$IDOL_SHORT'
+
+	IDOL_SRC="\$REMOTE_ROOT/build/idol/src"
+	IDOL_BUILD="\$REMOTE_ROOT/build/idol/build_\$IDOL_SHORT"
+	IDOL_BAP_BUILD="\$REMOTE_ROOT/build/idol_bap/build_\$IDOL_SHORT"
+	IDOL_BAP_BIN="\$REMOTE_ROOT/bin/idol_bap_runner_\$IDOL_SHORT"
+
+	# Clone or fetch idol (codex branch)
+	if [[ ! -d "\$IDOL_SRC/.git" ]]; then
+	    echo "  Cloning idol ..."
+	    git clone --branch codex --quiet "https://github.com/hlefebvr/idol.git" "\$IDOL_SRC"
+	else
+	    git -C "\$IDOL_SRC" fetch --quiet origin
+	fi
+	git -C "\$IDOL_SRC" checkout --quiet --detach "\$IDOL_SHA"
+	echo "  Checked out \$IDOL_SHORT."
+
+	# Build libidol.a
+	if [[ ! -f "\$IDOL_BUILD/lib/libidol.a" ]]; then
+	    echo "  Building libidol.a ..."
+	    mkdir -p "\$IDOL_BUILD"
+	    cmake -S "\$IDOL_SRC" -B "\$IDOL_BUILD" \
+	          -DUSE_CPLEX=ON -DCPLEX_DIR="\$CPLEX_STUDIO_DIR" \
+	          -DCMAKE_BUILD_TYPE=Release \
+	          -DBUILD_EXAMPLES=OFF -DBUILD_TESTS=OFF \
+	          > "\$IDOL_BUILD/cmake.log" 2>&1
+	    cmake --build "\$IDOL_BUILD" --target idol -j\$(nproc) \
+	          >> "\$IDOL_BUILD/cmake.log" 2>&1
+	    echo "  libidol.a OK."
+	else
+	    echo "  libidol.a already built for \$IDOL_SHORT — skipping."
+	fi
+
+	# Build idol_bap_runner
+	if [[ ! -x "\$IDOL_BAP_BIN" ]]; then
+	    echo "  Building idol_bap_runner ..."
+	    mkdir -p "\$IDOL_BAP_BUILD"
+	    cmake -S "\$REMOTE_ROOT/src/benchmarks/milp/striplib/src/idol_bap" \
+	          -B "\$IDOL_BAP_BUILD" \
+	          -DIDOL_SRC_DIR="\$IDOL_SRC" \
+	          -DIDOL_BUILD_DIR="\$IDOL_BUILD" \
+	          -DCMAKE_BUILD_TYPE=Release \
+	          > "\$IDOL_BAP_BUILD/cmake.log" 2>&1
+	    cmake --build "\$IDOL_BAP_BUILD" >> "\$IDOL_BAP_BUILD/cmake.log" 2>&1
+	    cp "\$IDOL_BAP_BUILD/idol_bap_runner" "\$IDOL_BAP_BIN"
+	    echo "  idol_bap_runner OK: \$IDOL_BAP_BIN"
+	else
+	    echo "  idol_bap_runner already built for \$IDOL_SHORT — skipping."
+	fi
+	ENDHPC
+
+# ── Rsync instances to HPC ────────────────────────────────────────────────────
+echo ""
+echo "Staging instances to HPC ..."
+rsync -az --info=progress2 \
+    "$REPO/benchmarks/milp/striplib/instances/" \
+    "$HPC_HOST:$REMOTE_ROOT/instances/milp/striplib/"
+echo "  Instances staged."
+
+# ── Collect solver version strings ───────────────────────────────────────────
+echo ""
+echo "Recording solver versions ..."
+SOLVER_VERSIONS=$(ssh "$HPC_HOST" bash -s <<- ENDHPC
+	set -euo pipefail
+	REMOTE_ROOT='$REMOTE_ROOT'
+	GCG_INSTALL_PREFIX='$GCG_INSTALL_PREFIX'
+	JULIA_INSTALL_PREFIX='$JULIA_INSTALL_PREFIX'
+	JULIA_BINARY='$JULIA_BINARY'
+
+	GCG_BIN="\$GCG_INSTALL_PREFIX/bin/gcg"
+	GCG_VER=\$("\$GCG_BIN" --version 2>&1 | head -1 | tr -d '\r' || echo unknown)
+
+	JULIA="\$JULIA_BINARY"; [[ -z "\$JULIA" ]] && JULIA="\$JULIA_INSTALL_PREFIX/bin/julia"
+	JULIA_VER=\$("\$JULIA" --version 2>/dev/null | tr -d '\r' || echo unknown)
+
+	COLUNA_PROJECT="\$REMOTE_ROOT/src/benchmarks/milp/striplib/src/coluna"
+	JULIA_DEPOT="\$REMOTE_ROOT/julia_depot"
+	COLUNA_VER=\$(JULIA_DEPOT_PATH="\$JULIA_DEPOT" "\$JULIA" \
+	    --project="\$COLUNA_PROJECT" \
+	    -e 'using Coluna; print(pkgversion(Coluna))' 2>/dev/null || echo unknown)
+
+	printf "cplex=%s\ngcg=%s\njulia=%s\ncoluna=%s\n" \
+	    '$CPLEX_VERSION' "\$GCG_VER" "\$JULIA_VER" "\$COLUNA_VER"
+	ENDHPC
+)
+echo "  $(echo "$SOLVER_VERSIONS" | tr '\n' ' ')"
+
+# ── Collect binary checksums ──────────────────────────────────────────────────
+IDOL_BAP_SHA256=$(ssh "$HPC_HOST" \
+    "sha256sum '$REMOTE_ROOT/bin/idol_bap_runner_$IDOL_SHORT' 2>/dev/null | awk '{print \$1}'" || echo "")
+CPLEX_RUNNER_SHA256=$(ssh "$HPC_HOST" \
+    "sha256sum '$REMOTE_ROOT/bin/cplex_runner' 2>/dev/null | awk '{print \$1}'" || echo "")
+GCG_SHA256=$(ssh "$HPC_HOST" \
+    "sha256sum '$GCG_INSTALL_PREFIX/bin/gcg' 2>/dev/null | awk '{print \$1}'" || echo "")
+
+# ── SSH: write ready_state.json ───────────────────────────────────────────────
+echo ""
+echo "Writing ready_state.json ..."
+
+TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+_v() { echo "$SOLVER_VERSIONS" | grep "^$1=" | cut -d= -f2- | head -1; }
+
+JULIA_PATH="${JULIA_BINARY:-$JULIA_INSTALL_PREFIX/bin/julia}"
+
+python3 - <<- PYEOF | ssh "$HPC_HOST" "cat > '$REMOTE_ROOT/ready_state.json'"
+	import json, sys
+	d = {
+	    "schema_version": 1,
+	    "idol_sha":         "$IDOL_SHA",
+	    "idol_tag":         "${IDOL_TAG:-}",
+	    "benchmark_sha":    "$BENCHMARK_SHA",
+	    "created_at":       "$TIMESTAMP",
+	    "manifest_digest":  "$MANIFEST_DIGEST",
+	    "binaries": {
+	        "cplex_runner":    "$REMOTE_ROOT/bin/cplex_runner",
+	        "gcg":             "$GCG_INSTALL_PREFIX/bin/gcg",
+	        "julia":           "$JULIA_PATH",
+	        "coluna_project":  "$REMOTE_ROOT/src/benchmarks/milp/striplib/src/coluna",
+	        "julia_depot":     "$REMOTE_ROOT/julia_depot",
+	        "idol_bap_runner": "$REMOTE_ROOT/bin/idol_bap_runner_$IDOL_SHORT",
+	    },
+	    "binary_sha256": {
+	        "cplex_runner":    "$CPLEX_RUNNER_SHA256",
+	        "gcg":             "$GCG_SHA256",
+	        "idol_bap_runner": "$IDOL_BAP_SHA256",
+	    },
+	    "solver_versions": {
+	        "cplex":    "$(_v cplex)",
+	        "gcg":      "$(_v gcg)",
+	        "julia":    "$(_v julia)",
+	        "coluna":   "$(_v coluna)",
+	        "idol_sha": "$IDOL_SHA",
+	    },
+	    "instances_root": "$REMOTE_ROOT/instances",
+	    "results_root":   "$RESULTS_ROOT",
+	    "slurm": {
+	        "partition": "$SLURM_PARTITION",
+	        "account":   "$SLURM_ACCOUNT",
+	        "qos":       "$SLURM_QOS",
+	    },
+	}
+	json.dump(d, sys.stdout, indent=2)
+	print()
+	PYEOF
+
+# Verify JSON is valid on HPC
+ssh "$HPC_HOST" \
+    "python3 -c \"import json; json.load(open('$REMOTE_ROOT/ready_state.json')); print('  ready_state.json valid.')\"" \
+    || { echo "ERROR: ready_state.json is invalid JSON" >&2; exit 1; }
+
+# ── Done ──────────────────────────────────────────────────────────────────────
+echo ""
+echo "=== Setup complete ==="
+echo "  idol SHA:  $IDOL_SHA"
+echo "  idol tag:  ${IDOL_TAG:-<none>}"
+echo "  ready:     $HPC_HOST:$REMOTE_ROOT/ready_state.json"
+echo ""
+echo "Next: ./submit.sh [--campaign-id <id>]"
