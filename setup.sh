@@ -89,6 +89,15 @@ JULIA_BINARY=$(_cfg julia.binary)
 SLURM_PARTITION=$(_cfg slurm.partition)
 SLURM_ACCOUNT=$(_cfg slurm.account)
 SLURM_QOS=$(_cfg slurm.qos)
+SLURM_ARRAY_MAX_CONCURRENT=$(_cfg slurm.array_max_concurrent)
+SLURM_WALLTIME_S=$(_cfg slurm.walltime_s)
+SLURM_MEM_MB=$(_cfg slurm.mem_mb)
+SLURM_CPUS_PER_TASK=$(_cfg slurm.cpus_per_task)
+RESOURCE_TIME_LIMIT_S=$(_cfg resource_profile.time_limit_s)
+RESOURCE_REL_GAP=$(_cfg resource_profile.rel_gap)
+RESOURCE_MEM_MB=$SLURM_MEM_MB
+RESOURCE_THREADS=$(_cfg resource_profile.threads)
+RESOURCE_SEED=$(_cfg resource_profile.seed)
 
 echo "HPC:          $HPC_HOST → $REMOTE_ROOT"
 
@@ -161,7 +170,12 @@ CPLEX_VERSION=$(ssh "$HPC_HOST" "
     find '$CPLEX_STUDIO_DIR' -name 'libcplex*.so' -path '*/bin/*' 2>/dev/null | head -1 \
     | grep -oP 'libcplex\K[0-9]+' || echo unknown
 ")
+IDOL_CPLEX_PATH=$(ssh "$HPC_HOST" "
+    find '$CPLEX_STUDIO_DIR/cplex/bin' -name 'libcplex*.so' \
+        -not -name '*plugin*' 2>/dev/null | head -1
+")
 echo "  CPLEX Studio: $CPLEX_STUDIO_DIR (libcplex$CPLEX_VERSION)"
+echo "  IDOL_CPLEX_PATH: $IDOL_CPLEX_PATH"
 
 # ── Rsync benchmark source tree to HPC ───────────────────────────────────────
 echo ""
@@ -398,6 +412,9 @@ python3 - <<- PYEOF | ssh "$HPC_HOST" "cat > '$REMOTE_ROOT/ready_state.json'"
 	    "benchmark_sha":    "$BENCHMARK_SHA",
 	    "created_at":       "$TIMESTAMP",
 	    "manifest_digest":  "$MANIFEST_DIGEST",
+	    "cplex_studio_dir": "$CPLEX_STUDIO_DIR",
+	    "idol_cplex_path":  "$IDOL_CPLEX_PATH",
+	    "src_root":         "$REMOTE_ROOT/src",
 	    "binaries": {
 	        "cplex_runner":    "$REMOTE_ROOT/bin/cplex_runner",
 	        "gcg":             "$GCG_INSTALL_PREFIX/bin/gcg",
@@ -420,10 +437,21 @@ python3 - <<- PYEOF | ssh "$HPC_HOST" "cat > '$REMOTE_ROOT/ready_state.json'"
 	    },
 	    "instances_root": "$REMOTE_ROOT/instances",
 	    "results_root":   "$RESULTS_ROOT",
+	    "resource_profile": {
+	        "time_limit_s":  $RESOURCE_TIME_LIMIT_S,
+	        "rel_gap":       $RESOURCE_REL_GAP,
+	        "mem_mb":        $RESOURCE_MEM_MB,
+	        "threads":       $RESOURCE_THREADS,
+	        "seed":          $RESOURCE_SEED,
+	    },
 	    "slurm": {
-	        "partition": "$SLURM_PARTITION",
-	        "account":   "$SLURM_ACCOUNT",
-	        "qos":       "$SLURM_QOS",
+	        "partition":           "$SLURM_PARTITION",
+	        "account":             "$SLURM_ACCOUNT",
+	        "qos":                 "$SLURM_QOS",
+	        "array_max_concurrent": $SLURM_ARRAY_MAX_CONCURRENT,
+	        "walltime_s":          $SLURM_WALLTIME_S,
+	        "mem_mb":              $SLURM_MEM_MB,
+	        "cpus_per_task":       $SLURM_CPUS_PER_TASK,
 	    },
 	}
 	json.dump(d, sys.stdout, indent=2)
