@@ -11,6 +11,8 @@ methods:
   - id: gcg
     label: "GCG"
     adapter: scripts/adapters/gcg/
+    # GCG compiled with -DLPS=cpx: SCIP as B&P framework, CPLEX for all LP relaxations.
+    # MIP framework: SCIP; LP solver: CPLEX (same as idol and direct CPLEX).
 
   - id: coluna
     label: "Coluna.jl"

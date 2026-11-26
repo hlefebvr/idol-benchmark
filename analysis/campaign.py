@@ -1,0 +1,120 @@
+"""
+Campaign index: tracks all imported campaigns for a benchmark cohort and
+maintains the baseline/previous/latest/releases pointers used by analysis.
+
+Campaign chronology is import order, not git graph order.
+Permanent campaigns (baseline, all releases) are never pruned.
+"""
+
+from dataclasses import dataclass, field, asdict
+from pathlib import Path
+from typing import Optional
+import json
+
+SCHEMA_VERSION = 1
+
+
+@dataclass
+class CampaignMeta:
+    """Metadata for one completed and imported campaign."""
+    id: str                          # "<YYYY-MM-DD>-<short_sha>" or similar
+    idol_revision: Optional[str]     # full 40-char SHA; None for external refs
+    idol_tag: Optional[str]          # release tag if applicable; None otherwise
+    requested_ref: str               # the ref passed to setup.sh (tag, branch, SHA)
+    benchmark_sha: str               # git SHA of this repo used for the run
+    manifest_digest: str             # sha256 of manifest.csv used
+    import_timestamp: str            # ISO 8601 when this campaign was imported locally
+    run_date: str                    # YYYY-MM-DD of HPC execution
+    complete: bool                   # all 1000 jobs in terminal state
+    n_planned: int                   # total planned rows (should equal 1000)
+    n_complete: int                  # rows in terminal state (complete + failures)
+    n_solved: int                    # rows with status in {optimal, infeasible}
+    solver_versions: dict            # {"cplex": "22.1.1", "gcg": "4.0.0", …}
+    machine_info: dict               # {"hostname": …, "cpu_model": …, "os": …}
+    slurm_info: dict                 # {"partition": …, "job_array_id": …}
+    # Reference campaign ID reused for external methods (gcg, coluna), or null
+    # if those methods were re-run in this campaign.
+    external_reference_id: Optional[str] = None
+    # Roles assigned after import; set by update_index().
+    roles: list = field(default_factory=list)   # subset of: baseline previous latest
+
+
+@dataclass
+class CampaignIndex:
+    """Index of all campaigns for one benchmark cohort."""
+    schema_version: int
+    benchmark: str                   # "milp/striplib"
+    manifest_digest: str             # digest of the locked manifest
+    campaigns: list                  # list of CampaignMeta dicts (not dataclasses for JSON)
+    # Chronological roles — set to campaign ID or null
+    baseline_id: Optional[str]       # first complete campaign ever (permanent)
+    previous_id: Optional[str]       # second-most-recent complete campaign (rolling)
+    latest_id: Optional[str]         # most recent complete campaign (rolling)
+    releases: dict                   # {tag: campaign_id} for all tagged releases
+
+
+EMPTY_INDEX = CampaignIndex(
+    schema_version=SCHEMA_VERSION,
+    benchmark="milp/striplib",
+    manifest_digest="",
+    campaigns=[],
+    baseline_id=None,
+    previous_id=None,
+    latest_id=None,
+    releases={},
+)
+
+
+def load_index(path: Path) -> CampaignIndex:
+    d = json.loads(path.read_text())
+    return CampaignIndex(**d)
+
+
+def save_index(index: CampaignIndex, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(asdict(index), indent=2) + "\n")
+
+
+def update_index(index: CampaignIndex, new_meta: CampaignMeta) -> CampaignIndex:
+    """
+    Add or replace a campaign entry and recompute baseline/previous/latest.
+    Campaigns that hold permanent roles (baseline, releases) are never pruned.
+    """
+    existing_ids = {c["id"] for c in index.campaigns}
+    if new_meta.id in existing_ids:
+        index.campaigns = [c for c in index.campaigns if c["id"] != new_meta.id]
+    index.campaigns.append(asdict(new_meta))
+
+    # Sort complete campaigns by import_timestamp for role assignment.
+    complete = sorted(
+        [c for c in index.campaigns if c["complete"]],
+        key=lambda c: c["import_timestamp"],
+    )
+
+    # Baseline is the first complete campaign ever; never reassigned.
+    if index.baseline_id is None and complete:
+        index.baseline_id = complete[0]["id"]
+
+    if complete:
+        index.latest_id = complete[-1]["id"]
+        index.previous_id = complete[-2]["id"] if len(complete) >= 2 else None
+
+    # Tag releases: if the campaign carries a tag, register it.
+    if new_meta.idol_tag and new_meta.complete:
+        index.releases[new_meta.idol_tag] = new_meta.id
+
+    # Update roles lists on each campaign dict.
+    role_map: dict[str, list] = {}
+    if index.baseline_id:
+        role_map.setdefault(index.baseline_id, []).append("baseline")
+    if index.previous_id:
+        role_map.setdefault(index.previous_id, []).append("previous")
+    if index.latest_id:
+        role_map.setdefault(index.latest_id, []).append("latest")
+    for tag, cid in index.releases.items():
+        role_map.setdefault(cid, []).append(f"release:{tag}")
+
+    for c in index.campaigns:
+        c["roles"] = role_map.get(c["id"], [])
+
+    return index

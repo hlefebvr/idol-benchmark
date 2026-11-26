@@ -2,55 +2,59 @@
 # config/hpc.yaml is gitignored; never commit credentials or private paths.
 
 hpc:
-  host: isdm                        # SSH alias/hostname
-  user: lefebvreh                   # HPC username
-  remote_root: /storage/simple/users/lefebvreh/idol-benchmark
-                                    # Absolute path on HPC; must not end in /
+  host: isdm                               # SSH alias (see ~/.ssh/config)
+  user: lefebvreh
+  # Working directory on HPC: code, builds and inputs staged here.
+  # Must be accessible from login and compute nodes.
+  remote_root: /home/lefebvreh/Research/solvers/idol-benchmark
+  # Results are written here (may differ from remote_root if /home is small).
+  # Set to same as remote_root if the partition has enough space.
+  results_root: /storage/simple/users/lefebvreh/Research/solvers/idol-benchmark/results
 
 slurm:
-  partition: cpu-dedicated          # SLURM partition name
-  account: ""                       # Leave empty if not required
-  qos: ""                           # Leave empty if not required
-  array_max_concurrent: 50          # Max simultaneously running array tasks
-  # Walltime for one solver task (seconds). Must exceed time_limit_s + overhead.
-  walltime_s: 4000
-  # Memory per task in megabytes (10 GB = 10240 MB).
+  partition: cpu-dedicated
+  account: dedicated-cpu@lirmm
+  qos: dedicated
+  # Maximum simultaneously running array tasks (keep ≤ 50 on this cluster).
+  array_max_concurrent: 50
+  # Walltime per task in seconds. Must exceed time_limit_s + startup overhead.
+  # 3600s solve + 300s (5 min) buffer = 3900s (≈ 1h 5min).
+  walltime_s: 3900
+  # Memory per task in megabytes (benchmark protocol: 10 GB).
   mem_mb: 10240
-  # Number of CPUs per task (must be 1 unless explicitly approved).
   cpus_per_task: 1
 
 modules:
-  # List of `module load` names needed on the HPC before compilation/running.
-  # Order matters. Leave empty list [] if no modules are needed.
-  load:
-    - gcc/11.3.0
-    - cmake/3.24.0
-    # - julia/1.9.4
+  # `module load` names needed before compilation/running. Leave empty if none.
+  # The isdm cluster does not require module loads for gcc/cmake/python.
+  load: []
 
 cplex:
-  # Absolute path to CPLEX Studio installation on HPC.
-  install_dir: /home/lefebvreh/Research/solvers/IBM/CPLEX_Studio2211
-  # Python version for CPLEX Python API (must match HPC Python).
-  python_version: "3.9"
+  # Absolute path to the CPLEX Studio installation root on HPC.
+  # setup.sh will detect the exact version subdirectory automatically via:
+  #   find $install_base -name 'libcplex*.so' -path '*/bin/*'
+  # Typical layout: $install_dir/cplex/include/, $install_dir/cplex/lib/
+  install_dir: /home/lefebvreh/Research/solvers/IBM
+  # Python version for the CPLEX Python API (used for cplex pip package swap).
+  python_version: "3.11"
 
 julia:
-  # Absolute path to Julia binary on HPC (leave empty to use PATH).
+  # Path to Julia binary on HPC; leave empty to let setup.sh install it.
   binary: ""
-  # Absolute path to Coluna.jl project directory on HPC.
-  coluna_project: ""
+  # setup.sh will install Julia to this prefix if binary is empty.
+  install_prefix: /home/lefebvreh/Research/solvers/julia
 
 gcg:
-  # Absolute path to GCG/SCIP binary on HPC.
-  binary: /home/lefebvreh/Research/solvers/gcg/bin/gcg
+  # setup.sh builds GCG from source into this directory.
+  install_prefix: /home/lefebvreh/Research/solvers/gcg-4.0
+  # GCG must be compiled with CPLEX as its LP solver so that all LP relaxations
+  # (master and pricing) use the same engine as idol and direct CPLEX.
+  # setup.sh passes: cmake -DLPS=cpx -DCPLEX_DIR=<cplex.install_dir>/..
+  lp_solver: cplex
 
 resource_profile:
-  # Solver time limit in seconds (benchmark protocol: 3600).
   time_limit_s: 3600
-  # Memory limit in bytes (benchmark protocol: 10 GB = 10737418240).
-  mem_limit_bytes: 10737418240
-  # Number of solver threads (benchmark protocol: 1).
+  mem_limit_bytes: 10737418240   # 10 GiB
   threads: 1
-  # Random seed (applied where the solver API supports it).
   seed: 0
-  # Relative optimality gap tolerance (benchmark protocol: 1e-4).
   rel_gap: 1.0e-4

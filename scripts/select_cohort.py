@@ -145,6 +145,8 @@ def paginate_sampled(path: str, total_count: int, target: int,
         seen_pages.add(pg)
         p["page"] = pg
         data = get(path, p)
+        if data is None:
+            continue
         results.extend(data.get("results", []))
     return results
 

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "benchmark": "milp/striplib",
+  "manifest_digest": "",
+  "campaigns": [],
+  "baseline_id": null,
+  "previous_id": null,
+  "latest_id": null,
+  "releases": {}
+}
