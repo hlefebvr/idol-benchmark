@@ -12,12 +12,20 @@ Usage:
     python3 scripts/acquire_inputs.py \\
         [--manifest benchmarks/milp/striplib/manifest.csv] \\
         [--out-dir  benchmarks/milp/striplib/instances/] \\
-        [--session-cookie <sessionid>]   # required for Striplib auth
+        [--session-cookie <sessionid>]   # Django session cookie (web login)
+        [--ldap-user <username>]         # RWTH LDAP username for file downloads
+        [--ldap-pass <password>]         # RWTH LDAP password
 
 Authentication:
-    Log in at https://striplib.or.rwth-aachen.de/login/ , open browser DevTools
-    → Application → Cookies → striplib.or.rwth-aachen.de, copy 'sessionid'.
-    Pass via --session-cookie.  Never commit this value.
+    File downloads require LDAP HTTP Basic Auth (RWTH credentials).
+    Decomposition metadata API requires the Django session cookie (web login).
+
+    Option A — provide LDAP credentials directly:
+        --ldap-user <username> --ldap-pass <password>
+
+    Option B — set environment variables (avoids shell history):
+        export STRIPLIB_USER=username STRIPLIB_PASS=password
+        python3 scripts/acquire_inputs.py
 
 After running, verify with:
     python3 scripts/acquire_instances.py --check
@@ -27,6 +35,7 @@ import argparse
 import csv
 import gzip
 import hashlib
+import os
 import sys
 import time
 from pathlib import Path
@@ -37,7 +46,8 @@ except ImportError:
     sys.exit("Install requests: pip install requests")
 
 API_BASE = "https://striplib.or.rwth-aachen.de"
-REQUEST_DELAY = 0.3   # seconds between requests — be polite
+FILES_BASE = f"{API_BASE}/files"      # nginx-protected, needs LDAP Basic Auth
+REQUEST_DELAY = 0.3                   # seconds between requests — be polite
 
 
 def sha256_file(path: Path) -> str:
@@ -48,16 +58,18 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def _get(session: "requests.Session", url: str, timeout: int = 60) -> "requests.Response":
-    r = session.get(url, timeout=timeout, stream=True)
+def _get(session: "requests.Session", url: str, timeout: int = 60,
+         auth=None) -> "requests.Response":
+    r = session.get(url, timeout=timeout, stream=True, auth=auth)
     r.raise_for_status()
     return r
 
 
-def download_to(session: "requests.Session", url: str, dest: Path) -> bool:
+def download_to(session: "requests.Session", url: str, dest: Path,
+                auth: "tuple | None" = None) -> bool:
     """Stream url to dest. Returns True on success, False on error."""
     try:
-        r = _get(session, url)
+        r = _get(session, url, auth=auth)
         content_type = r.headers.get("content-type", "")
         # Reject HTML responses (login redirect)
         if "text/html" in content_type:
@@ -94,7 +106,11 @@ def main() -> None:
     p.add_argument("--manifest",       default="benchmarks/milp/striplib/manifest.csv")
     p.add_argument("--out-dir",        default="benchmarks/milp/striplib/instances/")
     p.add_argument("--session-cookie", default="",
-                   help="Striplib sessionid cookie value")
+                   help="Striplib Django sessionid cookie (for DEC API access)")
+    p.add_argument("--ldap-user",      default="",
+                   help="RWTH LDAP username for file downloads (or set STRIPLIB_USER)")
+    p.add_argument("--ldap-pass",      default="",
+                   help="RWTH LDAP password (or set STRIPLIB_PASS)")
     p.add_argument("--skip-existing",  action="store_true", default=True,
                    help="Skip instances whose .lp and .dec already exist (default: on)")
     p.add_argument("--force",          action="store_true",
@@ -109,12 +125,14 @@ def main() -> None:
     n = len(rows)
     print(f"Manifest: {n} instances  →  {out_dir}")
 
-    if not args.session_cookie:
-        print("WARNING: no --session-cookie provided; downloads may fail with auth errors.",
+    ldap_user = args.ldap_user or os.environ.get("STRIPLIB_USER", "")
+    ldap_pass = args.ldap_pass or os.environ.get("STRIPLIB_PASS", "")
+    ldap_auth = (ldap_user, ldap_pass) if ldap_user else None
+
+    if not ldap_auth:
+        print("WARNING: no LDAP credentials — LP file downloads will fail (401).",
               file=sys.stderr)
-        print("  Log in at https://striplib.or.rwth-aachen.de/login/ and copy",
-              file=sys.stderr)
-        print("  the 'sessionid' cookie, then re-run with --session-cookie <value>.",
+        print("  Use --ldap-user / --ldap-pass or set STRIPLIB_USER / STRIPLIB_PASS.",
               file=sys.stderr)
 
     session = requests.Session()
@@ -145,16 +163,16 @@ def main() -> None:
 
         print(f"[{i+1}/{n}] {iid}")
 
-        # ── LP file ───────────────────────────────────────────────────────────
+        # ── LP file (served under /files/ with LDAP Basic Auth) ──────────────
         if not skip_lp:
             lp_path_rel = row.get("lp_file", "")
             if not lp_path_rel:
                 print(f"  WARN: no lp_file in manifest for {iid}", file=sys.stderr)
                 n_lp_fail += 1
             else:
-                lp_url = f"{API_BASE}/{lp_path_rel}"
+                lp_url = f"{FILES_BASE}/{lp_path_rel}"
                 tmp_gz = out_dir / f"{iid}.lp.gz.tmp"
-                ok = download_to(session, lp_url, tmp_gz)
+                ok = download_to(session, lp_url, tmp_gz, auth=ldap_auth)
                 if ok:
                     # Decompress .lp.gz → .lp
                     try:
