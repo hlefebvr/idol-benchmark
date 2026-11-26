@@ -6,7 +6,7 @@ Campaign chronology is import order, not git graph order.
 Permanent campaigns (baseline, all releases) are never pruned.
 """
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, asdict, fields
 from pathlib import Path
 from typing import Optional
 import json
@@ -51,6 +51,9 @@ class CampaignIndex:
     previous_id: Optional[str]       # second-most-recent complete campaign (rolling)
     latest_id: Optional[str]         # most recent complete campaign (rolling)
     releases: dict                   # {tag: campaign_id} for all tagged releases
+    # Reference campaigns (cplex, gcg, coluna) tracked separately
+    refs_campaigns: list = field(default_factory=list)   # list of ref campaign dicts
+    refs_latest_id: Optional[str] = None                 # most recently imported ref campaign
 
 
 EMPTY_INDEX = CampaignIndex(
@@ -67,7 +70,10 @@ EMPTY_INDEX = CampaignIndex(
 
 def load_index(path: Path) -> CampaignIndex:
     d = json.loads(path.read_text())
-    return CampaignIndex(**d)
+    # Accept indexes written before refs_campaigns/refs_latest_id were added.
+    known = {f.name for f in fields(CampaignIndex)}
+    filtered = {k: v for k, v in d.items() if k in known}
+    return CampaignIndex(**{**asdict(EMPTY_INDEX), **filtered})
 
 
 def save_index(index: CampaignIndex, path: Path) -> None:
@@ -117,4 +123,20 @@ def update_index(index: CampaignIndex, new_meta: CampaignMeta) -> CampaignIndex:
     for c in index.campaigns:
         c["roles"] = role_map.get(c["id"], [])
 
+    return index
+
+
+def update_refs(index: CampaignIndex, ref_meta: dict) -> CampaignIndex:
+    """Register or replace a reference campaign entry and update refs_latest_id."""
+    existing_ids = {c["id"] for c in index.refs_campaigns}
+    if ref_meta["id"] in existing_ids:
+        index.refs_campaigns = [c for c in index.refs_campaigns
+                                 if c["id"] != ref_meta["id"]]
+    index.refs_campaigns.append(ref_meta)
+    # Latest = most recently imported (by import_timestamp)
+    if index.refs_campaigns:
+        index.refs_latest_id = max(
+            index.refs_campaigns,
+            key=lambda c: c.get("import_timestamp", ""),
+        )["id"]
     return index

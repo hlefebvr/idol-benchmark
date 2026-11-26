@@ -45,6 +45,9 @@ julia_depot/
 # Local smoke run output (isolated, not production)
 local_results/
 
+# Staged raw results (downloaded from HPC; not committed — only compact stats are)
+staging/
+
 # Raw logs (kept locally/HPC only, never committed)
 logs/
 *.log

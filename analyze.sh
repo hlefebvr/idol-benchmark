@@ -1,23 +1,143 @@
 #!/usr/bin/env bash
-# analyze.sh [--no-download]
-# Default: download statistics from HPC and build the static website in site/.
-# --no-download: build entirely from locally retained statistics; no HPC access,
-#   no solver dependency, no job execution. Used by CI and offline analysis.
-# Never publishes or pushes.
+# analyze.sh [--no-download] [--campaign-id <id>] [--dry-run]
+#
+# Default: download results from HPC, collect statistics and build the website.
+# --no-download: skip the HPC rsync; build entirely from locally retained data
+#   in staging/ and results/. No HPC access, no solver dependency. Used by CI.
+# --campaign-id <id>: collect only this specific campaign (default: all).
+# --dry-run: show what would be collected/written without modifying results/.
+#
+# This script never publishes or pushes. A human push to main triggers Pages.
+#
+# Prerequisites (default mode only):
+#   - SSH alias 'isdm' configured in ~/.ssh/config
+#   - config/hpc.yaml with hpc.host, hpc.remote_root, hpc.results_root
+#   - Python 3.9+ with pyyaml: pip install -r requirements.txt
+#
+# Output:
+#   staging/milp/striplib/   raw result JSONs (gitignored)
+#   results/milp/striplib/   compact stats CSV + index (committed to git)
+#   site/                    static website (gitignored, built by CI)
+
 set -euo pipefail
+REPO="$(cd "$(dirname "$0")" && pwd)"
 
-# ------------------------------------------------------------------
-# Implemented in task 14. Stub only until then.
-# ------------------------------------------------------------------
-
+# ── Argument parsing ──────────────────────────────────────────────────────────
 NO_DOWNLOAD=0
-for arg in "$@"; do
-  [[ "$arg" == "--no-download" ]] && NO_DOWNLOAD=1
+CAMPAIGN_ID=""
+DRY_RUN=0
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --no-download)   NO_DOWNLOAD=1 ;;
+        --dry-run)       DRY_RUN=1 ;;
+        --campaign-id)   CAMPAIGN_ID="$2"; shift ;;
+        -h|--help)
+            head -n 20 "$0" | grep '^#' | sed 's/^# \{0,1\}//'
+            exit 0 ;;
+        -*) echo "Unknown option: $1" >&2; exit 2 ;;
+    esac
+    shift
 done
 
-if [[ $NO_DOWNLOAD -eq 1 ]]; then
-  echo "analyze.sh --no-download: not yet implemented (task 14)." >&2
-else
-  echo "analyze.sh: not yet implemented (task 14)." >&2
+echo "=== idol-benchmark analyze ==="
+echo "No-download: $NO_DOWNLOAD"
+[[ -n "$CAMPAIGN_ID" ]] && echo "Campaign:    $CAMPAIGN_ID"
+
+# ── Load config (download mode only) ─────────────────────────────────────────
+if [[ "$NO_DOWNLOAD" -eq 0 ]]; then
+    CONFIG="$REPO/config/hpc.yaml"
+    if [[ ! -f "$CONFIG" ]]; then
+        echo "ERROR: config/hpc.yaml not found." >&2
+        echo "  Copy config/hpc.example.yaml to config/hpc.yaml and fill in." >&2
+        echo "  Or use --no-download to build from locally retained data." >&2
+        exit 1
+    fi
+
+    _cfg() {
+        python3 -c "
+import yaml, sys
+with open('$CONFIG') as f:
+    c = yaml.safe_load(f)
+keys = '$1'.split('.')
+v = c
+for k in keys:
+    v = v.get(k, '')
+sys.stdout.write(str(v) if v is not None else '')
+"
+    }
+
+    HPC_HOST=$(_cfg hpc.host)
+    REMOTE_ROOT=$(_cfg hpc.remote_root)
+    RESULTS_ROOT=$(_cfg hpc.results_root)
+
+    echo "HPC:         $HPC_HOST"
+    echo "Results src: $RESULTS_ROOT"
 fi
-exit 1
+
+STAGING="$REPO/staging/milp/striplib"
+RESULTS="$REPO/results/milp/striplib"
+
+# ── Download from HPC ─────────────────────────────────────────────────────────
+if [[ "$NO_DOWNLOAD" -eq 0 ]]; then
+    echo ""
+    echo "Downloading results from HPC ..."
+    mkdir -p "$STAGING"
+
+    # rsync result JSON files; skip SLURM scripts, logs and solver tmp files.
+    # No --delete: preserve any local results not on HPC (e.g. from earlier campaigns).
+    rsync -az --info=progress2 \
+        --exclude='slurm_scripts/' \
+        --exclude='logs/' \
+        --exclude='generation.txt' \
+        --exclude='*.solver.tmp.*' \
+        --exclude='*.py.tmp.*' \
+        "$HPC_HOST:$RESULTS_ROOT/" \
+        "$STAGING/"
+
+    # Also fetch ready_state.json for metadata (resource profile, solver versions).
+    rsync -az "$HPC_HOST:$REMOTE_ROOT/ready_state.json" \
+        "$STAGING/ready_state.json" 2>/dev/null \
+        || echo "  Note: ready_state.json not found on HPC (metadata will be sparse)."
+
+    echo "  Download complete."
+fi
+
+# ── Collect and archive statistics ───────────────────────────────────────────
+echo ""
+echo "Collecting statistics ..."
+
+COLLECT_ARGS=(
+    "--staging" "$REPO/staging"
+    "--results" "$REPO/results"
+    "--plan"    "$REPO/benchmarks/milp/striplib/plan.csv"
+    "--manifest" "$REPO/benchmarks/milp/striplib/manifest.csv"
+)
+[[ -n "$CAMPAIGN_ID" ]] && COLLECT_ARGS+=("--campaign-id" "$CAMPAIGN_ID")
+[[ "$DRY_RUN" -eq 1 ]] && COLLECT_ARGS+=("--dry-run")
+
+python3 "$REPO/scripts/collect.py" "${COLLECT_ARGS[@]}"
+
+# ── Build static website ──────────────────────────────────────────────────────
+# Implemented in task 14. For now, report what is available.
+echo ""
+echo "Website generation: not yet implemented (task 14)."
+echo ""
+echo "Available data:"
+if [[ -f "$RESULTS/index.json" ]]; then
+    python3 -c "
+import json
+idx = json.load(open('$RESULTS/index.json'))
+print(f\"  campaigns : {len(idx.get('campaigns', []))}\")
+print(f\"  baseline  : {idx.get('baseline_id') or 'none'}\")
+print(f\"  previous  : {idx.get('previous_id') or 'none'}\")
+print(f\"  latest    : {idx.get('latest_id') or 'none'}\")
+print(f\"  releases  : {list(idx.get('releases', {}).keys()) or 'none'}\")
+print(f\"  refs      : {idx.get('refs_latest_id') or 'none'}\")
+"
+else
+    echo "  (no index.json yet — run setup.sh and submit.sh first)"
+fi
+
+echo ""
+echo "=== analyze.sh complete ==="

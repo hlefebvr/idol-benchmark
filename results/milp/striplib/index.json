@@ -6,5 +6,7 @@
   "baseline_id": null,
   "previous_id": null,
   "latest_id": null,
-  "releases": {}
+  "releases": {},
+  "refs_campaigns": [],
+  "refs_latest_id": null
 }
