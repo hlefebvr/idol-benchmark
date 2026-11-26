@@ -1,31 +1,31 @@
 #!/usr/bin/env python3
 """
-Download and checksum Striplib LP and decomposition files for the locked manifest.
+Download and prepare Striplib LP and decomposition files for the locked manifest.
+
+Downloads each LP (.lp.gz) and DEC file from striplib.or.rwth-aachen.de,
+decompresses LP files, renames everything to <instance_id>.lp / <instance_id>.dec,
+and places them in the instances directory expected by acquire_instances.py.
+
+Also writes sha256 checksums back into manifest.csv on success.
 
 Usage:
     python3 scripts/acquire_inputs.py \\
-        --manifest benchmarks/milp/striplib/manifest.csv \\
-        --out-dir data/milp/striplib/ \\
-        [--session-cookie <value>]  # if Striplib requires auth
+        [--manifest benchmarks/milp/striplib/manifest.csv] \\
+        [--out-dir  benchmarks/milp/striplib/instances/] \\
+        [--session-cookie <sessionid>]   # required for Striplib auth
 
-This script:
-1. Reads the locked manifest.
-2. Downloads each LP file (.lp.gz) and decomposition file (.dec) from Striplib.
-3. Verifies downloads are non-empty.
-4. Computes SHA-256 checksums.
-5. Writes checksums back into manifest.csv (sha256_lp, sha256_dec columns).
+Authentication:
+    Log in at https://striplib.or.rwth-aachen.de/login/ , open browser DevTools
+    → Application → Cookies → striplib.or.rwth-aachen.de, copy 'sessionid'.
+    Pass via --session-cookie.  Never commit this value.
 
-Downloaded files are staged under --out-dir and are gitignored.
-Run after maintainer approves the manifest (task 02 decision gate).
-
-NOTE on authentication:
-  Striplib file downloads may require a session cookie.  Obtain it by logging
-  in at https://striplib.or.rwth-aachen.de/login/ in a browser and copying the
-  sessionid cookie value.  Pass it via --session-cookie.  Never commit it.
+After running, verify with:
+    python3 scripts/acquire_instances.py --check
 """
 
 import argparse
 import csv
+import gzip
 import hashlib
 import sys
 import time
@@ -37,118 +37,188 @@ except ImportError:
     sys.exit("Install requests: pip install requests")
 
 API_BASE = "https://striplib.or.rwth-aachen.de"
-STRIPLIB_DL_BASE = f"{API_BASE}/api/download/"
-REQUEST_DELAY = 0.5
+REQUEST_DELAY = 0.3   # seconds between requests — be polite
 
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(65536), b""):
+        for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
 
 
-def download_file(session: "requests.Session", url: str, dest: Path) -> bool:
-    """Download url to dest. Returns True on success."""
+def _get(session: "requests.Session", url: str, timeout: int = 60) -> "requests.Response":
+    r = session.get(url, timeout=timeout, stream=True)
+    r.raise_for_status()
+    return r
+
+
+def download_to(session: "requests.Session", url: str, dest: Path) -> bool:
+    """Stream url to dest. Returns True on success, False on error."""
     try:
-        resp = session.get(url, timeout=60, stream=True)
-        resp.raise_for_status()
+        r = _get(session, url)
+        content_type = r.headers.get("content-type", "")
+        # Reject HTML responses (login redirect)
+        if "text/html" in content_type:
+            print(f"  ERROR: got HTML from {url} — authentication likely required",
+                  file=sys.stderr)
+            r.close()
+            return False
         dest.parent.mkdir(parents=True, exist_ok=True)
         with open(dest, "wb") as f:
-            for chunk in resp.iter_content(65536):
+            for chunk in r.iter_content(65536):
                 f.write(chunk)
         time.sleep(REQUEST_DELAY)
         return dest.stat().st_size > 0
     except requests.RequestException as e:
-        print(f"  WARN: {url}: {e}", file=sys.stderr)
+        print(f"  ERROR: {url}: {e}", file=sys.stderr)
         return False
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--manifest", default="benchmarks/milp/striplib/manifest.csv")
-    parser.add_argument("--out-dir", default="data/milp/striplib/")
-    parser.add_argument("--session-cookie", default="",
-                        help="Striplib sessionid cookie (if auth required)")
-    args = parser.parse_args()
+def decompress_gz(gz_path: Path, out_path: Path) -> None:
+    """Decompress a .gz file to out_path."""
+    with gzip.open(gz_path, "rb") as src, open(out_path, "wb") as dst:
+        while True:
+            chunk = src.read(1 << 20)
+            if not chunk:
+                break
+            dst.write(chunk)
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p.add_argument("--manifest",       default="benchmarks/milp/striplib/manifest.csv")
+    p.add_argument("--out-dir",        default="benchmarks/milp/striplib/instances/")
+    p.add_argument("--session-cookie", default="",
+                   help="Striplib sessionid cookie value")
+    p.add_argument("--skip-existing",  action="store_true", default=True,
+                   help="Skip instances whose .lp and .dec already exist (default: on)")
+    p.add_argument("--force",          action="store_true",
+                   help="Re-download all files even if present")
+    args = p.parse_args()
 
     manifest_path = Path(args.manifest)
     out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
 
-    rows = []
-    with open(manifest_path) as f:
-        reader = csv.DictReader(f)
-        rows = list(reader)
+    rows = list(csv.DictReader(open(manifest_path)))
+    n = len(rows)
+    print(f"Manifest: {n} instances  →  {out_dir}")
+
+    if not args.session_cookie:
+        print("WARNING: no --session-cookie provided; downloads may fail with auth errors.",
+              file=sys.stderr)
+        print("  Log in at https://striplib.or.rwth-aachen.de/login/ and copy",
+              file=sys.stderr)
+        print("  the 'sessionid' cookie, then re-run with --session-cookie <value>.",
+              file=sys.stderr)
 
     session = requests.Session()
+    session.headers["User-Agent"] = "idol-benchmark/1.0 (scientific benchmarking)"
     if args.session_cookie:
         session.cookies.set("sessionid", args.session_cookie,
                             domain="striplib.or.rwth-aachen.de")
 
+    n_lp_ok = 0
+    n_dec_ok = 0
+    n_lp_fail = 0
+    n_dec_fail = 0
+
     for i, row in enumerate(rows):
-        inst_id = row["instance_id"]
-        lp_path_rel = row.get("lp_file", "")
-        dec_uuid = row.get("decomp_uuid", "")
+        iid     = row["instance_id"]
+        lp_dest = out_dir / f"{iid}.lp"
+        dec_dest = out_dir / f"{iid}.dec"
 
-        print(f"[{i+1}/{len(rows)}] {inst_id}")
+        skip_lp  = lp_dest.exists() and not args.force
+        skip_dec = dec_dest.exists() and not args.force
 
-        # Download LP file
-        if lp_path_rel:
-            lp_url = f"{API_BASE}/{lp_path_rel}"
-            lp_local = out_dir / lp_path_rel
-            if lp_local.exists():
-                print(f"  LP already present")
-            else:
-                ok = download_file(session, lp_url, lp_local)
-                if not ok:
-                    print(f"  WARN: LP download failed; trying API download endpoint")
-                    # Fallback: use the API download endpoint
-                    dl_url = f"{STRIPLIB_DL_BASE}?instance={row['striplib_uuid']}"
-                    ok = download_file(session, dl_url, lp_local)
-            if lp_local.exists():
-                row["sha256_lp"] = sha256_file(lp_local)
-                print(f"  LP sha256: {row['sha256_lp'][:16]}...")
-            else:
-                print(f"  ERROR: LP not downloaded", file=sys.stderr)
+        if skip_lp and skip_dec:
+            n_lp_ok += 1
+            n_dec_ok += 1
+            if (i + 1) % 20 == 0:
+                print(f"  [{i+1}/{n}] skipping {iid} (both present)")
+            continue
 
-        # Download decomposition .dec file
-        if dec_uuid:
-            dec_url = f"{API_BASE}/api/decompositions/{dec_uuid}/download/"
-            dec_name = row.get("decomp_name", f"{dec_uuid}.dec")
-            dec_local = out_dir / "decompositions" / dec_name
-            if dec_local.exists():
-                print(f"  DEC already present")
-            else:
-                ok = download_file(session, dec_url, dec_local)
-                if not ok:
-                    # Fallback: construct path from lp_file path
-                    if lp_path_rel:
-                        dec_path = lp_path_rel.replace(".lp.gz", ".dec").replace(".mps.gz", ".dec")
-                        dec_url2 = f"{API_BASE}/{dec_path}"
-                        ok = download_file(session, dec_url2, dec_local)
-            if dec_local.exists():
-                row["sha256_dec"] = sha256_file(dec_local)
-                print(f"  DEC sha256: {row['sha256_dec'][:16]}...")
-            else:
-                print(f"  WARN: DEC not downloaded")
+        print(f"[{i+1}/{n}] {iid}")
 
-    # Write updated manifest with checksums
+        # ── LP file ───────────────────────────────────────────────────────────
+        if not skip_lp:
+            lp_path_rel = row.get("lp_file", "")
+            if not lp_path_rel:
+                print(f"  WARN: no lp_file in manifest for {iid}", file=sys.stderr)
+                n_lp_fail += 1
+            else:
+                lp_url = f"{API_BASE}/{lp_path_rel}"
+                tmp_gz = out_dir / f"{iid}.lp.gz.tmp"
+                ok = download_to(session, lp_url, tmp_gz)
+                if ok:
+                    # Decompress .lp.gz → .lp
+                    try:
+                        decompress_gz(tmp_gz, lp_dest)
+                        tmp_gz.unlink(missing_ok=True)
+                        sha = sha256_file(lp_dest)
+                        row["sha256_lp"] = sha
+                        print(f"  LP  OK  ({lp_dest.stat().st_size} B)  sha={sha[:12]}…")
+                        n_lp_ok += 1
+                    except Exception as e:
+                        print(f"  ERROR decompressing LP for {iid}: {e}", file=sys.stderr)
+                        tmp_gz.unlink(missing_ok=True)
+                        n_lp_fail += 1
+                else:
+                    tmp_gz.unlink(missing_ok=True)
+                    n_lp_fail += 1
+        else:
+            if not row.get("sha256_lp"):
+                row["sha256_lp"] = sha256_file(lp_dest)
+            n_lp_ok += 1
+
+        # ── DEC file ──────────────────────────────────────────────────────────
+        if not skip_dec:
+            dec_uuid = row.get("decomp_uuid", "")
+            if not dec_uuid:
+                print(f"  WARN: no decomp_uuid in manifest for {iid}", file=sys.stderr)
+                n_dec_fail += 1
+            else:
+                dec_url = f"{API_BASE}/api/decompositions/{dec_uuid}/download/"
+                tmp_dec = out_dir / f"{iid}.dec.tmp"
+                ok = download_to(session, dec_url, tmp_dec)
+                if ok:
+                    tmp_dec.rename(dec_dest)
+                    sha = sha256_file(dec_dest)
+                    row["sha256_dec"] = sha
+                    print(f"  DEC OK  ({dec_dest.stat().st_size} B)  sha={sha[:12]}…")
+                    n_dec_ok += 1
+                else:
+                    tmp_dec.unlink(missing_ok=True)
+                    n_dec_fail += 1
+        else:
+            if not row.get("sha256_dec"):
+                row["sha256_dec"] = sha256_file(dec_dest)
+            n_dec_ok += 1
+
+    # Update manifest.csv with checksums
+    fieldnames = list(rows[0].keys())
     with open(manifest_path, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-        writer.writeheader()
-        writer.writerows(rows)
+        w = csv.DictWriter(f, fieldnames=fieldnames)
+        w.writeheader()
+        w.writerows(rows)
 
-    n_lp = sum(1 for r in rows if r.get("sha256_lp"))
-    n_dec = sum(1 for r in rows if r.get("sha256_dec"))
-    print(f"\nDone. LP checksums: {n_lp}/{len(rows)}, DEC checksums: {n_dec}/{len(rows)}")
-    if n_lp < len(rows):
-        print("WARNING: Some LP files not downloaded — authentication may be required.",
+    print()
+    print(f"LP  files : {n_lp_ok}/{n} OK, {n_lp_fail} failed")
+    print(f"DEC files : {n_dec_ok}/{n} OK, {n_dec_fail} failed")
+    if n_lp_fail or n_dec_fail:
+        print()
+        print("Some files failed — check auth (--session-cookie) and retry.",
               file=sys.stderr)
-        print("Obtain a session cookie from https://striplib.or.rwth-aachen.de/login/",
-              file=sys.stderr)
-        print("and re-run with --session-cookie <value>", file=sys.stderr)
+        sys.exit(1)
+    else:
+        print()
+        print(f"All {n} instances ready.  Run:")
+        print(f"  python3 scripts/acquire_instances.py --check")
 
 
 if __name__ == "__main__":
