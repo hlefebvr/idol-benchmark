@@ -1,7 +1,24 @@
 # Deploys the static website to GitHub Pages on push to main.
-# Also supports manual dispatch. Built using analyze.sh --no-download;
-# no HPC access, solver licenses or job submission in CI.
-# Activate: GitHub Settings > Pages > Source: GitHub Actions.
+# Also supports manual dispatch.  Built entirely from committed results data
+# using ./analyze.sh --no-download; no HPC access, solver licenses, secrets
+# or job submission in CI.
+#
+# Required one-time setup (maintainer):
+#   GitHub Settings > Pages > Source: GitHub Actions
+#
+# Deployed URL : https://hlefebvr.github.io/idol-benchmark/
+# Base path    : /idol-benchmark/   (site/ uses relative paths — no rewrite needed)
+#
+# Note: GitHub Pages for private repositories requires a qualifying GitHub plan.
+# Published Pages content may be publicly accessible even if the repo is private.
+# Do not change repository visibility without the maintainer's approval.
+#
+# Workflow guarantees:
+#   - Fails and does NOT deploy if analyze.sh exits nonzero.
+#   - Fails and does NOT deploy if site/index.html is missing or looks broken.
+#   - Concurrency: a second push while a deployment is in progress does NOT
+#     cancel the in-flight deployment (cancel-in-progress: false); the second
+#     run queues and executes after the first completes.
 
 name: Deploy to GitHub Pages
 
@@ -20,6 +37,7 @@ permissions:
   id-token: write
 
 jobs:
+  # ── Build ──────────────────────────────────────────────────────────────────
   build:
     runs-on: ubuntu-latest
     steps:
@@ -28,18 +46,43 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
 
       - name: Install analysis dependencies
         run: pip install -r requirements.txt
 
+      # Configures the GitHub Pages deployment context and outputs base_url.
+      # Our site uses only relative paths so no URL rewriting is needed, but
+      # this step is required by upload-pages-artifact.
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
       - name: Build static site
         run: ./analyze.sh --no-download
+
+      # Hard-fail before uploading if the site looks broken — never deploy
+      # an empty or errored page silently.
+      - name: Verify site output
+        run: |
+          if [[ ! -f site/index.html ]]; then
+            echo "ERROR: site/index.html was not produced by analyze.sh" >&2
+            exit 1
+          fi
+          if ! grep -q "idol-benchmark" site/index.html; then
+            echo "ERROR: site/index.html does not contain expected content" >&2
+            exit 1
+          fi
+          SIZE=$(wc -c < site/index.html)
+          echo "site/index.html OK  (${SIZE} bytes)"
+          ls -lh site/assets/ 2>/dev/null || true
+          ls -lh site/data/   2>/dev/null || true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: site/
 
+  # ── Deploy ─────────────────────────────────────────────────────────────────
   deploy:
     needs: build
     runs-on: ubuntu-latest
