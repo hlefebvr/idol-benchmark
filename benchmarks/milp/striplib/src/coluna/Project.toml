@@ -2,14 +2,14 @@ name = "ColunaAdapter"
 version = "0.1.0"
 
 [deps]
-BlockDecomposition = "5168fb31-6e3f-4d6e-9c5b-f31ca2b1a649"
-Coluna = "7e2a1b90-c957-11e9-2d7e-adfe19f74b48"
-CPLEX = "a076d016-a1b4-11e8-a8f3-29c0054bfc1a"
+BlockDecomposition = "6cde8614-403a-11e9-12f1-c10d0f0caca0"
+Coluna = "88b4ec78-b192-11e8-04aa-4d367dd96a64"
+CPLEX = "a076750e-1247-5638-91d2-ce28b192dca0"
 JuMP = "4076af6c-e467-56ae-b986-b466b2749572"
 
 [compat]
 julia = "1.9"
-BlockDecomposition = "0.5"
-Coluna = "0.9"
-CPLEX = "0.10"
+BlockDecomposition = "1"
+Coluna = "0.8"
+CPLEX = "0.9, 1"
 JuMP = "1"

@@ -84,6 +84,9 @@ REMOTE_ROOT=$(_cfg hpc.remote_root)
 RESULTS_ROOT=$(_cfg hpc.results_root)
 CPLEX_INSTALL_BASE=$(_cfg cplex.install_dir)
 GCG_INSTALL_PREFIX=$(_cfg gcg.install_prefix)
+SCIP_SRC_DIR=$(_cfg scip.src_dir)
+SOPLEX_SRC_DIR=$(_cfg scip.soplex_src_dir)
+SCIP_DIST_PREFIX=$(_cfg scip.dist_prefix)
 JULIA_INSTALL_PREFIX=$(_cfg julia.install_prefix)
 JULIA_BINARY=$(_cfg julia.binary)
 SLURM_PARTITION=$(_cfg slurm.partition)
@@ -157,7 +160,8 @@ ssh "$HPC_HOST" "mkdir -p \
 # ── SSH: detect CPLEX Studio on HPC ──────────────────────────────────────────
 echo "Detecting CPLEX Studio on HPC ..."
 CPLEX_STUDIO_DIR=$(ssh "$HPC_HOST" "
-    lib=\$(find '$CPLEX_INSTALL_BASE' -name 'libcplex*.so' -path '*/bin/*' 2>/dev/null | head -1)
+    lib=\$(find '$CPLEX_INSTALL_BASE' -name 'libcplex*.so' \
+              -path '*/cplex/bin/*' -not -path '*/opl/*' 2>/dev/null | head -1)
     if [[ -z \"\$lib\" ]]; then echo ''; exit 0; fi
     echo \"\$lib\" | sed 's|/cplex/bin/.*||'
 ")
@@ -223,36 +227,102 @@ ssh "$HPC_HOST" bash -s <<- ENDHPC
 	    echo "  cplex_runner already present — skipping."
 	fi
 
-	# ── GCG 4.0 (with CPLEX as LP solver) ────────────────────────────────────
+	# ── SoPlex 7.0 (LP solver for SCIP) ─────────────────────────────────────
+	SOPLEX_SRC='$SOPLEX_SRC_DIR'
+	SOPLEX_BUILD="\$REMOTE_ROOT/build/soplex"
+	SCIP_DIST='$SCIP_DIST_PREFIX'
+	SOPLEX_CMAKE="\$SCIP_DIST/lib64/cmake/soplex"
+	if [[ "\$REBUILD" == "1" ]] || [[ ! -f "\$SOPLEX_CMAKE/soplex-config.cmake" ]]; then
+	    echo "  Building SoPlex 7.0 ..."
+	    if [[ ! -f "\$SOPLEX_SRC/CMakeLists.txt" ]]; then
+	        echo "    Cloning SoPlex ..."
+	        git clone --depth 1 --branch release-700 \
+	            https://github.com/scipopt/soplex.git "\$SOPLEX_SRC"
+	    fi
+	    mkdir -p "\$SOPLEX_BUILD"
+	    cmake -S "\$SOPLEX_SRC" -B "\$SOPLEX_BUILD" \
+	          -DCMAKE_BUILD_TYPE=Release \
+	          -DCMAKE_INSTALL_PREFIX="\$SCIP_DIST" \
+	          > "\$SOPLEX_BUILD/cmake.log" 2>&1
+	    cmake --build "\$SOPLEX_BUILD" -j\$(nproc) >> "\$SOPLEX_BUILD/cmake.log" 2>&1
+	    cmake --install "\$SOPLEX_BUILD" >> "\$SOPLEX_BUILD/cmake.log" 2>&1
+	    echo "  SoPlex OK."
+	else
+	    echo "  SoPlex already built — skipping."
+	fi
+
+	# ── SCIP 9.0 (with CPLEX as LP solver) ───────────────────────────────────
+	SCIP_SRC='$SCIP_SRC_DIR'
+	SCIP_BUILD="\$REMOTE_ROOT/build/scip"
+	SCIP_CMAKE="\$SCIP_DIST/lib64/cmake/scip"
+	CPLEX_DIR_SCIP="\$CPLEX_STUDIO_DIR/cplex"
+	if [[ "\$REBUILD" == "1" ]] || [[ ! -f "\$SCIP_CMAKE/scip-config.cmake" ]]; then
+	    echo "  Building SCIP 9.0 with CPLEX ..."
+	    if [[ ! -f "\$SCIP_SRC/CMakeLists.txt" ]]; then
+	        echo "    Cloning SCIP ..."
+	        git clone --depth 1 --branch v900 \
+	            https://github.com/scipopt/scip.git "\$SCIP_SRC"
+	    fi
+	    mkdir -p "\$SCIP_BUILD"
+	    cmake -S "\$SCIP_SRC" -B "\$SCIP_BUILD" \
+	          -DCMAKE_BUILD_TYPE=Release \
+	          -DCMAKE_INSTALL_PREFIX="\$SCIP_DIST" \
+	          -DCMAKE_PREFIX_PATH="\$SCIP_DIST;\$SCIP_DIST/lib64" \
+	          -DLPS=cpx \
+	          -DCPLEX_DIR="\$CPLEX_DIR_SCIP" \
+	          -DSOPLEX_DIR="\$SOPLEX_CMAKE" \
+	          -DZIMPL=OFF -DIPOPT=OFF -DPAPILO=OFF \
+	          -DREADLINE=OFF -DGMP=OFF -DSHARED=ON \
+	          > "\$SCIP_BUILD/cmake.log" 2>&1
+	    cmake --build "\$SCIP_BUILD" -j\$(nproc) >> "\$SCIP_BUILD/cmake.log" 2>&1
+	    cmake --install "\$SCIP_BUILD" >> "\$SCIP_BUILD/cmake.log" 2>&1
+	    echo "  SCIP OK: \$("\$SCIP_DIST/bin/scip" --version 2>/dev/null | head -1)"
+	else
+	    echo "  SCIP already built — skipping."
+	    echo "  SCIP: \$("\$SCIP_DIST/bin/scip" --version 2>/dev/null | head -1)"
+	fi
+
+	# ── GCG 3.6.2 (latest version compatible with upstream SCIP) ─────────────
+	# Note: GCG 4.0 uses private RWTH SCIP-fork APIs absent from upstream SCIP
+	# releases; GCG 3.6.2 is the latest version that builds without patches.
 	GCG_BIN="\$GCG_INSTALL_PREFIX/bin/gcg"
 	if [[ "\$REBUILD" == "1" ]] || [[ ! -x "\$GCG_BIN" ]]; then
-	    echo "  Building GCG 4.0 (10–20 min; logs at $REMOTE_ROOT/build/gcg/build/cmake.log) ..."
-	    GCG_SRC="\$REMOTE_ROOT/build/gcg/src"
-	    GCG_BUILD="\$REMOTE_ROOT/build/gcg/build"
-	    mkdir -p "\$GCG_SRC" "\$GCG_BUILD"
+	    echo "  Building GCG 3.6.2 (10–20 min; logs at $REMOTE_ROOT/build/gcg/build362/cmake.log) ..."
+	    GCG_SRC="\$REMOTE_ROOT/build/gcg/src362"
+	    GCG_BUILD="\$REMOTE_ROOT/build/gcg/build362"
+	    mkdir -p "\$GCG_BUILD"
 	    if [[ ! -f "\$GCG_SRC/CMakeLists.txt" ]]; then
-	        echo "    Downloading GCG 4.0.0 ..."
-	        wget -q -O "\$REMOTE_ROOT/build/gcg/gcg-4.0.0.tar.gz" \
-	            "https://github.com/scipopt/gcg/archive/refs/tags/v4.0.0.tar.gz"
-	        tar -xzf "\$REMOTE_ROOT/build/gcg/gcg-4.0.0.tar.gz" -C "\$REMOTE_ROOT/build/gcg/"
-	        gcg_dir=\$(find "\$REMOTE_ROOT/build/gcg" -maxdepth 1 -name 'gcg-*' -type d | head -1)
-	        [[ -n "\$gcg_dir" ]] && mv "\$gcg_dir" "\$GCG_SRC"
+	        echo "    Downloading GCG 3.6.2 ..."
+	        wget -q -O "\$REMOTE_ROOT/build/gcg/gcg-3.6.2.tar.gz" \
+	            "https://github.com/scipopt/gcg/archive/refs/tags/v362.tar.gz"
+	        tar -xzf "\$REMOTE_ROOT/build/gcg/gcg-3.6.2.tar.gz" \
+	            -C "\$REMOTE_ROOT/build/gcg/"
+	        gcg_dir=\$(find "\$REMOTE_ROOT/build/gcg" -maxdepth 2 -name 'CMakeLists.txt' \
+	                       ! -path "\$GCG_BUILD/*" ! -path "\$REMOTE_ROOT/build/gcg/src/CMakeLists.txt" \
+	                       2>/dev/null | grep -v "^\$GCG_SRC" | head -1 | xargs -r dirname)
+	        if [[ -n "\$gcg_dir" && "\$gcg_dir" != "\$GCG_SRC" ]]; then
+	            rm -rf "\$GCG_SRC"
+	            mv "\$gcg_dir" "\$GCG_SRC"
+	        fi
 	    fi
-	    # GCG's cmake FetchContent downloads SCIP and SoPlex automatically.
 	    cmake -S "\$GCG_SRC" -B "\$GCG_BUILD" \
-	          -DLPS=cpx \
-	          -DCPLEX_DIR="\$CPLEX_STUDIO_DIR" \
 	          -DCMAKE_BUILD_TYPE=Release \
 	          -DCMAKE_INSTALL_PREFIX="\$GCG_INSTALL_PREFIX" \
+	          -DCMAKE_PREFIX_PATH="\$SCIP_DIST;\$SCIP_DIST/lib64" \
+	          -DSCIP_DIR="\$SCIP_CMAKE" \
+	          -DSOPLEX_DIR="\$SOPLEX_CMAKE" \
+	          -DLPS=cpx \
+	          -DCPLEX_DIR="\$CPLEX_DIR_SCIP" \
 	          -DGCG_TESTS=OFF -DGCG_EXAMPLES=OFF -DGCG_DOCUMENTATION=OFF \
+	          -DHMETIS=OFF -DSYM=none \
 	          > "\$GCG_BUILD/cmake.log" 2>&1
 	    cmake --build "\$GCG_BUILD" -j\$(nproc) --target gcg \
 	          >> "\$GCG_BUILD/cmake.log" 2>&1
 	    cmake --install "\$GCG_BUILD" >> "\$GCG_BUILD/cmake.log" 2>&1
-	    echo "  GCG OK: \$(\$GCG_BIN --version 2>&1 | head -1)"
+	    echo "  GCG OK: \$(echo quit | \$GCG_BIN 2>&1 | head -1)"
 	else
 	    echo "  GCG already present — skipping."
-	    echo "  GCG: \$("\$GCG_BIN" --version 2>&1 | head -1)"
+	    echo "  GCG: \$(echo quit | \$GCG_BIN 2>&1 | head -1)"
 	fi
 
 	# ── Julia ─────────────────────────────────────────────────────────────────
@@ -369,7 +439,7 @@ SOLVER_VERSIONS=$(ssh "$HPC_HOST" bash -s <<- ENDHPC
 	JULIA_BINARY='$JULIA_BINARY'
 
 	GCG_BIN="\$GCG_INSTALL_PREFIX/bin/gcg"
-	GCG_VER=\$("\$GCG_BIN" --version 2>&1 | head -1 | tr -d '\r' || echo unknown)
+	GCG_VER=\$(echo quit | "\$GCG_BIN" 2>&1 | head -1 | tr -d '\r' || echo unknown)
 
 	JULIA="\$JULIA_BINARY"; [[ -z "\$JULIA" ]] && JULIA="\$JULIA_INSTALL_PREFIX/bin/julia"
 	JULIA_VER=\$("\$JULIA" --version 2>/dev/null | tr -d '\r' || echo unknown)
