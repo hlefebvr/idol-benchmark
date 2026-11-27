@@ -347,11 +347,14 @@ ssh "$HPC_HOST" bash -s <<- ENDHPC
 	COLUNA_PROJECT="\$REMOTE_ROOT/src/benchmarks/milp/striplib/src/coluna"
 	JULIA_DEPOT="\$REMOTE_ROOT/julia_depot"
 	mkdir -p "\$JULIA_DEPOT"
+	# CPLEX.jl needs CPLEX_STUDIO_BINARIES (the cplex/bin directory),
+	# not CPLEX_STUDIO_DIR (the Studio root).
+	CPLEX_BINS="\$CPLEX_STUDIO_DIR/cplex/bin/x86-64_linux"
 	if [[ "\$REBUILD" == "1" ]] || [[ ! -f "\$COLUNA_PROJECT/Manifest.toml" ]]; then
 	    echo "  Installing Coluna.jl (may take a few minutes) ..."
-	    JULIA_DEPOT_PATH="\$JULIA_DEPOT" CPLEX_STUDIO_DIR="\$CPLEX_STUDIO_DIR" \
+	    JULIA_DEPOT_PATH="\$JULIA_DEPOT" CPLEX_STUDIO_BINARIES="\$CPLEX_BINS" \
 	    "\$JULIA" --project="\$COLUNA_PROJECT" -e "
-	        import Pkg; Pkg.instantiate()
+	        import Pkg; Pkg.instantiate(); Pkg.build(\"CPLEX\")
 	        using Coluna, BlockDecomposition, CPLEX, JuMP
 	        println(\"  Coluna \", pkgversion(Coluna), \" OK\")
 	    " 2>&1 | grep -v '^\s*$' | tail -10
@@ -423,7 +426,7 @@ ssh "$HPC_HOST" bash -s <<- ENDHPC
 # ── Rsync instances to HPC ────────────────────────────────────────────────────
 echo ""
 echo "Staging instances to HPC ..."
-rsync -az --info=progress2 \
+rsync -az \
     "$REPO/benchmarks/milp/striplib/instances/" \
     "$HPC_HOST:$REMOTE_ROOT/instances/milp/striplib/"
 echo "  Instances staged."
@@ -446,7 +449,8 @@ SOLVER_VERSIONS=$(ssh "$HPC_HOST" bash -s <<- ENDHPC
 
 	COLUNA_PROJECT="\$REMOTE_ROOT/src/benchmarks/milp/striplib/src/coluna"
 	JULIA_DEPOT="\$REMOTE_ROOT/julia_depot"
-	COLUNA_VER=\$(JULIA_DEPOT_PATH="\$JULIA_DEPOT" "\$JULIA" \
+	CPLEX_BINS='$CPLEX_STUDIO_DIR/cplex/bin/x86-64_linux'
+	COLUNA_VER=\$(JULIA_DEPOT_PATH="\$JULIA_DEPOT" CPLEX_STUDIO_BINARIES="\$CPLEX_BINS" "\$JULIA" \
 	    --project="\$COLUNA_PROJECT" \
 	    -e 'using Coluna; print(pkgversion(Coluna))' 2>/dev/null || echo unknown)
 
