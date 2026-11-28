@@ -396,11 +396,26 @@ def main() -> None:
     latest_sha  = (latest_meta.get("idol_revision") or "")[:8]
 
     def _short_label(campaign_id: str) -> str:
-        """Human-readable label: tag if available, otherwise 8-char SHA."""
+        """Human-readable label for a comparison campaign curve.
+
+        Uses release tag when available.  When multiple campaigns share the
+        same idol SHA (e.g. CGL-on vs CGL-off), appends the campaign ID suffix
+        (the binary hash portion) so curves are distinguishable.
+        """
         m = next((c for c in index.campaigns if c["id"] == campaign_id), {})
         tag = m.get("idol_tag")
-        sha = (m.get("idol_revision") or campaign_id)[:8]
-        return tag if tag else sha
+        if tag:
+            return tag
+        sha = (m.get("idol_revision") or "")[:8]
+        # If another campaign shares the same SHA, disambiguate via campaign ID.
+        same_sha = [c for c in index.campaigns
+                    if (c.get("idol_revision") or "")[:8] == sha and c["id"] != campaign_id]
+        if same_sha and "_" in campaign_id:
+            # Use the binary-hash suffix added by submit.sh (last segment after _SHA_)
+            parts = campaign_id.split("_")
+            suffix = parts[-1] if len(parts) > 2 else campaign_id[:8]
+            return f"{sha}+{suffix}"
+        return sha or campaign_id[:8]
 
     def _load_comparison(cid: str) -> list[ResultRow]:
         if not cid or cid == latest_id:

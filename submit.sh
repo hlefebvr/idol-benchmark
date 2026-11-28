@@ -176,10 +176,18 @@ if [[ "$MODE" == "hpc" ]]; then
     REF_METHODS="cplex gcg coluna"
 
     # ── Idol B&P campaign ID ──────────────────────────────────────────────────
+    # Include first 8 chars of the idol_bap_runner binary checksum so that
+    # rebuilds with different compile-time options (e.g. CGL on/off) produce
+    # distinct campaigns that can be compared side by side by analyze.sh.
     if [[ -n "$CAMPAIGN_ID_OVERRIDE" ]]; then
         IDOL_CAMPAIGN_ID="$CAMPAIGN_ID_OVERRIDE"
     else
-        IDOL_CAMPAIGN_ID="bap_${IDOL_SHORT}"
+        BINARY_SHORT=$(_rs binary_sha256.idol_bap_runner | cut -c1-8)
+        if [[ -n "$BINARY_SHORT" ]]; then
+            IDOL_CAMPAIGN_ID="bap_${IDOL_SHORT}_${BINARY_SHORT}"
+        else
+            IDOL_CAMPAIGN_ID="bap_${IDOL_SHORT}"
+        fi
     fi
     IDOL_CAMPAIGN_DIR="$RESULTS_ROOT/idol/$IDOL_CAMPAIGN_ID"
     echo "Idol campaign: $IDOL_CAMPAIGN_DIR"
