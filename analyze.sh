@@ -86,7 +86,7 @@ if [[ "$NO_DOWNLOAD" -eq 0 ]]; then
 
     # rsync result JSON files; skip SLURM scripts, logs and solver tmp files.
     # No --delete: preserve any local results not on HPC (e.g. from earlier campaigns).
-    rsync -az --info=progress2 \
+    rsync -az \
         --exclude='slurm_scripts/' \
         --exclude='logs/' \
         --exclude='generation.txt' \

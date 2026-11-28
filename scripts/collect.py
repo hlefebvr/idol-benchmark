@@ -97,6 +97,47 @@ def load_ready_state(staging_root: Path) -> dict:
 
 # ── Result normalization ───────────────────────────────────────────────────────
 
+_INF_SENTINEL = 1e20   # CPLEX uses ±1e30 / ±1e20 as "no bound" sentinels
+
+def _normalize_status(raw: dict) -> str:
+    """
+    Remap known misclassifications:
+    - idol B&P returns native_status=Unknown + native_reason=TimeLimit when it
+      exhausts the time budget without finding a solution.  The C++ runner exits
+      with code 1, which the SLURM wrapper maps to status=error.  Correct mapping
+      is status=unknown (ran to limit, no primal, bound may be valid).
+    """
+    status = raw.get("status", Status.ERROR)
+    if status == Status.ERROR:
+        reason = raw.get("native_reason", "")
+        if reason in ("TimeLimit", "time_limit"):
+            return Status.UNKNOWN
+    return status
+
+
+def _normalize_termination(raw: dict) -> str:
+    termination = raw.get("termination", Termination.CRASH)
+    if raw.get("status") == Status.ERROR:
+        reason = raw.get("native_reason", "")
+        if reason in ("TimeLimit", "time_limit"):
+            return Termination.TIME_LIMIT
+    return termination
+
+
+def _normalize_bound(val) -> float | None:
+    if val is None:
+        return None
+    if abs(val) >= _INF_SENTINEL:
+        return None      # infinity sentinel — no real bound
+    return val
+
+
+def _bound_valid(val, claimed_valid: bool) -> bool:
+    if val is None or abs(val) >= _INF_SENTINEL:
+        return False
+    return claimed_valid
+
+
 def raw_to_row(
     raw: dict,
     instance_id: str,
@@ -127,13 +168,14 @@ def raw_to_row(
         native_exit_code=(raw.get("native_exit_code")
                           if raw.get("native_exit_code") is not None
                           else raw.get("exit_code")),
-        status=raw.get("status", Status.ERROR),
-        termination=raw.get("termination", Termination.CRASH),
+        status=_normalize_status(raw),
+        termination=_normalize_termination(raw),
         objective_sense=raw.get("objective_sense", 1),
         objective_value=raw.get("objective_value"),
-        best_bound=raw.get("best_bound"),
+        best_bound=_normalize_bound(raw.get("best_bound")),
         objective_value_valid=bool(raw.get("objective_value_valid", False)),
-        best_bound_valid=bool(raw.get("best_bound_valid", False)),
+        best_bound_valid=_bound_valid(raw.get("best_bound"),
+                                      bool(raw.get("best_bound_valid", False))),
         wall_time_s=raw.get("wall_time_s"),
         solver_time_s=raw.get("solver_time_s"),
         nodes=raw.get("nodes"),
@@ -478,7 +520,7 @@ def main():
 
         out_dir = write_campaign(rows, coverage, meta, "refs", results_root, args.dry_run)
 
-        if not args.dry_run and complete:
+        if not args.dry_run:
             ref_meta_dict = {
                 "id":               coverage["campaign_id"],
                 "import_timestamp": datetime.datetime.utcnow().isoformat() + "Z",
@@ -490,7 +532,10 @@ def main():
                 "solver_versions":  rs.get("solver_versions", {}),
             }
             index = update_refs(index, ref_meta_dict)
-            print(f"  Registered as latest reference campaign.")
+            if complete:
+                print(f"  Registered as latest reference campaign.")
+            else:
+                print(f"  Registered as ongoing reference campaign.")
 
     # ── Save index ────────────────────────────────────────────────────────────
     if not args.dry_run:

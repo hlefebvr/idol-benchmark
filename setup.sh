@@ -379,6 +379,14 @@ ssh "$HPC_HOST" bash -s <<- ENDHPC
 	IDOL_BAP_BUILD="\$REMOTE_ROOT/build/idol_bap/build_\$IDOL_SHORT"
 	IDOL_BAP_BIN="\$REMOTE_ROOT/bin/idol_bap_runner_\$IDOL_SHORT"
 
+	# COIN-OR prefix: used for CGL (cut generation library).
+	# Adjust COIN_OR_DIR if the installation is elsewhere.
+	COIN_OR_DIR="\$HOME/Research/solvers/coin-or/dist"
+	if [[ ! -f "\$COIN_OR_DIR/include/coin/CglKnapsackCover.hpp" ]]; then
+	    echo "  WARNING: CGL headers not found at \$COIN_OR_DIR — building without CGL cuts."
+	    COIN_OR_DIR=""
+	fi
+
 	# Clone or fetch idol (codex branch)
 	if [[ ! -d "\$IDOL_SRC/.git" ]]; then
 	    echo "  Cloning idol ..."
@@ -389,30 +397,40 @@ ssh "$HPC_HOST" bash -s <<- ENDHPC
 	git -C "\$IDOL_SRC" checkout --quiet --detach "\$IDOL_SHA"
 	echo "  Checked out \$IDOL_SHORT."
 
-	# Build libidol.a
-	if [[ ! -f "\$IDOL_BUILD/lib/libidol.a" ]]; then
-	    echo "  Building libidol.a ..."
+	# Build libidol.a — rebuild if CGL flag differs from previous build.
+	IDOL_CACHED_CGL=""
+	[[ -f "\$IDOL_BUILD/CMakeCache.txt" ]] && \
+	    IDOL_CACHED_CGL=\$(grep '^USE_CGL:BOOL=' "\$IDOL_BUILD/CMakeCache.txt" | cut -d= -f2)
+	IDOL_WANT_CGL=\$([[ -n "\$COIN_OR_DIR" ]] && echo ON || echo OFF)
+	if [[ ! -f "\$IDOL_BUILD/lib/libidol.a" ]] || [[ "\$IDOL_CACHED_CGL" != "\$IDOL_WANT_CGL" ]]; then
+	    [[ "\$IDOL_CACHED_CGL" != "\$IDOL_WANT_CGL" ]] && echo "  CGL flag changed — rebuilding libidol.a ..."
+	    echo "  Building libidol.a (USE_CGL=\$IDOL_WANT_CGL) ..."
+	    rm -rf "\$IDOL_BUILD"
 	    mkdir -p "\$IDOL_BUILD"
 	    cmake -S "\$IDOL_SRC" -B "\$IDOL_BUILD" \
 	          -DUSE_CPLEX=ON -DCPLEX_DIR="\$CPLEX_STUDIO_DIR" \
+	          -DUSE_CGL=\$IDOL_WANT_CGL \
+	          \$([[ -n "\$COIN_OR_DIR" ]] && echo "-DCOIN_OR_DIR=\$COIN_OR_DIR") \
 	          -DCMAKE_BUILD_TYPE=Release \
 	          -DBUILD_EXAMPLES=OFF -DBUILD_TESTS=OFF \
 	          > "\$IDOL_BUILD/cmake.log" 2>&1
 	    cmake --build "\$IDOL_BUILD" --target idol -j\$(nproc) \
 	          >> "\$IDOL_BUILD/cmake.log" 2>&1
-	    echo "  libidol.a OK."
+	    echo "  libidol.a OK (CGL=\$IDOL_WANT_CGL)."
 	else
-	    echo "  libidol.a already built for \$IDOL_SHORT — skipping."
+	    echo "  libidol.a already built for \$IDOL_SHORT with CGL=\$IDOL_WANT_CGL — skipping."
 	fi
 
-	# Build idol_bap_runner
+	# Build idol_bap_runner — always rebuild if binary is missing.
 	if [[ ! -x "\$IDOL_BAP_BIN" ]]; then
 	    echo "  Building idol_bap_runner ..."
+	    rm -rf "\$IDOL_BAP_BUILD"
 	    mkdir -p "\$IDOL_BAP_BUILD"
 	    cmake -S "\$REMOTE_ROOT/src/benchmarks/milp/striplib/src/idol_bap" \
 	          -B "\$IDOL_BAP_BUILD" \
 	          -DIDOL_SRC_DIR="\$IDOL_SRC" \
 	          -DIDOL_BUILD_DIR="\$IDOL_BUILD" \
+	          \$([[ -n "\$COIN_OR_DIR" ]] && echo "-DCOIN_OR_DIR=\$COIN_OR_DIR") \
 	          -DCMAKE_BUILD_TYPE=Release \
 	          > "\$IDOL_BAP_BUILD/cmake.log" 2>&1
 	    cmake --build "\$IDOL_BAP_BUILD" >> "\$IDOL_BAP_BUILD/cmake.log" 2>&1

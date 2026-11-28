@@ -4,17 +4,14 @@
  * Two configurations selected via --config:
  *
  *   bare:
- *     BranchAndBound<NodeWithCGInfo>: MostInfeasible branching, BestBound node selection
- *     DantzigWolfeDecomposition: no stabilization
+ *     idol::Presets::BranchAndPriceBare — MostInfeasible / BestBound, no stabilisation.
  *     master LP: Cplex::ContinuousRelaxation, 1 thread, no logs
  *     pricing:   Cplex (MIP), 1 thread, no logs
  *     Frozen; never change without documentation and a new config_digest.
  *
  *   recommended:
- *     Same as bare + Wentges(.4) dual-price smoothing stabilization.
- *     Uses idol::Presets::BranchAndPrice (codex branch).
- *     Temporary benchmark-side preset; will be replaced by an official idol preset
- *     once available, with the effective configuration recorded per revision.
+ *     idol::Presets::BranchAndPrice — same base + Wentges(.4) stabilisation.
+ *     Effective configuration recorded per revision in campaign_meta.json.
  *
  * File reading uses idol::Cplex::read_from_file (CPLEX C API, loaded dynamically
  * via dlopen) + DantzigWolfe::read_decomposition.  No Gurobi/GLPK/HiGHS needed.
@@ -31,15 +28,10 @@
 #include <idol/modeling.h>
 #include <idol/mixed-integer/modeling/read_from_striplib.h>
 #include <idol/mixed-integer/optimizers/wrappers/Cplex/Cplex.h>
-#include <idol/mixed-integer/optimizers/branch-and-bound/BranchAndBound.h>
-#include <idol/mixed-integer/optimizers/branch-and-bound/branching-rules/factories/MostInfeasible.h>
-#include <idol/mixed-integer/optimizers/branch-and-bound/node-selection-rules/factories/BestBound.h>
-#include <idol/mixed-integer/optimizers/branch-and-bound/nodes/NodeWithCGInfo.h>
 #include <idol/mixed-integer/optimizers/branch-and-bound/Optimizers_BranchAndBound.h>
-#include <idol/mixed-integer/optimizers/dantzig-wolfe/DantzigWolfeDecomposition.h>
-#include <idol/mixed-integer/optimizers/dantzig-wolfe/SubProblem.h>
-#include <idol/mixed-integer/optimizers/dantzig-wolfe/stabilization/Wentges.h>
+#include <idol/mixed-integer/optimizers/branch-and-bound/nodes/NodeWithCGInfo.h>
 #include <idol/mixed-integer/optimizers/presets/BranchAndPrice.h>
+#include <idol/mixed-integer/optimizers/presets/BranchAndPriceBare.h>
 
 #include <chrono>
 #include <cmath>
@@ -122,9 +114,10 @@ static std::string norm_status(SolutionStatus s) {
         case Optimal:    return "optimal";
         case Infeasible: return "infeasible";
         case Feasible:   return "feasible";
+        case Unknown:    return "unknown";   // time/iter limit, no primal found
         case InfOrUnbnd: return "unknown";
         case Unbounded:  return "unknown";
-        default:         return "error";   // Loaded or unexpected
+        default:         return "error";     // Loaded or unexpected
     }
 }
 
@@ -203,9 +196,14 @@ static Result run_idol_bap(const std::string& lp_file,
                            bool use_wentges) {
     Result r;
     r.method_id = use_wentges ? "idol-bap-recommended" : "idol-bap-bare";
+#ifdef IDOL_USE_CGL
+    const char* cut_label = ", CGL cuts (Cover+FlowCover+ZeroHalf+MIR+ResidualCap)";
+#else
+    const char* cut_label = "";
+#endif
     r.config_label = use_wentges
-        ? "BranchAndPrice: MostInfeasible/BestBound + Wentges(.4), Cplex LP/MIP, 1 thread"
-        : "BranchAndPrice: MostInfeasible/BestBound, no stabilization, Cplex LP/MIP, 1 thread";
+        ? std::string("BranchAndPrice: MostInfeasible/BestBound + Wentges(.4)") + cut_label + ", Cplex LP/MIP, 1 thread"
+        : std::string("BranchAndPrice: MostInfeasible/BestBound, no stabilization") + cut_label + ", Cplex LP/MIP, 1 thread";
 
     if (!Cplex::is_available()) {
         r.notes = "CPLEX dynamic library not found (set IDOL_CPLEX_PATH or CPLEX_STUDIO_DIR)";
@@ -237,7 +235,6 @@ static Result run_idol_bap(const std::string& lp_file,
                                  .with_thread_limit((unsigned int)THREADS);
 
         if (use_wentges) {
-            // Recommended: use the official preset (Wentges(0.4) + MostInfeasible + BestBound)
             auto alg = Presets::BranchAndPrice(decomp, master, pricing)
                            .with_logs(false)
                            .with_time_limit(TIME_LIMIT_S)
@@ -246,17 +243,8 @@ static Result run_idol_bap(const std::string& lp_file,
                            .with_thread_limit((unsigned int)THREADS);
             model.use(alg);
         } else {
-            // Bare: same structure, no stabilization.
-            auto dw = DantzigWolfeDecomposition(decomp)
-                          .with_master_optimizer(master)
-                          .with_default_sub_problem_spec(
-                              DantzigWolfe::SubProblem().add_optimizer(pricing))
-                          .with_logs(false);
-            auto bb = BranchAndBound<NodeWithCGInfo>()
-                          .with_branching_rule(MostInfeasible())
-                          .with_node_selection_rule(BestBound())
-                          .with_logs(false);
-            auto alg = (bb + dw)
+            auto alg = Presets::BranchAndPriceBare(decomp, master, pricing)
+                           .with_logs(false)
                            .with_time_limit(TIME_LIMIT_S)
                            .with_tol_mip_relative_gap(REL_GAP)
                            .with_tol_mip_absolute_gap(0.0)
@@ -288,11 +276,19 @@ static Result run_idol_bap(const std::string& lp_file,
         const double raw_obj   = model.get_best_obj();
         const double raw_bound = model.get_best_bound();
 
-        r.obj_valid   = (s == Optimal || s == Feasible) && std::isfinite(raw_obj);
-        r.bound_valid = std::isfinite(raw_bound);
+        // CPLEX uses ±1e30 / ±1e20 as internal "no bound" sentinels.
+        // std::isfinite(1e20) == true, so guard explicitly.
+        // Write to r immediately so the values survive any later exception.
+        static constexpr double CPLEX_INF_SENTINEL = 1e19;
+        r.obj_valid   = (s == Optimal || s == Feasible)
+                        && std::isfinite(raw_obj)
+                        && std::abs(raw_obj) < CPLEX_INF_SENTINEL;
+        r.bound_valid = std::isfinite(raw_bound)
+                        && std::abs(raw_bound) < CPLEX_INF_SENTINEL;
 
         if (r.obj_valid)   r.obj_val    = raw_obj   * flip;
         if (r.bound_valid) r.best_bound = raw_bound * flip;
+        // (node count and peak_memory written further below)
 
         // Node count via dynamic_cast to the concrete B&B optimizer.
         const auto* bab = dynamic_cast<
@@ -306,6 +302,8 @@ static Result run_idol_bap(const std::string& lp_file,
         r.termination = "crash";
         r.notes       = std::string("exception: ") + e.what();
         if (r.peak_memory < 0) r.peak_memory = peak_rss_bytes();
+        // r.bound_valid / r.obj_valid may already be set if the exception fired
+        // after those fields were written (see incremental writes above).
         return r;
     }
 
@@ -369,5 +367,7 @@ int main(int argc, char* argv[]) {
         f << json;
     }
 
-    return (r.status == "error") ? 1 : 0;
+    // Exit 1 only for genuine solver errors (crash path).
+    // Resource-limit terminations (unknown/time_limit) are valid results, not errors.
+    return (r.status == "error" && r.termination == "crash") ? 1 : 0;
 }

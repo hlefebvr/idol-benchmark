@@ -30,7 +30,7 @@ import plotly.graph_objects as go
 import plotly.io as pio
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from analysis.schema import read_results_csv, Status
+from analysis.schema import read_results_csv, Status, TIME_LIMIT_S
 
 BENCHMARK = "milp/striplib"
 REPO_ROOT = Path(__file__).parent.parent
@@ -124,12 +124,16 @@ _BASE_LAYOUT = dict(
 # ── ECDF figures ───────────────────────────────────────────────────────────────
 
 def ecdf_fig(ecdf_data: dict, title: str, default_log: bool = True,
-             x_scale: float = 1.0, x_unit: str = "") -> go.Figure:
+             x_scale: float = 1.0, x_unit: str = "",
+             x_cap: Optional[float] = None) -> go.Figure:
     """
     Build an ECDF step-function figure.
 
     x_scale: multiply raw x values (e.g. 1/(1024**2) to convert bytes→MiB).
     x_unit:  label suffix appended to the xlabel from ecdf_data.
+    x_cap:   if given, extend each curve flat to this x value (in raw units,
+             before x_scale) and set the x-axis right limit to x_cap*x_scale.
+             Use TIME_LIMIT_S for the wall-time ECDF.
     """
     curves    = ecdf_data.get("curves", {})
     denom     = ecdf_data.get("denominator", 1)
@@ -150,8 +154,11 @@ def ecdf_fig(ecdf_data: dict, title: str, default_log: bool = True,
         color = method_color(mid)
 
         if not xs_raw:
+            # Still draw a zero-line to the cap so the curve is visible in legend.
+            x_zero = [1e-3 * x_scale, x_cap * x_scale] if x_cap else []
+            y_zero = [0.0, 0.0] if x_cap else []
             fig.add_trace(go.Scatter(
-                x=[], y=[], mode="lines", name=name,
+                x=x_zero, y=y_zero, mode="lines", name=name,
                 line=dict(color=color, width=2), showlegend=True,
             ))
             continue
@@ -160,6 +167,11 @@ def ecdf_fig(ecdf_data: dict, title: str, default_log: bool = True,
         # On log scale this appears at the left edge; on linear it's invisible.
         x_plot = [1e-3 * x_scale] + xs_raw
         y_plot = [0.0] + ys
+
+        # Extend flat to x_cap so the curve reaches the right boundary.
+        if x_cap is not None and xs_raw[-1] < x_cap * x_scale:
+            x_plot = x_plot + [x_cap * x_scale]
+            y_plot = y_plot + [ys[-1]]
 
         hover = (
             f"<b>{name}</b><br>"
@@ -180,10 +192,19 @@ def ecdf_fig(ecdf_data: dict, title: str, default_log: bool = True,
     fig.add_hline(y=1.0, line=dict(dash="dot", color="#bbb", width=1))
 
     axis_type = "log" if default_log else "linear"
+    xaxis_cfg: dict = dict(title=xlabel, type=axis_type, gridcolor="#f0f0f0")
+    if x_cap is not None:
+        cap_scaled = x_cap * x_scale
+        if axis_type == "log":
+            import math
+            xaxis_cfg["range"] = [math.log10(1e-3 * x_scale), math.log10(cap_scaled)]
+        else:
+            xaxis_cfg["range"] = [0, cap_scaled]
+
     fig.update_layout(
         **_BASE_LAYOUT,
         title=dict(text=title, font=dict(size=14)),
-        xaxis=dict(title=xlabel, type=axis_type, gridcolor="#f0f0f0"),
+        xaxis=xaxis_cfg,
         yaxis=dict(
             title=f"Fraction of {denom} instances",
             range=[0, 1.08],
@@ -220,7 +241,7 @@ def gap_violin_fig(gap_data: dict) -> go.Figure:
             fillcolor=color,
             opacity=0.55,
             box_visible=True,
-            meanline_visible=True,
+            meanline_visible=False,
             points="all" if len(gaps) <= 60 else "outliers",
             hovertemplate=(
                 f"<b>{name}</b><br>"
@@ -389,6 +410,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         divs["ecdf_time"] = to_div(ecdf_fig(
             analysis.get("ecdf_time", {}),
             "ECDF — Wall Time", default_log=True,
+            x_cap=TIME_LIMIT_S,
         ))
         divs["ecdf_nodes"] = to_div(ecdf_fig(
             analysis.get("ecdf_nodes", {}),
@@ -411,6 +433,25 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
 
         divs["gap"] = to_div(gap_violin_fig(analysis.get("gap_distribution", {})))
         divs["evolution"] = to_div(evolution_fig(analysis.get("release_evolution", [])))
+
+        # Common-subset ECDFs (shown when toggle is on).
+        divs["common_ecdf_time"] = to_div(ecdf_fig(
+            analysis.get("common_ecdf_time", {}),
+            "ECDF — Wall Time (common subset)", default_log=True,
+            x_cap=TIME_LIMIT_S,
+        ))
+        divs["common_ecdf_nodes"] = to_div(ecdf_fig(
+            analysis.get("common_ecdf_nodes", {}),
+            "ECDF — B&B Nodes (common subset)", default_log=True,
+        ))
+        mem_common = copy.deepcopy(analysis.get("common_ecdf_memory", {}))
+        for c in mem_common.get("curves", {}).values():
+            c["x"] = [v / (1024 ** 2) for v in c.get("x", [])]
+        divs["common_ecdf_memory"] = to_div(ecdf_fig(
+            mem_common,
+            "ECDF — Peak Memory (common subset)", default_log=False,
+            x_unit="Peak memory (MiB)",
+        ))
 
         for sc in analysis.get("paired_scatter_time", []):
             ma, mb = sc["method_a"], sc["method_b"]
@@ -444,6 +485,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
                 "n_unknown":      s["n_unknown"],
                 "n_timeout":      s["n_timeout"],
                 "n_memlimit":     s["n_memory_limit"],
+                "n_oom":          s.get("n_oom", 0),
                 "n_error":        s["n_error"],
                 "n_solved":       s["n_solved"],
                 "pct_solved":     s["pct_solved"],
@@ -462,11 +504,50 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
     statuses_seen: set[str] = set()
     methods_seen: set[str] = set()
 
+    # Compute best LB and best UB per instance across all methods.
+    # For minimisation: best LB = highest valid lower bound (tightest);
+    #                   best UB = lowest valid objective value (best incumbent).
+    # For maximisation sense is flipped; we store values in native objective sense
+    # and let the template show them as-is — the sense is consistent within an instance.
+    from collections import defaultdict
+    instance_sense: dict[str, int] = {}   # 1=min, -1=max
+    lb_by_instance: dict[str, list] = defaultdict(list)
+    ub_by_instance: dict[str, list] = defaultdict(list)
+
+    for r in instance_rows_raw:
+        if r.objective_sense:
+            instance_sense[r.instance_id] = r.objective_sense
+        sense = r.objective_sense or 1
+        if r.best_bound is not None and r.best_bound_valid:
+            lb_by_instance[r.instance_id].append((sense, r.best_bound))
+        if r.objective_value is not None and r.objective_value_valid:
+            ub_by_instance[r.instance_id].append((sense, r.objective_value))
+
+    def _best_lb(iid: str) -> Optional[float]:
+        vals = lb_by_instance.get(iid, [])
+        if not vals:
+            return None
+        sense = instance_sense.get(iid, 1)
+        bounds = [v for _, v in vals]
+        # Tightest lower bound: for min, highest lb; for max, lowest lb.
+        return max(bounds) if sense == 1 else min(bounds)
+
+    def _best_ub(iid: str) -> Optional[float]:
+        vals = ub_by_instance.get(iid, [])
+        if not vals:
+            return None
+        sense = instance_sense.get(iid, 1)
+        objs = [v for _, v in vals]
+        # Best incumbent: for min, lowest obj; for max, highest obj.
+        return min(objs) if sense == 1 else max(objs)
+
     for r in instance_rows_raw:
         statuses_seen.add(r.status)
         methods_seen.add(r.method_id)
         t  = round(r.wall_time_s, 3) if r.wall_time_s is not None else None
         g  = round(r.relative_gap, 6) if r.relative_gap is not None else None
+        lb = _best_lb(r.instance_id)
+        ub = _best_ub(r.instance_id)
         inst_data.append({
             "instance_id": r.instance_id,
             "method_id":   r.method_id,
@@ -476,6 +557,8 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
             "wall_time_s": t,
             "nodes":       r.nodes,
             "gap":         g,
+            "best_lb":     round(lb, 6) if lb is not None else None,
+            "best_ub":     round(ub, 6) if ub is not None else None,
             "notes":       (r.notes or "")[:100],
         })
 
@@ -494,6 +577,11 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
 
     generated_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     ecdf_bp_excluded = analysis.get("ecdf_bp_iterations", {}).get("excluded_reason", {})
+
+    ongoing   = analysis.get("ongoing", False)
+    n_found   = analysis.get("n_found", 0)
+    n_planned = analysis.get("n_planned", analysis.get("denominator", 0))
+    n_methods = analysis.get("n_methods", 1)
 
     html = tmpl.render(
         has_data         = has_data,
@@ -516,6 +604,11 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         unique_statuses  = unique_statuses,
         unique_methods   = unique_methods,
         method_name      = method_name,
+        ongoing               = ongoing,
+        n_found               = n_found,
+        n_planned             = n_planned,
+        n_methods             = n_methods,
+        common_subset_denom   = analysis.get("common_subset_denominator", 0),
     )
 
     if dry_run:

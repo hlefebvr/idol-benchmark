@@ -47,16 +47,40 @@ target_include_directories(idol_bap_runner PRIVATE "${IDOL_INC}")
 
 target_compile_options(idol_bap_runner PRIVATE -O2 -Wall)
 
+# ── CGL (COIN-OR Cut Generation Library) ─────────────────────────────────────
+# Optional: enabled when COIN_OR_DIR is supplied.
+# Defines IDOL_USE_CGL so Presets::BranchAndPrice activates CGL cuts.
+set(_CGL_LIBS "")
+if(DEFINED COIN_OR_DIR AND NOT "${COIN_OR_DIR}" STREQUAL "")
+    list(APPEND CMAKE_MODULE_PATH "${IDOL_SRC_DIR}/cmake/coin-or")
+    find_package(CGL QUIET)
+    if(CGL_FOUND)
+        message(STATUS "CGL found  : ${CGL_LIBRARY}")
+        message(STATUS "CGL include: ${CGL_INCLUDE_DIRS}")
+        target_compile_definitions(idol_bap_runner PRIVATE IDOL_USE_CGL)
+        target_include_directories(idol_bap_runner PRIVATE "${CGL_INCLUDE_DIRS}")
+        list(APPEND _CGL_LIBS "${CGL_LIBRARY}")
+    else()
+        message(WARNING "COIN_OR_DIR set but CGL not found — building without CGL cuts.")
+    endif()
+else()
+    message(STATUS "COIN_OR_DIR not set — building without CGL cuts.")
+endif()
+
+# ── Link ──────────────────────────────────────────────────────────────────────
 # idol uses dynamic loading of CPLEX (dlopen/dlsym) — no CPLEX static link.
 # On Linux, idol links PUBLIC OpenMP::OpenMP_CXX; we must link it here too.
 if(NOT APPLE)
     find_package(OpenMP)
     if(OpenMP_CXX_FOUND)
-        target_link_libraries(idol_bap_runner PRIVATE "${IDOL_LIB}" OpenMP::OpenMP_CXX ${CMAKE_DL_LIBS} pthread m)
+        target_link_libraries(idol_bap_runner PRIVATE
+            "${IDOL_LIB}" OpenMP::OpenMP_CXX ${_CGL_LIBS} ${CMAKE_DL_LIBS} pthread m)
     else()
-        message(WARNING "OpenMP not found; linking without it (may cause undefined symbols if idol was built with OpenMP)")
-        target_link_libraries(idol_bap_runner PRIVATE "${IDOL_LIB}" ${CMAKE_DL_LIBS} pthread m)
+        message(WARNING "OpenMP not found; linking without it.")
+        target_link_libraries(idol_bap_runner PRIVATE
+            "${IDOL_LIB}" ${_CGL_LIBS} ${CMAKE_DL_LIBS} pthread m)
     endif()
 else()
-    target_link_libraries(idol_bap_runner PRIVATE "${IDOL_LIB}" ${CMAKE_DL_LIBS} m)
+    target_link_libraries(idol_bap_runner PRIVATE
+        "${IDOL_LIB}" ${_CGL_LIBS} ${CMAKE_DL_LIBS} m)
 endif()

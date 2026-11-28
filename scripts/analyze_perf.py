@@ -61,10 +61,13 @@ def load_campaign(results_base: Path, subdir: str, campaign_id: str,
     return read_results_csv(p)
 
 
-def load_plan(plan_csv: Path) -> int:
-    """Return total number of planned rows (the fixed denominator N)."""
+def load_plan(plan_csv: Path) -> tuple[int, int]:
+    """Return (n_instances, n_methods) from plan.csv."""
     with open(plan_csv, newline="") as f:
-        return sum(1 for _ in csv.DictReader(f))
+        rows = list(csv.DictReader(f))
+    n_instances = len({r["instance_id"] for r in rows})
+    n_methods   = len({r["method_id"]   for r in rows})
+    return n_instances, n_methods
 
 
 # ── ECDF ──────────────────────────────────────────────────────────────────────
@@ -151,6 +154,7 @@ def summary_for_method(rows: list[ResultRow],
     n_feasible   = sum(1 for r in rows if r.status == Status.FEASIBLE)
     n_unknown    = sum(1 for r in rows if r.status == Status.UNKNOWN)
     n_error      = sum(1 for r in rows if r.status == Status.ERROR)
+    n_oom        = sum(1 for r in rows if r.termination == Termination.OOM_KILL)
     n_timeout    = sum(1 for r in rows
                        if r.termination == Termination.TIME_LIMIT)
     n_memlimit   = sum(1 for r in rows
@@ -174,6 +178,7 @@ def summary_for_method(rows: list[ResultRow],
         "n_unknown":           n_unknown,
         "n_timeout":           n_timeout,
         "n_memory_limit":      n_memlimit,
+        "n_oom":               n_oom,
         "n_error":             n_error,
         "n_solved":            n_solved,
         "pct_solved":          round(100.0 * n_solved / max(n_planned, 1), 2),
@@ -363,12 +368,19 @@ def main() -> None:
 
     index = load_index(index_path)
 
-    if not index.latest_id:
+    # Use latest complete campaign; fall back to most recent incomplete for preview.
+    ongoing = False
+    if index.latest_id:
+        latest_id = index.latest_id
+    elif getattr(index, "ongoing_id", None):
+        latest_id = index.ongoing_id
+        ongoing = True
+        print("No complete campaign yet — producing preview from ongoing campaign.")
+    else:
         print("No complete campaign in index yet — nothing to analyse.")
         return
 
-    denominator = load_plan(Path(args.plan))
-    latest_id   = index.latest_id
+    denominator, n_methods_plan = load_plan(Path(args.plan))
     refs_id     = index.refs_latest_id
 
     # Load latest idol rows.
@@ -402,6 +414,48 @@ def main() -> None:
         mid: summary_for_method(rows, denominator)
         for mid, rows in rows_by_method.items()
     }
+
+    # ── Common subset: instances where every method ran without crash ─────────
+    # Included when: status not 'error' AND termination in {normal, time_limit}
+    # for ALL methods that have a result for that instance.
+    # Missing methods count as disqualifying (instance excluded).
+    all_methods_set = set(methods)
+    rows_by_instance: dict[str, dict[str, ResultRow]] = defaultdict(dict)
+    for r in all_rows:
+        rows_by_instance[r.instance_id][r.method_id] = r
+
+    _clean = {Termination.NORMAL, Termination.TIME_LIMIT}
+    common_instances: set[str] = set()
+    for iid, by_method in rows_by_instance.items():
+        if all_methods_set <= set(by_method.keys()):   # all methods have a result
+            if all(r.status != Status.ERROR and r.termination in _clean
+                   for r in by_method.values()):
+                common_instances.add(iid)
+    common_denom = len(common_instances)
+    print(f"  Common subset (no crash, all methods): {common_denom}/{denominator} instances")
+
+    def ecdf_common(metric: str, excluded_methods: Optional[set] = None) -> dict:
+        excl = excluded_methods or set()
+        curves: dict[str, dict] = {}
+        for mid, rows in sorted(rows_by_method.items()):
+            if mid in excl:
+                continue
+            values = [
+                getattr(r, metric)
+                for r in rows
+                if r.instance_id in common_instances
+                and r.status in SOLVED_STATUSES
+                and getattr(r, metric) is not None
+            ]
+            n_solved = sum(1 for r in rows
+                          if r.instance_id in common_instances
+                          and r.status in SOLVED_STATUSES)
+            curves[mid] = {
+                **compute_ecdf(values, common_denom),
+                "n_solved":           n_solved,
+                "n_metric_available": len(values),
+            }
+        return curves
 
     # ── ECDF curves ───────────────────────────────────────────────────────────
     ecdf_time = {
@@ -442,6 +496,27 @@ def main() -> None:
         "curves":      ecdf_for_metric(rows_by_method, "peak_memory_bytes", denominator),
     }
 
+    # ── Common-subset ECDF curves ─────────────────────────────────────────────
+    common_ecdf_time = {
+        "unit": "seconds", "xlabel": "Wall time (s)",
+        "denominator": common_denom,
+        "note": (f"Common subset: {common_denom} instances where every method "
+                 "ran without crash (status≠error, termination∈{{normal,time_limit}})"),
+        "curves": ecdf_common("wall_time_s"),
+    }
+    common_ecdf_nodes = {
+        "unit": "nodes", "xlabel": "B&B nodes explored",
+        "denominator": common_denom,
+        "note": f"Common subset, N={common_denom}",
+        "curves": ecdf_common("nodes"),
+    }
+    common_ecdf_memory = {
+        "unit": "bytes", "xlabel": "Peak memory (bytes)",
+        "denominator": common_denom,
+        "note": f"Common subset, N={common_denom}",
+        "curves": ecdf_common("peak_memory_bytes"),
+    }
+
     # ── Gap distribution ──────────────────────────────────────────────────────
     gap_dist = {
         "denominator": denominator,
@@ -461,6 +536,8 @@ def main() -> None:
 
     # ── Assemble output ───────────────────────────────────────────────────────
     latest_meta = next((c for c in index.campaigns if c["id"] == latest_id), {})
+    n_found   = latest_meta.get("n_complete", sum(len(v) for v in rows_by_method.values()))
+    n_methods = n_methods_plan  # all methods from plan, not just those with results yet
     output = {
         "schema_version":    1,
         "generated_at":      datetime.datetime.utcnow().isoformat() + "Z",
@@ -468,6 +545,10 @@ def main() -> None:
         "idol_sha":          latest_meta.get("idol_revision", ""),
         "idol_tag":          latest_meta.get("idol_tag"),
         "refs_campaign_id":  refs_id,
+        "ongoing":           ongoing,
+        "n_found":           n_found,
+        "n_planned":         denominator * n_methods,
+        "n_methods":         n_methods,
         "denominator":       denominator,
         "methods":           methods,
         "summary_table":     summary,
@@ -475,6 +556,10 @@ def main() -> None:
         "ecdf_nodes":        ecdf_nodes,
         "ecdf_bp_iterations": ecdf_bp,
         "ecdf_memory":       ecdf_memory,
+        "common_subset_denominator": common_denom,
+        "common_ecdf_time":  common_ecdf_time,
+        "common_ecdf_nodes": common_ecdf_nodes,
+        "common_ecdf_memory": common_ecdf_memory,
         "gap_distribution":  gap_dist,
         "paired_scatter_time": paired,
         "release_evolution": evolution,

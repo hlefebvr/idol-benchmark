@@ -60,6 +60,14 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
 .pct-mid {color:#744210}
 .pct-low {color:#742a2a}
 
+/* ── Ongoing banner ─────────────────────────────────────────────────────── */
+.ongoing-banner{background:#fffaf0;border:1px solid #f6ad55;border-radius:6px;
+                padding:10px 16px;margin-bottom:18px;display:flex;
+                align-items:center;gap:10px;font-size:0.88em}
+.ongoing-dot{width:10px;height:10px;border-radius:50%;background:#ed8936;
+             flex-shrink:0;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
 /* ── ECDF tabs ───────────────────────────────────────────────────────────── */
 .tab-bar{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
 .tab-btn{padding:6px 14px;border:1px solid #bee3f8;border-radius:5px;
@@ -168,12 +176,27 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
     {% endif %}
     <a href="#inconsistencies">Inconsistencies</a>
     <a href="#instances">Instances</a>
+    <a href="#error-analysis">Errors</a>
     {% endif %}
+    <a href="#limitations">Limitations</a>
     <a href="#downloads">Downloads</a>
   </div>
 </nav>
 
 <div class="container">
+
+{% if has_data and ongoing %}
+<div class="ongoing-banner">
+  <span class="ongoing-dot"></span>
+  <span>
+    <strong>Campaign ongoing</strong> &mdash;
+    {{ n_found }}&thinsp;/&thinsp;{{ n_planned }} jobs complete
+    ({{ denominator }} instances &times; {{ n_methods }} methods).
+    Charts show partial results; denominator is the full {{ denominator }}-instance set.
+    Refresh after <code>./analyze.sh</code> for updated data.
+  </span>
+</div>
+{% endif %}
 
 {% if not has_data %}
 <!-- ════════════════════════════════════════════════════════════════════════
@@ -231,6 +254,7 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
           <th title="Feasible but not proven optimal">Feasible</th>
           <th title="Time-limited (no solution)">Timeout</th>
           <th title="Memory limit">Mem lim</th>
+          <th title="Killed by OOM handler">OOM</th>
           <th title="Solver error or crash">Error</th>
           <th title="Solved fraction (optimal + infeasible) / N">% solved</th>
           <th title="Penalized arithmetic mean (timeout/error→3600s, missing excluded)">Mean (s)</th>
@@ -252,6 +276,7 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
           <td>{{ r.n_feasible }}</td>
           <td>{{ r.n_timeout }}</td>
           <td>{{ r.n_memlimit }}</td>
+          <td>{% if r.n_oom > 0 %}<span class="badge badge-err">{{ r.n_oom }}</span>{% else %}0{% endif %}</td>
           <td>{% if r.n_error > 0 %}<span class="badge badge-err">{{ r.n_error }}</span>{% else %}0{% endif %}</td>
           <td class="pct {% if r.pct_solved >= 70 %}pct-high{% elif r.pct_solved >= 30 %}pct-mid{% else %}pct-low{% endif %}">
             {{ r.pct_solved }}%
@@ -281,15 +306,27 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
       Use the Linear / Log buttons inside each chart to toggle the x-axis scale.
     </div>
 
-    <div class="tab-bar">
-      <button class="tab-btn active" data-tab="time" onclick="switchEcdfTab('time',this)">Wall Time</button>
-      <button class="tab-btn" data-tab="nodes" onclick="switchEcdfTab('nodes',this)">B&amp;B Nodes</button>
-      <button class="tab-btn" data-tab="bp" onclick="switchEcdfTab('bp',this)">B&amp;P Iterations</button>
-      <button class="tab-btn" data-tab="memory" onclick="switchEcdfTab('memory',this)">Memory</button>
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:10px;flex-wrap:wrap">
+      <div class="tab-bar" style="margin-bottom:0">
+        <button class="tab-btn active" data-tab="time" onclick="switchEcdfTab('time',this)">Wall Time</button>
+        <button class="tab-btn" data-tab="nodes" onclick="switchEcdfTab('nodes',this)">B&amp;B Nodes</button>
+        <button class="tab-btn" data-tab="bp" onclick="switchEcdfTab('bp',this)">B&amp;P Iterations</button>
+        <button class="tab-btn" data-tab="memory" onclick="switchEcdfTab('memory',this)">Memory</button>
+      </div>
+      {% if common_subset_denom > 0 %}
+      <label style="display:flex;align-items:center;gap:6px;font-size:0.84em;cursor:pointer;
+                    border:1px solid #bee3f8;padding:5px 10px;border-radius:5px;
+                    background:#ebf8ff;color:#2a4365;white-space:nowrap" title="Show only the {{ common_subset_denom }} instances where every method ran without crash (status≠error, termination∈{normal,time_limit}). Denominator changes to {{ common_subset_denom }}.">
+        <input type="checkbox" id="ecdf-common-toggle" onchange="toggleCommonSubset()" style="cursor:pointer">
+        Common subset only
+        <span class="badge badge-info" style="margin-left:4px">N={{ common_subset_denom }}</span>
+      </label>
+      {% endif %}
     </div>
 
     <div id="ecdf-tab-time" class="tab-panel active">
-      <div class="plot-wrap">{{ divs.ecdf_time | safe }}</div>
+      <div class="plot-wrap ecdf-full">{{ divs.ecdf_time | safe }}</div>
+      <div class="plot-wrap ecdf-common" style="display:none">{{ divs.common_ecdf_time | safe }}</div>
       <div class="ecdf-note">
         Wall time covers the full solve pipeline (preprocessing + solve), not queue time.
         Solver-reported time recorded separately but not shown here.
@@ -297,7 +334,8 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
     </div>
 
     <div id="ecdf-tab-nodes" class="tab-panel">
-      <div class="plot-wrap">{{ divs.ecdf_nodes | safe }}</div>
+      <div class="plot-wrap ecdf-full">{{ divs.ecdf_nodes | safe }}</div>
+      <div class="plot-wrap ecdf-common" style="display:none">{{ divs.common_ecdf_nodes | safe }}</div>
       <div class="ecdf-note">
         B&amp;B nodes explored. Available for methods that report node counts.
         Metric coverage shown in hover text.
@@ -308,6 +346,7 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
       <div class="plot-wrap">{{ divs.ecdf_bp | safe }}</div>
       <div class="ecdf-note">
         B&amp;P master iterations (column-generation methods only).
+        Common subset not available for this metric.
         {% if ecdf_bp_excluded %}
           Excluded:
           {% for mid, reason in ecdf_bp_excluded.items() %}
@@ -318,7 +357,8 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
     </div>
 
     <div id="ecdf-tab-memory" class="tab-panel">
-      <div class="plot-wrap">{{ divs.ecdf_memory | safe }}</div>
+      <div class="plot-wrap ecdf-full">{{ divs.ecdf_memory | safe }}</div>
+      <div class="plot-wrap ecdf-common" style="display:none">{{ divs.common_ecdf_memory | safe }}</div>
       <div class="ecdf-note">
         Peak RSS (MiB) covering the full process tree.
         Only solved events with available memory measurement are shown.
@@ -512,6 +552,8 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
           <th data-col="wall_time_s">Time (s)</th>
           <th data-col="nodes">Nodes</th>
           <th data-col="gap">Gap</th>
+          <th data-col="best_lb" title="Best proven lower bound across all methods (native obj sense)">Best LB</th>
+          <th data-col="best_ub" title="Best primal solution across all methods (native obj sense)">Best UB</th>
           <th data-col="notes">Notes</th>
         </tr>
       </thead>
@@ -529,7 +571,188 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
 
 {% endif %}{# end has_data #}
 
+<!-- ── Error analysis ─────────────────────────────────────────────────────── -->
+{% if has_data %}
+<div class="section" id="error-analysis">
+  <div class="card">
+    <h2>Error Analysis &amp; Proposed Actions</h2>
+    <p class="meta">
+      Errors observed in the idol B&amp;P runs, categorised by root cause.
+      The common-subset ECDF above excludes these instances entirely.
+    </p>
+    <table class="fail-table" style="margin-top:12px">
+      <thead><tr>
+        <th>Category</th><th>Count</th><th>Instances</th><th>Owner</th><th>Proposed action</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>DEC/LP: constraint name contains <code>;</code></strong></td>
+          <td>~16</td>
+          <td><code>cuttingstock</code>, <code>cpmp</code>, <code>gap</code> families</td>
+          <td><span class="badge badge-info">Repo</span></td>
+          <td>
+            CPLEX truncates constraint names at <code>;</code> when reading LP files
+            (treats it as a terminator).  The DEC file uses the full name; idol's lookup
+            fails.  Fix: pre-process LP/DEC pairs to rename constraints, removing
+            <code>;</code>.  Alternatively, replace with the GLP/MPS reader which
+            preserves names.  <em>Affects all 5 methods that use idol's LP reader
+            (cplex-direct is unaffected).</em>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>DEC: constraint name mismatch</strong></td>
+          <td>~10</td>
+          <td><code>hlp</code> (demand_*), <code>clp</code> (regionGe)</td>
+          <td><span class="badge badge-info">Repo</span></td>
+          <td>
+            LP constraint names differ between what CPLEX parsed and what the DEC file
+            lists.  Likely a generation-time naming convention mismatch.  Fix: audit
+            and re-generate the affected DEC files, or add a name-normalisation step in
+            the staging script.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>DEC: linking variables not caught by pre-filter</strong></td>
+          <td>3</td>
+          <td><code>clp_BR3_74</code>, <code>lotsizing_K0214321</code>, <code>clp_BR2_66</code></td>
+          <td><span class="badge badge-info">Repo</span></td>
+          <td>
+            Our filter only checked variable-based DEC format; these constraint-based DECs
+            have implicit linking variables.  Fix: remove these 3 instances from
+            <code>manifest.csv</code> (run <code>./setup.sh</code> again).
+          </td>
+        </tr>
+        <tr>
+          <td><strong>DEC/clp: <code>boundsL</code> not in LP</strong></td>
+          <td>4</td>
+          <td><code>clp_BR2_41, BR3_12</code> and similar</td>
+          <td><span class="badge badge-warn">idol team</span></td>
+          <td>
+            GCG decomposes variable bounds as explicit constraints (<code>boundsL(x)</code>)
+            in the DEC file, but idol's LP reader adds bounds as variable attributes, not
+            named constraints.  idol could either ignore unknown DEC constraint names
+            (treating them as master), or the LP reader could expose bound constraints
+            under a canonical name.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>DEC: duplicate constraint name</strong></td>
+          <td>4</td>
+          <td><code>clp_BR2_42</code>, <code>clp_BR3_73</code></td>
+          <td><span class="badge badge-info">Repo</span></td>
+          <td>
+            DEC file lists the same constraint name in two blocks.  Fix: deduplicate
+            or remove these 2 instances from the manifest.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>DEC: empty block</strong></td>
+          <td>1</td>
+          <td>One instance with 178 blocks</td>
+          <td><span class="badge badge-warn">idol team</span></td>
+          <td>
+            idol cannot represent an empty block in its Dantzig-Wolfe formulation.
+            This is a robustness issue in the DEC parser; idol could skip empty blocks
+            or raise a more informative diagnostic.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>idol: Ray/infeasibility certificate unavailable</strong></td>
+          <td>~17</td>
+          <td><code>job-shop-scheduling</code> family (all 6 instances)</td>
+          <td><span class="badge badge-warn">idol team</span></td>
+          <td>
+            idol requests an infeasibility ray from CPLEX during MIP solving.  CPLEX
+            only provides rays for LP; MIP infeasibility certificates require a different
+            API (<code>IloCplex::dualFarkas</code> after re-solving the LP relaxation, or
+            ignoring and reporting infeasible without a certificate).  idol should guard
+            this call with a MIP/LP check.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>CPLEX exceptions (singular basis, dual unbounded)</strong></td>
+          <td>2</td>
+          <td>Isolated instances</td>
+          <td><span class="badge badge-warn">idol team</span></td>
+          <td>
+            CPLEX Error 1256 (basis singular) and Error 1265 (dual unbounded ray) are
+            propagated as uncaught exceptions out of the idol B&amp;P loop.  idol should
+            catch <code>IloException</code> at the solve boundary and record the instance
+            as infeasible/unknown rather than crashing.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>LP file is MPS format with <code>.lp</code> extension</strong></td>
+          <td>2</td>
+          <td><code>fcnet_p80x400</code>, <code>fcnet_p80x200</code></td>
+          <td><span class="badge badge-info">Repo</span></td>
+          <td>
+            Source files from Striplib use <code>*</code> comments and <code>ENDATA</code>
+            (MPS syntax) despite the <code>.lp</code> extension.  CPLEX rejects them.
+            Fix: remove these instances from <code>manifest.csv</code> or convert to
+            valid LP format.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
 <!-- ── Downloads ──────────────────────────────────────────────────────────── -->
+<div class="section" id="limitations">
+  <div class="card">
+    <h2>Known Limitations &amp; Instance Notes</h2>
+    <p class="meta">
+      These are structural properties of the benchmark dataset and adapter implementations,
+      not performance results. They are fixed and documented here for scientific transparency.
+    </p>
+    <table class="fail-table" style="margin-top:12px">
+      <thead><tr>
+        <th>Scope</th><th>Affected</th><th>Methods</th><th>Reason</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td>7 <code>clp</code> instances</td>
+          <td><code>BR2_41, BR2_42, BR2_66, BR3_12, BR3_42, BR3_73, BR3_74</code></td>
+          <td>idol-bap-bare, idol-bap-recommended</td>
+          <td>
+            Decomposition files list <code>boundsL(x)</code> variable-bound constraints
+            that are not present as named constraints in the LP file.
+            idol's DEC parser rejects unknown constraint names; GCG and CPLEX are unaffected.
+            Results: <code>error/crash</code> for both idol B&amp;P variants.
+          </td>
+        </tr>
+        <tr>
+          <td>idol B&amp;P — recommended config</td>
+          <td>All</td>
+          <td>idol-bap-recommended</td>
+          <td>
+            Uses the official preset from idol's codex branch
+            (Wentges stabilisation ρ=0.4, as defined in <code>idol::Parameters::recommended()</code>
+            or equivalent).
+            The exact effective configuration is recorded per campaign in <code>campaign_meta.json</code>.
+          </td>
+        </tr>
+        <tr>
+          <td>Coluna — branching crash</td>
+          <td>Subset of instances (depends on LP relaxation tightness)</td>
+          <td>coluna</td>
+          <td>
+            Coluna 0.8.2 (latest stable) has an incomplete branching implementation:
+            <code>candidates_selection</code> in <code>Branching.jl</code> raises
+            an unconditional <code>error("Error")</code> when the extended solution is
+            <code>Nothing</code> (i.e., column generation fails to produce a solution
+            at a B&amp;B node).  This is a Coluna internal limitation marked as a TODO
+            in its source; it is not an adapter issue.
+            Affected runs are recorded as <code>error/crash</code>.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
 <div class="section" id="downloads">
   <div class="card">
     <h2>Downloads &amp; Metadata</h2>
@@ -587,6 +810,22 @@ function switchEcdfTab(id, btn) {
   if (btn) btn.classList.add('active');
 }
 
+/* ── Common subset toggle ────────────────────────────────────────────────── */
+function toggleCommonSubset() {
+  var on = document.getElementById('ecdf-common-toggle').checked;
+  document.querySelectorAll('.ecdf-full').forEach(function(el) {
+    el.style.display = on ? 'none' : '';
+  });
+  document.querySelectorAll('.ecdf-common').forEach(function(el) {
+    el.style.display = on ? '' : 'none';
+    if (on) {
+      el.querySelectorAll('.js-plotly-plot').forEach(function(p) {
+        if (window.Plotly) Plotly.Plots.resize(p);
+      });
+    }
+  });
+}
+
 /* ── Scatter pair selector ───────────────────────────────────────────────── */
 function showScatterPair(id) {
   document.querySelectorAll('.scatter-panel').forEach(function(el) {
@@ -632,6 +871,13 @@ function showScatterPair(id) {
     if (v === null || v === undefined) return '—';
     if (typeof v === 'number') return digits !== undefined ? v.toFixed(digits) : String(v);
     return String(v);
+  }
+
+  function fmtBound(v) {
+    if (v === null || v === undefined) return '—';
+    if (!isFinite(v)) return v > 0 ? '+∞' : '−∞';
+    if (Math.abs(v) >= 1e6) return v.toExponential(3);
+    return v.toFixed(2);
   }
 
   function applyFilter() {
@@ -681,6 +927,8 @@ function showScatterPair(id) {
         + '<td style="text-align:right">' + fmt(r.wall_time_s, 2) + '</td>'
         + '<td style="text-align:right">' + fmt(r.nodes) + '</td>'
         + '<td style="text-align:right">' + fmt(r.gap, 4) + '</td>'
+        + '<td style="text-align:right">' + fmtBound(r.best_lb) + '</td>'
+        + '<td style="text-align:right">' + fmtBound(r.best_ub) + '</td>'
         + '<td style="font-size:0.82em;color:#666;max-width:260px">'
             + (r.notes || '') + '</td>'
         + '</tr>';

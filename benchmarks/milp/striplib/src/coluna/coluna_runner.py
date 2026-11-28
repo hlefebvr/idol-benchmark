@@ -35,6 +35,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import Optional
 
 # ── Defaults ──────────────────────────────────────────────────────────────────
 TIME_LIMIT_S = 3600.0
@@ -44,55 +45,148 @@ REL_GAP      = 1e-4
 JULIA_BIN    = "julia"
 PROJECT_DIR  = str(Path(__file__).parent)
 
-# ── .dec parser ───────────────────────────────────────────────────────────────
+# ── .dec / .lp parsers ────────────────────────────────────────────────────────
 
-def parse_dec(dec_file: str) -> tuple[int, dict[str, int], set[str]]:
+def _parse_dec_raw(dec_file: str) -> tuple[int, dict[int, list[str]], set[str]]:
+    """
+    Low-level DEC parser.  Returns (nblocks, blocks, master_conss) where
+    blocks maps block_id -> list of raw names (variable OR constraint names).
+    """
+    blocks: dict[int, list[str]] = {}
+    master_conss: set[str] = set()
+    nblocks = 0
+    section = None
+    current_block = 0
+    skip_next = False
+
+    with open(dec_file) as f:
+        for ln in f:
+            s = ln.strip()
+            if not s or s.startswith(";") or s.startswith("%") or s.startswith("\\"):
+                continue
+            if skip_next:
+                skip_next = False
+                if section == "_nblocks_pending":
+                    # This is the NBLOCKS value line — parse it here before skipping.
+                    try:
+                        nblocks = int(s)
+                    except ValueError:
+                        pass
+                    section = None
+                continue
+            token = s.upper()
+            if token == "PRESOLVED":
+                skip_next = True
+            elif token == "NBLOCKS":
+                skip_next = True        # next non-blank line is the nblocks count
+                section = "_nblocks_pending"
+            elif token.startswith("BLOCK"):
+                parts = s.split()
+                current_block = int(parts[1])
+                section = "block"
+                blocks.setdefault(current_block, [])
+            elif token == "MASTERCONSS":
+                section = "master"
+            elif token == "LINKING":
+                section = "linking"
+            elif section == "block":
+                blocks[current_block].append(s)
+            elif section == "master":
+                master_conss.add(s)
+
+    # Fix: skip_next consumed the nblocks line through the token check above;
+    # a simpler re-read is used when nblocks is still 0.
+    if nblocks == 0 and blocks:
+        nblocks = max(blocks.keys())
+    return nblocks, blocks, master_conss
+
+
+def _parse_lp_con_vars(lp_file: str) -> dict[str, set[str]]:
+    """Return {constraint_name -> set of variable names} from an LP file."""
+    con_vars: dict[str, set[str]] = {}
+    var_names: set[str] = set()
+    section = None
+    current_con: Optional[str] = None
+
+    with open(lp_file) as f:
+        for ln in f:
+            s = ln.strip()
+            if not s or s.startswith("\\"):
+                continue
+            low = s.lower()
+            if re.match(r"^(minimize|maximize|min|max)\b", low):
+                section = "obj"
+            elif re.match(r"^(subject to|s\.t\.|st)\b", low):
+                section = "cons"
+            elif re.match(r"^(generals?|binaries?|binary)\b", low):
+                section = "vars"
+            elif re.match(r"^(bounds?|end)\b", low):
+                section = "done"
+            elif section == "cons":
+                m = re.match(r"^([\w().,$~#%;^&*{}\[\]+?@|/<>!=-]+)\s*:", s)
+                if m:
+                    current_con = m.group(1)
+                    con_vars.setdefault(current_con, set())
+                    rest = s[m.end():]
+                else:
+                    rest = s
+                if current_con:
+                    for tok in re.findall(r"[A-Za-z_][A-Za-z0-9_.#;@$~%^&*\[\]+?|/<>!=\-]*", rest):
+                        con_vars.setdefault(current_con, set()).add(tok)
+            elif section == "vars":
+                for tok in s.split():
+                    if re.match(r"^[A-Za-z_]", tok):
+                        var_names.add(tok)
+
+    return con_vars
+
+
+def parse_dec(dec_file: str, lp_file: Optional[str] = None) -> tuple[int, dict[str, int], dict[str, int]]:
     """
     Parse a GCG-format .dec file.
 
-    Returns (nblocks, var_to_block, master_constraints) where:
-      var_to_block:        {variable_name -> block_id (1-based)}
-      master_constraints:  set of constraint names forced into master
-    Variables not in any BLOCK section are master/linking variables.
+    Returns (nblocks, var_to_block, ctr_to_block) where both maps are
+    {name -> block_id (1-based)}.  Master variables/constraints are absent
+    from the maps (not annotated = master, following idol's convention).
+
+    Handles both variable-based and constraint-based BLOCK sections.
+    lp_file is required to derive constraint-to-block and variable-to-block
+    mappings in both cases.
     """
-    var_to_block: dict[str, int] = {}
-    master_constraints: set[str] = set()
-    nblocks = 0
+    nblocks, blocks, _master_conss = _parse_dec_raw(dec_file)
+    if not blocks or lp_file is None:
+        # Without LP info we can only do variable-based assignment, no ctr map.
+        var_to_block = {v: blk for blk, vlist in blocks.items() for v in vlist}
+        return nblocks, var_to_block, {}
 
-    with open(dec_file) as f:
-        raw = [ln.strip() for ln in f]
+    con_vars = _parse_lp_con_vars(lp_file)
+    con_names = set(con_vars.keys())
 
-    # Remove comment lines and blank lines
-    lines = [ln for ln in raw if ln and not ln.startswith(";") and not ln.startswith("%")]
+    # Detect format from first entries.
+    all_entries = [e for elist in blocks.values() for e in elist]
+    sample = all_entries[:10]
+    in_cons = sum(1 for e in sample if e in con_names)
+    is_con_based = in_cons > len(sample) / 2
 
-    section = None
-    current_block = 0
-    i = 0
-    while i < len(lines):
-        token = lines[i].upper()
+    if is_con_based:
+        # DEC lists constraints per block; derive variable assignment from LP.
+        ctr_to_block: dict[str, int] = {c: blk for blk, clist in blocks.items() for c in clist}
+        var_to_block: dict[str, int] = {}
+        for blk, con_list in blocks.items():
+            for con in con_list:
+                for v in con_vars.get(con, set()):
+                    var_to_block.setdefault(v, blk)
+    else:
+        # DEC lists variables per block; derive constraint assignment from LP.
+        var_to_block = {v: blk for blk, vlist in blocks.items() for v in vlist}
+        ctr_to_block = {}
+        for con, vars_in_con in con_vars.items():
+            blks = {var_to_block[v] for v in vars_in_con if v in var_to_block}
+            if len(blks) == 1:
+                ctr_to_block[con] = next(iter(blks))
+            # len == 0: pure master constraint; len > 1: linking (filtered out)
 
-        if token == "PRESOLVED":
-            i += 2       # skip keyword and value line
-            continue
-        elif token == "NBLOCKS":
-            i += 1
-            nblocks = int(lines[i])
-        elif token.startswith("BLOCK"):
-            parts = lines[i].split()
-            current_block = int(parts[1])
-            section = "block"
-        elif token == "MASTERCONSS":
-            section = "master"
-        elif token == "LINKING":
-            section = "linking"   # Benders linking vars — skip for DW
-        else:
-            if section == "block":
-                var_to_block[lines[i]] = current_block
-            elif section == "master":
-                master_constraints.add(lines[i])
-        i += 1
-
-    return nblocks, var_to_block, master_constraints
+    return nblocks, var_to_block, ctr_to_block
 
 
 # ── Julia script generator ────────────────────────────────────────────────────
@@ -101,17 +195,22 @@ _JULIA_TEMPLATE = r"""
 # AUTO-GENERATED by coluna_runner.py — do not edit.
 # nblocks = {nblocks}
 
-using JuMP
-import BlockDecomposition as BD
-import MathOptInterface as MOI
-using Coluna, CPLEX
+using Logging
+global_logger(ConsoleLogger(stderr))   # keep stdout clean for JSON output
 
-# Axis type with the actual number of subproblems (literal, not runtime).
-BD.@axis(RuntimeBlocks, 1:{nblocks})
+using JuMP, BlockDecomposition, Coluna, CPLEX
+const MOI = JuMP.MOI
 
-# Variable → block assignment derived from .dec file.
+# Axis type: literal count required by BlockDecomposition @axis macro.
+@axis(RuntimeBlocks, 1:{nblocks})
+
+# Variable and constraint → block assignments derived from DEC/LP files.
+# Master variables/constraints are absent (not annotated = master).
 const _VAR_BLOCK = Dict{{String,Int}}(
 {var_block_entries}
+)
+const _CTR_BLOCK = Dict{{String,Int}}(
+{ctr_block_entries}
 )
 
 function _json_escape(s::AbstractString)
@@ -148,18 +247,19 @@ function solve(lp_file, time_limit, mem_mb, seed, rel_gap)
         Coluna.Optimizer,
         "params" => Coluna.Params(
             solver = Coluna.Algorithm.TreeSearchAlgorithm(
-                opt_atol = 0.0,
-                opt_rtol = rel_gap,
+                timelimit = time_limit,
+                opt_atol  = 0.0,
+                opt_rtol  = rel_gap,
             )
         ),
         "default_optimizer" => cplex_opt,
     )
 
-    model = BD.BlockModel(coluna_opt)
-
-    # Read LP file (JuMP/MOI LP reader, preserves variable and constraint names).
+    # JuMP 1.x: read_from_file(filename) returns a new plain model (no optimizer).
+    # We read into it then copy structure into the BlockModel.
+    local plain
     try
-        read_from_file(model, lp_file)
+        plain = read_from_file(lp_file)
     catch e
         emit_json(Dict(
             "method_id"             => "coluna",
@@ -183,24 +283,97 @@ function solve(lp_file, time_limit, mem_mb, seed, rel_gap)
         return
     end
 
-    # Apply Dantzig-Wolfe decomposition.
-    @dantzig_wolfe_decomposition(model, decomp, RuntimeBlocks)
-    sps = BD.getsubproblems(decomp)
+    model = BlockModel(coluna_opt)
 
-    for var in all_variables(model)
-        nm = JuMP.name(var)
-        if haskey(_VAR_BLOCK, nm)
-            BD.setannotation!(model, var, sps[_VAR_BLOCK[nm]])
+    # Copy variables (bounds and integrality) from plain model.
+    var_map = Dict{{VariableRef, VariableRef}}()
+    for pv in all_variables(plain)
+        nm = JuMP.name(pv)
+        mv = @variable(model, base_name=nm)
+        if is_binary(pv)
+            set_binary(mv)
+        elseif is_integer(pv)
+            set_integer(mv)
+        end
+        has_lower_bound(pv) && set_lower_bound(mv, lower_bound(pv))
+        has_upper_bound(pv) && set_upper_bound(mv, upper_bound(pv))
+        var_map[pv] = mv
+    end
+
+    # Remap AffExpr from plain-model variables to block-model variables.
+    # linear_terms returns (coefficient, variable) pairs in JuMP 1.x.
+    function _remap(expr::AffExpr)
+        new_e = AffExpr(constant(expr))
+        for (coeff, v) in linear_terms(expr)
+            add_to_expression!(new_e, coeff, var_map[v])
+        end
+        return new_e
+    end
+
+    # Copy linear constraints, preserving names for block annotation.
+    ctr_name_to_ref = Dict{{String, Any}}()
+    for (F, S) in list_of_constraint_types(plain)
+        (F == VariableRef || F == Vector{{VariableRef}}) && continue
+        for c in all_constraints(plain, F, S)
+            obj = constraint_object(c)
+            nm  = JuMP.name(c)
+            f   = _remap(obj.func)
+            s   = obj.set
+            local nc
+            if     s isa MOI.EqualTo{{Float64}};    nc = @constraint(model, f == s.value,  base_name=nm)
+            elseif s isa MOI.LessThan{{Float64}};   nc = @constraint(model, f <= s.upper,  base_name=nm)
+            elseif s isa MOI.GreaterThan{{Float64}}; nc = @constraint(model, f >= s.lower, base_name=nm)
+            elseif s isa MOI.Interval{{Float64}};   nc = @constraint(model, s.lower <= f <= s.upper, base_name=nm)
+            else; continue
+            end
+            isempty(nm) || (ctr_name_to_ref[nm] = nc)
         end
     end
 
-    set_time_limit_sec(model, time_limit)
+    # Copy objective.
+    plain_obj = objective_function(plain, AffExpr)
+    set_objective_sense(model, objective_sense(plain))
+    set_objective_function(model, _remap(plain_obj))
+
+    name_to_var = Dict{{String, VariableRef}}(JuMP.name(v) => v for v in all_variables(model))
+
+    # 1. Apply DW decomposition (creates the decomposition tree).
+    @dantzig_wolfe_decomposition(model, decomp, RuntimeBlocks)
+
+    # 2. Retrieve Annotation objects (not AxisIds) from the tree.
+    #    Coluna's MOI.set for VariableDecomposition/ConstraintDecomposition accepts
+    #    only Annotation, not AxisId, so we must pass the leaf annotations directly.
+    #    Anonymous JuMP variables (base_name=...) are not in model.obj_dict and are
+    #    therefore never visited by register_decomposition(); we must annotate every one.
+    _master_ann = gettree(model).root.master
+    _sp_ann = Dict{{Int,Any}}(
+        blk => gettree(model).root.subproblems[RuntimeBlocks[blk]].problem
+        for blk in 1:{nblocks}
+    )
+
+    # 3. Annotate ALL variables.
+    for (nm, var) in name_to_var
+        ann = haskey(_VAR_BLOCK, nm) ? _sp_ann[_VAR_BLOCK[nm]] : _master_ann
+        BlockDecomposition.setannotation!(model, var, ann)
+    end
+
+    # 4. Annotate ALL constraints.
+    for (nm, ctr) in ctr_name_to_ref
+        ann = haskey(_CTR_BLOCK, nm) ? _sp_ann[_CTR_BLOCK[nm]] : _master_ann
+        BlockDecomposition.setannotation!(model, ctr, ann)
+    end
+
+    # Time limit set via TreeSearchAlgorithm.timelimit; Coluna ignores MOI.TimeLimitSec.
 
     obj_sense_raw = objective_sense(model)
     obj_sense_int = (obj_sense_raw == MOI.MAX_SENSE) ? -1 : 1
 
+    # Suppress Coluna's progress table (goes to stdout via println).
+    # Restore stdout before emitting our JSON.
     t0 = time()
-    optimize!(model)
+    redirect_stdout(devnull) do
+        optimize!(model)
+    end
     wall_time = time() - t0
 
     ts = termination_status(model)
@@ -272,21 +445,21 @@ solve(
 )
 """
 
-def _julia_dict_entries(var_to_block: dict[str, int]) -> str:
-    """Format var_to_block as Julia Dict literal entries."""
+def _julia_dict_entries(name_to_block: dict[str, int]) -> str:
     lines = []
-    for var, blk in sorted(var_to_block.items()):
-        # Escape backslash and double-quote in variable names (unusual but safe)
-        escaped = var.replace("\\", "\\\\").replace('"', '\\"')
+    for name, blk in sorted(name_to_block.items()):
+        escaped = name.replace("\\", "\\\\").replace('"', '\\"')
         lines.append(f'    "{escaped}" => {blk},')
     return "\n".join(lines)
 
 
-def generate_script(lp_file: str, nblocks: int, var_to_block: dict[str, int],
+def generate_script(lp_file: str, nblocks: int,
+                    var_to_block: dict[str, int], ctr_to_block: dict[str, int],
                     time_limit: float, mem_mb: int, seed: int, rel_gap: float) -> str:
     return _JULIA_TEMPLATE.format(
         nblocks=nblocks,
         var_block_entries=_julia_dict_entries(var_to_block),
+        ctr_block_entries=_julia_dict_entries(ctr_to_block),
         lp_file=lp_file.replace("\\", "\\\\"),
         time_limit=time_limit,
         mem_mb=mem_mb,
@@ -375,7 +548,7 @@ def main():
     p.add_argument("--output",     default="-")
     args = p.parse_args()
 
-    nblocks, var_to_block, _ = parse_dec(args.dec_file)
+    nblocks, var_to_block, ctr_to_block = parse_dec(args.dec_file, lp_file=args.lp_file)
     if nblocks == 0:
         result = {
             "method_id": "coluna", "objective_sense": 1,
@@ -390,7 +563,7 @@ def main():
         }
     else:
         script = generate_script(
-            args.lp_file, nblocks, var_to_block,
+            args.lp_file, nblocks, var_to_block, ctr_to_block,
             args.time_limit, args.mem_limit, args.seed, args.rel_gap,
         )
         # Hard process timeout: solver limit + 3 min startup

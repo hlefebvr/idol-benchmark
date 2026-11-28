@@ -1,0 +1,2 @@
+benchmarks/milp/striplib/instances/*.lp filter=lfs diff=lfs merge=lfs -text
+benchmarks/milp/striplib/instances/*.dec filter=lfs diff=lfs merge=lfs -text

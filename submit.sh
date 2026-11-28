@@ -72,8 +72,18 @@ elif [[ "$MODE" == "hpc" ]]; then
         exit 1
     fi
 else
-    # Local mode: look for a local ready state
-    READY_STATE="$REPO/local_builds/ready_state.json"
+    # Local mode: prefer a dedicated local_builds/ready_state.json if present,
+    # but fall back to the main ready_state.json written by setup.sh so that
+    # --local smoke runs work on HPC without a separate local build.
+    if [[ -f "$REPO/local_builds/ready_state.json" ]]; then
+        READY_STATE="$REPO/local_builds/ready_state.json"
+    elif [[ -f "$REPO/../ready_state.json" ]]; then
+        READY_STATE="$(cd "$REPO/.." && pwd)/ready_state.json"
+    elif [[ -f "$REPO/ready_state.json" ]]; then
+        READY_STATE="$REPO/ready_state.json"
+    else
+        READY_STATE="$REPO/local_builds/ready_state.json"  # will trigger the error below
+    fi
 fi
 
 if [[ ! -f "$READY_STATE" ]]; then

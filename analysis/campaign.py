@@ -54,6 +54,8 @@ class CampaignIndex:
     # Reference campaigns (cplex, gcg, coluna) tracked separately
     refs_campaigns: list = field(default_factory=list)   # list of ref campaign dicts
     refs_latest_id: Optional[str] = None                 # most recently imported ref campaign
+    # Most recently imported idol campaign regardless of completeness (for live preview)
+    ongoing_id: Optional[str] = None
 
 
 EMPTY_INDEX = CampaignIndex(
@@ -104,6 +106,13 @@ def update_index(index: CampaignIndex, new_meta: CampaignMeta) -> CampaignIndex:
     if complete:
         index.latest_id = complete[-1]["id"]
         index.previous_id = complete[-2]["id"] if len(complete) >= 2 else None
+
+    # ongoing_id = most recently imported campaign regardless of completeness.
+    if index.campaigns:
+        index.ongoing_id = max(
+            index.campaigns,
+            key=lambda c: c.get("import_timestamp", ""),
+        )["id"]
 
     # Tag releases: if the campaign carries a tag, register it.
     if new_meta.idol_tag and new_meta.complete:

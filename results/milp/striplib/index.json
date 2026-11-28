@@ -2,11 +2,62 @@
   "schema_version": 1,
   "benchmark": "milp/striplib",
   "manifest_digest": "",
-  "campaigns": [],
-  "baseline_id": null,
+  "campaigns": [
+    {
+      "id": "bap_56e013dc6f5d",
+      "idol_revision": "56e013dc6f5d",
+      "idol_tag": null,
+      "requested_ref": "",
+      "benchmark_sha": "",
+      "manifest_digest": "f401b8f63be7438dc05a8b4c42070edcdf9ba9f4bb015477d078124f01734f7d",
+      "import_timestamp": "2026-11-28T05:09:44.625125Z",
+      "run_date": "2026-11-28",
+      "complete": true,
+      "n_planned": 298,
+      "n_complete": 298,
+      "n_solved": 67,
+      "solver_versions": {
+        "cplex": "2220",
+        "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
+        "julia": "julia version 1.10.5",
+        "coluna": "0.8.2",
+        "idol_sha": "56e013dc6f5d"
+      },
+      "machine_info": {},
+      "slurm_info": {},
+      "external_reference_id": null,
+      "roles": [
+        "baseline",
+        "latest"
+      ]
+    }
+  ],
+  "baseline_id": "bap_56e013dc6f5d",
   "previous_id": null,
-  "latest_id": null,
+  "latest_id": "bap_56e013dc6f5d",
   "releases": {},
-  "refs_campaigns": [],
-  "refs_latest_id": null
+  "refs_campaigns": [
+    {
+      "id": "refs_20261127_161713",
+      "import_timestamp": "2026-11-28T05:09:44.643047Z",
+      "submitted_at": "2026-11-27T15:17:13.673059Z",
+      "methods": [
+        "cplex",
+        "gcg",
+        "coluna"
+      ],
+      "complete": true,
+      "n_planned": 447,
+      "n_found": 447,
+      "solver_versions": {
+        "cplex": "2220",
+        "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
+        "julia": "julia version 1.10.5",
+        "coluna": "0.8.2",
+        "idol_sha": "56e013dc6f5d"
+      }
+    }
+  ],
+  "refs_latest_id": "refs_20261127_161713",
+  "ongoing_id": "bap_56e013dc6f5d"
 }
