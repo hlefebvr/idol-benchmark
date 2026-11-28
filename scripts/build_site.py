@@ -53,12 +53,30 @@ METHOD_NAMES = {
 DEFAULT_COLOR = "#7f7f7f"
 
 
+def _base_method(mid: str) -> str:
+    """Strip @sha suffix from comparison method IDs."""
+    return mid.split("@")[0] if "@" in mid else mid
+
+
+def _version_label(mid: str) -> str:
+    """Return '@sha' suffix or empty string."""
+    return "@" + mid.split("@")[1] if "@" in mid else ""
+
+
 def method_color(mid: str) -> str:
-    return METHOD_COLORS.get(mid, DEFAULT_COLOR)
+    return METHOD_COLORS.get(_base_method(mid), DEFAULT_COLOR)
 
 
 def method_name(mid: str) -> str:
-    return METHOD_NAMES.get(mid, mid)
+    base  = _base_method(mid)
+    label = _version_label(mid)
+    name  = METHOD_NAMES.get(base, base)
+    return f"{name} {label}" if label else name
+
+
+def method_dash(mid: str) -> str:
+    """Comparison curves (versioned) are dashed; current is solid."""
+    return "dash" if "@" in mid else "solid"
 
 
 def to_div(fig: go.Figure) -> str:
@@ -150,8 +168,9 @@ def ecdf_fig(ecdf_data: dict, title: str, default_log: bool = True,
         n_sol   = c.get("n_solved", 0)
         n_met   = c.get("n_metric_available", 0)
 
-        name = method_name(mid)
+        name  = method_name(mid)
         color = method_color(mid)
+        dash  = method_dash(mid)
 
         if not xs_raw:
             # Still draw a zero-line to the cap so the curve is visible in legend.
@@ -159,7 +178,7 @@ def ecdf_fig(ecdf_data: dict, title: str, default_log: bool = True,
             y_zero = [0.0, 0.0] if x_cap else []
             fig.add_trace(go.Scatter(
                 x=x_zero, y=y_zero, mode="lines", name=name,
-                line=dict(color=color, width=2), showlegend=True,
+                line=dict(color=color, width=2, dash=dash), showlegend=True,
             ))
             continue
 
@@ -184,7 +203,7 @@ def ecdf_fig(ecdf_data: dict, title: str, default_log: bool = True,
 
         fig.add_trace(go.Scatter(
             x=x_plot, y=y_plot, mode="lines", line_shape="hv",
-            name=name, line=dict(color=color, width=2),
+            name=name, line=dict(color=color, width=2, dash=dash),
             hovertemplate=hover,
         ))
 

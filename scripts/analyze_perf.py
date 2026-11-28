@@ -389,12 +389,51 @@ def main() -> None:
         print(f"stats.csv not found for {latest_id}", file=sys.stderr)
         sys.exit(1)
 
+    # Load comparison idol campaigns (baseline, previous, releases) if they differ
+    # from latest.  Rows are tagged with a @short_sha suffix on method_id so they
+    # appear as distinct curves without special-casing in the ECDF/summary code.
+    latest_meta = next((c for c in index.campaigns if c["id"] == latest_id), {})
+    latest_sha  = (latest_meta.get("idol_revision") or "")[:8]
+
+    def _short_label(campaign_id: str) -> str:
+        """Human-readable label: tag if available, otherwise 8-char SHA."""
+        m = next((c for c in index.campaigns if c["id"] == campaign_id), {})
+        tag = m.get("idol_tag")
+        sha = (m.get("idol_revision") or campaign_id)[:8]
+        return tag if tag else sha
+
+    def _load_comparison(cid: str) -> list[ResultRow]:
+        if not cid or cid == latest_id:
+            return []
+        rows = load_campaign(results_base, "idol", cid)
+        label = _short_label(cid)
+        for r in rows:
+            r.method_id = f"{r.method_id}@{label}"
+        return rows
+
+    # Collect unique comparison campaign IDs (baseline, previous, all releases).
+    comparison_ids: list[str] = []
+    for cid in [index.previous_id, index.baseline_id]:
+        if cid and cid != latest_id and cid not in comparison_ids:
+            comparison_ids.append(cid)
+    for tag, cid in (index.releases or {}).items():
+        if cid not in comparison_ids and cid != latest_id:
+            comparison_ids.append(cid)
+
+    comparison_rows: list[ResultRow] = []
+    for cid in comparison_ids:
+        rows = _load_comparison(cid)
+        if rows:
+            label = _short_label(cid)
+            print(f"  + comparison campaign {cid} (@{label}): {len(rows)} rows")
+            comparison_rows.extend(rows)
+
     # Load reference rows (may be absent).
     ref_rows: list[ResultRow] = []
     if refs_id:
         ref_rows = load_campaign(results_base, "refs", refs_id)
 
-    all_rows = idol_rows + ref_rows
+    all_rows = idol_rows + comparison_rows + ref_rows
 
     # Group by method.
     rows_by_method: dict[str, list[ResultRow]] = defaultdict(list)
@@ -535,7 +574,7 @@ def main() -> None:
     evolution = release_evolution(results_base, index, denominator)
 
     # ── Assemble output ───────────────────────────────────────────────────────
-    latest_meta = next((c for c in index.campaigns if c["id"] == latest_id), {})
+    # latest_meta already set above when loading comparison campaigns
     n_found   = latest_meta.get("n_complete", sum(len(v) for v in rows_by_method.values()))
     n_methods = n_methods_plan  # all methods from plan, not just those with results yet
     output = {
