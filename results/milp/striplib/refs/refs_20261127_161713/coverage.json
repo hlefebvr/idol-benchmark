@@ -1,0 +1,49 @@
+{
+  "campaign_id": "refs_20261127_161713",
+  "campaign_type": "refs",
+  "generation_id": "20261127_161713",
+  "total_planned": 435,
+  "results_found": 435,
+  "missing": 0,
+  "complete": true,
+  "by_status": {
+    "optimal": 204,
+    "infeasible": 25,
+    "feasible": 51,
+    "unknown": 36,
+    "error": 119,
+    "missing": 0
+  },
+  "by_method": {
+    "coluna": {
+      "planned": 145,
+      "found": 145,
+      "missing": 0,
+      "optimal": 28,
+      "infeasible": 17,
+      "feasible": 0,
+      "unknown": 0,
+      "error": 100
+    },
+    "cplex": {
+      "planned": 145,
+      "found": 145,
+      "missing": 0,
+      "optimal": 109,
+      "infeasible": 5,
+      "feasible": 25,
+      "unknown": 4,
+      "error": 2
+    },
+    "gcg": {
+      "planned": 145,
+      "found": 145,
+      "missing": 0,
+      "optimal": 67,
+      "infeasible": 3,
+      "feasible": 26,
+      "unknown": 32,
+      "error": 17
+    }
+  }
+}

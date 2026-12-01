@@ -1,0 +1,18 @@
+{
+  "campaign_id": "bap_56e013dc6f5d",
+  "generation_id": "20261128_060922",
+  "idol_sha": "56e013dc6f5d",
+  "idol_tag": "",
+  "submitted_at": "2026-11-28T05:09:22.771093Z",
+  "methods": [
+    "idol-bap-bare",
+    "idol-bap-recommended"
+  ],
+  "type": "idol",
+  "import_timestamp": "2026-12-01T14:10:54.724288Z",
+  "complete": true,
+  "n_planned": 290,
+  "n_found": 290,
+  "n_missing": 0,
+  "finalized": true
+}

@@ -1,0 +1,1434 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-01T14:10:54.819707Z",
+  "latest_campaign_id": "bap_75807f2b321e_e163cc4b",
+  "latest_idol_sha": "75807f2b321ed05bda7b942ecf9244c77b7c3abe",
+  "latest_idol_tag": null,
+  "refs_campaign_id": "refs_20261127_161713",
+  "comparisons_against": [
+    {
+      "role": "baseline",
+      "campaign_id": "bap_56e013dc6f5d",
+      "idol_sha": "56e013dc6f5d",
+      "idol_tag": null
+    },
+    {
+      "role": "previous",
+      "campaign_id": "bap_bde0974036f6_fa909f04",
+      "idol_sha": "bde0974036f68ff3114bd34cc01d6057a7bcf1bb",
+      "idol_tag": null
+    }
+  ],
+  "contradictions": [
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_clp_BR3_73",
+      "dual_method": "cplex",
+      "primal_method": "idol-bap-bare",
+      "dual_bound_min": -0.507222,
+      "primal_bound_min": -29.96032499999999,
+      "gap": 29.45310299999999,
+      "details": "cplex dual_min=-0.507222 > idol-bap-bare primal_min=-29.9603 (gap=29.4531)"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_clp_BR3_73",
+      "dual_method": "cplex",
+      "primal_method": "idol-bap-recommended",
+      "dual_bound_min": -0.507222,
+      "primal_bound_min": -29.96032499999999,
+      "gap": 29.45310299999999,
+      "details": "cplex dual_min=-0.507222 > idol-bap-recommended primal_min=-29.9603 (gap=29.4531)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_clp_BR3_73",
+      "method_a": "idol-bap-bare",
+      "method_b": "cplex",
+      "interval_a": [
+        -29.96032499999999,
+        -29.96032499999999
+      ],
+      "interval_b": [
+        -0.507222,
+        -0.507222
+      ],
+      "details": "idol-bap-bare optimal in [-29.9603, -29.9603]; cplex optimal in [-0.507222, -0.507222]; intervals disjoint"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_clp_BR3_73",
+      "method_a": "idol-bap-recommended",
+      "method_b": "cplex",
+      "interval_a": [
+        -29.96032499999999,
+        -29.96032499999999
+      ],
+      "interval_b": [
+        -0.507222,
+        -0.507222
+      ],
+      "details": "idol-bap-recommended optimal in [-29.9603, -29.9603]; cplex optimal in [-0.507222, -0.507222]; intervals disjoint"
+    },
+    {
+      "type": "feasibility",
+      "instance_id": "striplib_cpmp_p2350-1.txt",
+      "infeasible_method": "cplex",
+      "feasible_method": "idol-bap-bare",
+      "feasible_obj_min": 0.0,
+      "details": "cplex proves infeasible; idol-bap-bare has feasible solution with obj_min=0"
+    },
+    {
+      "type": "feasibility",
+      "instance_id": "striplib_cpmp_p2350-1.txt",
+      "infeasible_method": "cplex",
+      "feasible_method": "idol-bap-recommended",
+      "feasible_obj_min": 0.0,
+      "details": "cplex proves infeasible; idol-bap-recommended has feasible solution with obj_min=0"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_cpmp_p33100-12.txt",
+      "dual_method": "cplex",
+      "primal_method": "idol-bap-bare",
+      "dual_bound_min": 391.0000000000003,
+      "primal_bound_min": 0.0,
+      "gap": 391.0000000000003,
+      "details": "cplex dual_min=391 > idol-bap-bare primal_min=0 (gap=391)"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_cpmp_p33100-12.txt",
+      "dual_method": "cplex",
+      "primal_method": "idol-bap-recommended",
+      "dual_bound_min": 391.0000000000003,
+      "primal_bound_min": 0.0,
+      "gap": 391.0000000000003,
+      "details": "cplex dual_min=391 > idol-bap-recommended primal_min=0 (gap=391)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_cpmp_p33100-12.txt",
+      "method_a": "idol-bap-bare",
+      "method_b": "cplex",
+      "interval_a": [
+        0.0,
+        0.0
+      ],
+      "interval_b": [
+        391.0000000000003,
+        391.0000000000003
+      ],
+      "details": "idol-bap-bare optimal in [0, 0]; cplex optimal in [391, 391]; intervals disjoint"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_cpmp_p33100-12.txt",
+      "method_a": "idol-bap-recommended",
+      "method_b": "cplex",
+      "interval_a": [
+        0.0,
+        0.0
+      ],
+      "interval_b": [
+        391.0000000000003,
+        391.0000000000003
+      ],
+      "details": "idol-bap-recommended optimal in [0, 0]; cplex optimal in [391, 391]; intervals disjoint"
+    },
+    {
+      "type": "feasibility",
+      "instance_id": "striplib_hlp_tr40_c_p4_a05",
+      "infeasible_method": "coluna",
+      "feasible_method": "cplex",
+      "feasible_obj_min": 16901536458.0,
+      "details": "coluna proves infeasible; cplex has feasible solution with obj_min=1.69015e+10"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_kps_prob1_050_040_060_005_015_08",
+      "dual_method": "idol-bap-recommended",
+      "primal_method": "cplex",
+      "dual_bound_min": -6697279.0,
+      "primal_bound_min": -6697787.0,
+      "gap": 508.0,
+      "details": "idol-bap-recommended dual_min=-6.69728e+06 > cplex primal_min=-6.69779e+06 (gap=508)"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_kps_prob1_050_040_060_005_015_08",
+      "dual_method": "cplex",
+      "primal_method": "coluna",
+      "dual_bound_min": -6697905.447563889,
+      "primal_bound_min": -9363385.0,
+      "gap": 2665479.5524361106,
+      "details": "cplex dual_min=-6.69791e+06 > coluna primal_min=-9.36338e+06 (gap=2.66548e+06)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_kps_prob1_050_040_060_005_015_08",
+      "method_a": "idol-bap-recommended",
+      "method_b": "cplex",
+      "interval_a": [
+        -6697279.0,
+        -6697279.0
+      ],
+      "interval_b": [
+        -6697905.447563889,
+        -6697787.0
+      ],
+      "details": "idol-bap-recommended optimal in [-6.69728e+06, -6.69728e+06]; cplex optimal in [-6.69791e+06, -6.69779e+06]; intervals disjoint"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_kps_prob1_050_040_060_005_015_08",
+      "method_a": "coluna",
+      "method_b": "cplex",
+      "interval_a": [
+        -9363792.392463233,
+        -9363385.0
+      ],
+      "interval_b": [
+        -6697905.447563889,
+        -6697787.0
+      ],
+      "details": "coluna optimal in [-9.36379e+06, -9.36338e+06]; cplex optimal in [-6.69791e+06, -6.69779e+06]; intervals disjoint"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_kps_prob1_050_040_060_025_035_09",
+      "dual_method": "cplex",
+      "primal_method": "coluna",
+      "dual_bound_min": -4656417.807662868,
+      "primal_bound_min": -10671560.0,
+      "gap": 6015142.192337132,
+      "details": "cplex dual_min=-4.65642e+06 > coluna primal_min=-1.06716e+07 (gap=6.01514e+06)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_kps_prob1_050_040_060_025_035_09",
+      "method_a": "coluna",
+      "method_b": "cplex",
+      "interval_a": [
+        -10672057.157964034,
+        -10671560.0
+      ],
+      "interval_b": [
+        -4656417.807662868,
+        -4656286.0
+      ],
+      "details": "coluna optimal in [-1.06721e+07, -1.06716e+07]; cplex optimal in [-4.65642e+06, -4.65629e+06]; intervals disjoint"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_kps_prob2_100_040_060_015_025_10",
+      "dual_method": "cplex",
+      "primal_method": "coluna",
+      "dual_bound_min": -7267974.089993355,
+      "primal_bound_min": -11930502.0,
+      "gap": 4662527.910006645,
+      "details": "cplex dual_min=-7.26797e+06 > coluna primal_min=-1.19305e+07 (gap=4.66253e+06)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_kps_prob2_100_040_060_015_025_10",
+      "method_a": "coluna",
+      "method_b": "cplex",
+      "interval_a": [
+        -11930787.106132064,
+        -11930502.0
+      ],
+      "interval_b": [
+        -7267974.089993355,
+        -7267305.0
+      ],
+      "details": "coluna optimal in [-1.19308e+07, -1.19305e+07]; cplex optimal in [-7.26797e+06, -7.2673e+06]; intervals disjoint"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_kps_prob2_100_090_110_035_045_04",
+      "dual_method": "cplex",
+      "primal_method": "coluna",
+      "dual_bound_min": -9545070.270637643,
+      "primal_bound_min": -23273238.0,
+      "gap": 13728167.729362357,
+      "details": "cplex dual_min=-9.54507e+06 > coluna primal_min=-2.32732e+07 (gap=1.37282e+07)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_kps_prob2_100_090_110_035_045_04",
+      "method_a": "coluna",
+      "method_b": "cplex",
+      "interval_a": [
+        -23273747.290583633,
+        -23273238.0
+      ],
+      "interval_b": [
+        -9545070.270637643,
+        -9544172.0
+      ],
+      "details": "coluna optimal in [-2.32737e+07, -2.32732e+07]; cplex optimal in [-9.54507e+06, -9.54417e+06]; intervals disjoint"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_kps_prob3_050_090_110_005_015_04",
+      "dual_method": "cplex",
+      "primal_method": "coluna",
+      "dual_bound_min": -160444.03375726193,
+      "primal_bound_min": -201427.0,
+      "gap": 40982.96624273807,
+      "details": "cplex dual_min=-160444 > coluna primal_min=-201427 (gap=40983)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_kps_prob3_050_090_110_005_015_04",
+      "method_a": "coluna",
+      "method_b": "cplex",
+      "interval_a": [
+        -201435.84615384735,
+        -201427.0
+      ],
+      "interval_b": [
+        -160444.03375726193,
+        -160428.0
+      ],
+      "details": "coluna optimal in [-201436, -201427]; cplex optimal in [-160444, -160428]; intervals disjoint"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_kps_prob3_100_090_110_035_045_06",
+      "dual_method": "cplex",
+      "primal_method": "coluna",
+      "dual_bound_min": -143587.62134076803,
+      "primal_bound_min": -341066.0,
+      "gap": 197478.37865923197,
+      "details": "cplex dual_min=-143588 > coluna primal_min=-341066 (gap=197478)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_kps_prob3_100_090_110_035_045_06",
+      "method_a": "coluna",
+      "method_b": "cplex",
+      "interval_a": [
+        -341070.08450703556,
+        -341066.0
+      ],
+      "interval_b": [
+        -143587.62134076803,
+        -143578.0
+      ],
+      "details": "coluna optimal in [-341070, -341066]; cplex optimal in [-143588, -143578]; intervals disjoint"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_maplabeling_d1000_16_alternative",
+      "dual_method": "cplex",
+      "primal_method": "gcg",
+      "dual_bound_min": 1075.0,
+      "primal_bound_min": 900.0,
+      "gap": 175.0,
+      "details": "cplex dual_min=1075 > gcg primal_min=900 (gap=175)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_maplabeling_d1000_16_alternative",
+      "method_a": "cplex",
+      "method_b": "gcg",
+      "interval_a": [
+        1075.0,
+        1075.0
+      ],
+      "interval_b": [
+        900.0,
+        900.0
+      ],
+      "details": "cplex optimal in [1075, 1075]; gcg optimal in [900, 900]; intervals disjoint"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_maplabeling_d250_02",
+      "dual_method": "cplex",
+      "primal_method": "gcg",
+      "dual_bound_min": 250.0,
+      "primal_bound_min": 6.0,
+      "gap": 244.0,
+      "details": "cplex dual_min=250 > gcg primal_min=6 (gap=244)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_maplabeling_d250_02",
+      "method_a": "cplex",
+      "method_b": "gcg",
+      "interval_a": [
+        250.0,
+        250.0
+      ],
+      "interval_b": [
+        6.0,
+        6.0
+      ],
+      "details": "cplex optimal in [250, 250]; gcg optimal in [6, 6]; intervals disjoint"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_maplabeling_d500_18",
+      "dual_method": "cplex",
+      "primal_method": "gcg",
+      "dual_bound_min": 500.0,
+      "primal_bound_min": 2.0,
+      "gap": 498.0,
+      "details": "cplex dual_min=500 > gcg primal_min=2 (gap=498)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_maplabeling_d500_18",
+      "method_a": "cplex",
+      "method_b": "gcg",
+      "interval_a": [
+        500.0,
+        500.0
+      ],
+      "interval_b": [
+        2.0,
+        2.0
+      ],
+      "details": "cplex optimal in [500, 500]; gcg optimal in [2, 2]; intervals disjoint"
+    },
+    {
+      "type": "feasibility",
+      "instance_id": "striplib_nrp_long_hint02",
+      "infeasible_method": "coluna",
+      "feasible_method": "cplex",
+      "feasible_obj_min": 17.0,
+      "details": "coluna proves infeasible; cplex has feasible solution with obj_min=17"
+    },
+    {
+      "type": "feasibility",
+      "instance_id": "striplib_nrp_medium_late02_p",
+      "infeasible_method": "coluna",
+      "feasible_method": "cplex",
+      "feasible_obj_min": 18.0,
+      "details": "coluna proves infeasible; cplex has feasible solution with obj_min=18"
+    },
+    {
+      "type": "feasibility",
+      "instance_id": "striplib_nrp_medium_late05_j",
+      "infeasible_method": "coluna",
+      "feasible_method": "cplex",
+      "feasible_obj_min": 106.99999999999999,
+      "details": "coluna proves infeasible; cplex has feasible solution with obj_min=107"
+    },
+    {
+      "type": "feasibility",
+      "instance_id": "striplib_nrp_sprint06",
+      "infeasible_method": "coluna",
+      "feasible_method": "cplex",
+      "feasible_obj_min": 54.0,
+      "details": "coluna proves infeasible; cplex has feasible solution with obj_min=54"
+    },
+    {
+      "type": "feasibility",
+      "instance_id": "striplib_nrp_sprint_hint01",
+      "infeasible_method": "coluna",
+      "feasible_method": "cplex",
+      "feasible_obj_min": 74.0,
+      "details": "coluna proves infeasible; cplex has feasible solution with obj_min=74"
+    },
+    {
+      "type": "feasibility",
+      "instance_id": "striplib_nrp_sprint_late03_p",
+      "infeasible_method": "coluna",
+      "feasible_method": "cplex",
+      "feasible_obj_min": 48.0,
+      "details": "coluna proves infeasible; cplex has feasible solution with obj_min=48"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_pcp_nsf_p0.8_s2",
+      "dual_method": "cplex",
+      "primal_method": "coluna",
+      "dual_bound_min": 11.0,
+      "primal_bound_min": 0.0,
+      "gap": 11.0,
+      "details": "cplex dual_min=11 > coluna primal_min=0 (gap=11)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_pcp_nsf_p0.8_s2",
+      "method_a": "coluna",
+      "method_b": "cplex",
+      "interval_a": [
+        0.0,
+        0.0
+      ],
+      "interval_b": [
+        11.0,
+        11.0
+      ],
+      "details": "coluna optimal in [0, 0]; cplex optimal in [11, 11]; intervals disjoint"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_pcp_ring_n10p0.1s1",
+      "dual_method": "cplex",
+      "primal_method": "coluna",
+      "dual_bound_min": 2.0,
+      "primal_bound_min": 0.0,
+      "gap": 2.0,
+      "details": "cplex dual_min=2 > coluna primal_min=0 (gap=2)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_pcp_ring_n10p0.1s1",
+      "method_a": "coluna",
+      "method_b": "cplex",
+      "interval_a": [
+        0.0,
+        0.0
+      ],
+      "interval_b": [
+        2.0,
+        2.0
+      ],
+      "details": "coluna optimal in [0, 0]; cplex optimal in [2, 2]; intervals disjoint"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_pcp_ring_n10p0.9s3",
+      "dual_method": "cplex",
+      "primal_method": "coluna",
+      "dual_bound_min": 13.0,
+      "primal_bound_min": 0.0,
+      "gap": 13.0,
+      "details": "cplex dual_min=13 > coluna primal_min=0 (gap=13)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_pcp_ring_n10p0.9s3",
+      "method_a": "coluna",
+      "method_b": "cplex",
+      "interval_a": [
+        0.0,
+        0.0
+      ],
+      "interval_b": [
+        13.0,
+        13.0
+      ],
+      "details": "coluna optimal in [0, 0]; cplex optimal in [13, 13]; intervals disjoint"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_scheduling_U_3_0050_05_1",
+      "dual_method": "idol-bap-bare",
+      "primal_method": "cplex",
+      "dual_bound_min": 53510.0,
+      "primal_bound_min": 53509.0,
+      "gap": 1.0,
+      "details": "idol-bap-bare dual_min=53510 > cplex primal_min=53509 (gap=1)"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_scheduling_U_3_0050_05_1",
+      "dual_method": "idol-bap-recommended",
+      "primal_method": "cplex",
+      "dual_bound_min": 53510.0,
+      "primal_bound_min": 53509.0,
+      "gap": 1.0,
+      "details": "idol-bap-recommended dual_min=53510 > cplex primal_min=53509 (gap=1)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_scheduling_U_3_0050_05_1",
+      "method_a": "idol-bap-bare",
+      "method_b": "cplex",
+      "interval_a": [
+        53510.0,
+        53510.0
+      ],
+      "interval_b": [
+        53505.0,
+        53509.0
+      ],
+      "details": "idol-bap-bare optimal in [53510, 53510]; cplex optimal in [53505, 53509]; intervals disjoint"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_scheduling_U_3_0050_05_1",
+      "method_a": "idol-bap-recommended",
+      "method_b": "cplex",
+      "interval_a": [
+        53510.0,
+        53510.0
+      ],
+      "interval_b": [
+        53505.0,
+        53509.0
+      ],
+      "details": "idol-bap-recommended optimal in [53510, 53510]; cplex optimal in [53505, 53509]; intervals disjoint"
+    },
+    {
+      "type": "bound_violation",
+      "instance_id": "striplib_scheduling_U_3_0500_05_9",
+      "dual_method": "idol-bap-bare",
+      "primal_method": "cplex",
+      "dual_bound_min": 505169.0,
+      "primal_bound_min": 505164.0000003248,
+      "gap": 4.999999675201252,
+      "details": "idol-bap-bare dual_min=505169 > cplex primal_min=505164 (gap=5)"
+    },
+    {
+      "type": "objective_mismatch",
+      "instance_id": "striplib_scheduling_U_3_0500_05_9",
+      "method_a": "idol-bap-bare",
+      "method_b": "cplex",
+      "interval_a": [
+        505169.0,
+        505169.0
+      ],
+      "interval_b": [
+        505127.00000000035,
+        505164.0000003248
+      ],
+      "details": "idol-bap-bare optimal in [505169, 505169]; cplex optimal in [505127, 505164]; intervals disjoint"
+    },
+    {
+      "type": "feasibility",
+      "instance_id": "striplib_train-timetabling_cycle-T15S8L8Z1W1P3",
+      "infeasible_method": "coluna",
+      "feasible_method": "cplex",
+      "feasible_obj_min": 6.500000000000001,
+      "details": "coluna proves infeasible; cplex has feasible solution with obj_min=6.5"
+    },
+    {
+      "type": "feasibility",
+      "instance_id": "striplib_tup_umps6_3_1",
+      "infeasible_method": "coluna",
+      "feasible_method": "cplex",
+      "feasible_obj_min": 14077.0,
+      "details": "coluna proves infeasible; cplex has feasible solution with obj_min=14077"
+    }
+  ],
+  "performance_changes": [
+    {
+      "comparison": "vs_baseline_bap_56e013dc",
+      "regressions": [
+        {
+          "instance_id": "striplib_lotsizing_G5044241",
+          "method_id": "idol-bap-bare",
+          "old_status": "optimal",
+          "new_status": "unknown",
+          "old_time_s": 62.119839719,
+          "new_time_s": 15.864810624
+        }
+      ],
+      "improvements": [
+        {
+          "instance_id": "striplib_bpp_BPPC_1_3_4",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.938665231,
+          "new_time_s": 905.48628031
+        },
+        {
+          "instance_id": "striplib_bpp_BPPC_1_3_4",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.796874745,
+          "new_time_s": 999.645506277
+        },
+        {
+          "instance_id": "striplib_bpp_N1C2W1_G.BPP",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.539675544,
+          "new_time_s": 43.142535854
+        },
+        {
+          "instance_id": "striplib_bpp_N1C2W1_G.BPP",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.419464157,
+          "new_time_s": 47.591179213
+        },
+        {
+          "instance_id": "striplib_clp_BR2_41",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.341377558,
+          "new_time_s": 0.862344041
+        },
+        {
+          "instance_id": "striplib_clp_BR2_41",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.296237684,
+          "new_time_s": 0.754032811
+        },
+        {
+          "instance_id": "striplib_clp_BR2_42",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 1.192930117,
+          "new_time_s": 2.471786715
+        },
+        {
+          "instance_id": "striplib_clp_BR2_42",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 1.000893006,
+          "new_time_s": 2.403864806
+        },
+        {
+          "instance_id": "striplib_clp_BR3_12",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.371491413,
+          "new_time_s": 1.139838875
+        },
+        {
+          "instance_id": "striplib_clp_BR3_12",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.339750772,
+          "new_time_s": 1.049713673
+        },
+        {
+          "instance_id": "striplib_clp_BR3_73",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.487975779,
+          "new_time_s": 0.971184311
+        },
+        {
+          "instance_id": "striplib_clp_BR3_73",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.412360161,
+          "new_time_s": 1.119547501
+        },
+        {
+          "instance_id": "striplib_cpmp_p2350-1.txt",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.011407983,
+          "new_time_s": 0.028575984
+        },
+        {
+          "instance_id": "striplib_cpmp_p2350-1.txt",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.009403884,
+          "new_time_s": 0.015226483
+        },
+        {
+          "instance_id": "striplib_cpmp_p33100-12.txt",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.029285711,
+          "new_time_s": 0.082882554
+        },
+        {
+          "instance_id": "striplib_cpmp_p33100-12.txt",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.032786915,
+          "new_time_s": 1.341045218
+        },
+        {
+          "instance_id": "striplib_cuttingstock_TEST0028-18",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.525079767,
+          "new_time_s": 0.790820287
+        },
+        {
+          "instance_id": "striplib_cuttingstock_TEST0028-18",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.519725378,
+          "new_time_s": 0.636122946
+        },
+        {
+          "instance_id": "striplib_cuttingstock_TEST0056-15",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.015506024,
+          "new_time_s": 1.303105926
+        },
+        {
+          "instance_id": "striplib_cuttingstock_TEST0056-15",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.013812579,
+          "new_time_s": 0.019314583
+        },
+        {
+          "instance_id": "striplib_hlp_tr10_c_p4_a05",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.00862316,
+          "new_time_s": 1.26574426
+        },
+        {
+          "instance_id": "striplib_hlp_tr10_c_p4_a05",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.039616316,
+          "new_time_s": 0.150415251
+        },
+        {
+          "instance_id": "striplib_kps_prob1_050_040_060_005_015_08",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3604.442863532,
+          "new_time_s": 0.956426973
+        },
+        {
+          "instance_id": "striplib_kps_prob1_050_040_060_025_035_09",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.494610903,
+          "new_time_s": 0.712766142
+        },
+        {
+          "instance_id": "striplib_kps_prob1_050_040_060_025_035_09",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.696503519,
+          "new_time_s": 0.687210541
+        },
+        {
+          "instance_id": "striplib_kps_prob3_050_090_110_005_015_04",
+          "method_id": "idol-bap-bare",
+          "old_status": "feasible",
+          "new_status": "optimal",
+          "old_time_s": 3606.889474042,
+          "new_time_s": 1.553559211
+        },
+        {
+          "instance_id": "striplib_kps_prob3_050_090_110_005_015_04",
+          "method_id": "idol-bap-recommended",
+          "old_status": "feasible",
+          "new_status": "optimal",
+          "old_time_s": 3605.291902793,
+          "new_time_s": 1.75389188
+        },
+        {
+          "instance_id": "striplib_kps_prob3_100_090_110_035_045_06",
+          "method_id": "idol-bap-bare",
+          "old_status": "feasible",
+          "new_status": "optimal",
+          "old_time_s": 3605.809349008,
+          "new_time_s": 8.901213997
+        },
+        {
+          "instance_id": "striplib_kps_prob3_100_090_110_035_045_06",
+          "method_id": "idol-bap-recommended",
+          "old_status": "feasible",
+          "new_status": "optimal",
+          "old_time_s": 3604.793888855,
+          "new_time_s": 10.423870262
+        },
+        {
+          "instance_id": "striplib_pcp_n90p9t2s3",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.830567869,
+          "new_time_s": 1314.356570061
+        },
+        {
+          "instance_id": "striplib_pcp_n90p9t2s3",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.829745939,
+          "new_time_s": 1431.121531593
+        },
+        {
+          "instance_id": "striplib_scheduling_NU_3_1000_05_4",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3601.447468534,
+          "new_time_s": 115.916811455
+        },
+        {
+          "instance_id": "striplib_scheduling_NU_3_1000_05_4",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3601.537057908,
+          "new_time_s": 115.019419965
+        },
+        {
+          "instance_id": "striplib_scheduling_U_3_0050_05_1",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3607.765402657,
+          "new_time_s": 15.017830045
+        },
+        {
+          "instance_id": "striplib_scheduling_U_3_0050_05_1",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3605.47362423,
+          "new_time_s": 21.694567301
+        },
+        {
+          "instance_id": "striplib_scheduling_U_3_0500_05_9",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3601.524722079,
+          "new_time_s": 28.664513649
+        },
+        {
+          "instance_id": "striplib_scheduling_U_3_0500_05_9",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3601.792564781,
+          "new_time_s": 27.990356799
+        },
+        {
+          "instance_id": "striplib_umcfp_Bs01",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3601.614349786,
+          "new_time_s": 61.11049422
+        }
+      ],
+      "n_regressions": 1,
+      "n_improvements": 38,
+      "per_method": {
+        "idol-bap-bare": {
+          "old_solved": 33,
+          "new_solved": 51,
+          "delta": 18,
+          "n_shared": 145
+        },
+        "idol-bap-recommended": {
+          "old_solved": 34,
+          "new_solved": 53,
+          "delta": 19,
+          "n_shared": 145
+        }
+      }
+    },
+    {
+      "comparison": "vs_previous_bap_bde09740",
+      "regressions": [
+        {
+          "instance_id": "striplib_lotsizing_G5044241",
+          "method_id": "idol-bap-bare",
+          "old_status": "optimal",
+          "new_status": "unknown",
+          "old_time_s": 79.041326399,
+          "new_time_s": 15.864810624
+        }
+      ],
+      "improvements": [
+        {
+          "instance_id": "striplib_bpp_BPPC_1_3_4",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3601.037620459,
+          "new_time_s": 905.48628031
+        },
+        {
+          "instance_id": "striplib_bpp_BPPC_1_3_4",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3601.377056146,
+          "new_time_s": 999.645506277
+        },
+        {
+          "instance_id": "striplib_bpp_N1C2W1_G.BPP",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.502835186,
+          "new_time_s": 43.142535854
+        },
+        {
+          "instance_id": "striplib_bpp_N1C2W1_G.BPP",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.463792214,
+          "new_time_s": 47.591179213
+        },
+        {
+          "instance_id": "striplib_clp_BR2_41",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.35761641,
+          "new_time_s": 0.862344041
+        },
+        {
+          "instance_id": "striplib_clp_BR2_41",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.452834784,
+          "new_time_s": 0.754032811
+        },
+        {
+          "instance_id": "striplib_clp_BR2_42",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 1.187447703,
+          "new_time_s": 2.471786715
+        },
+        {
+          "instance_id": "striplib_clp_BR2_42",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 1.597470899,
+          "new_time_s": 2.403864806
+        },
+        {
+          "instance_id": "striplib_clp_BR3_12",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.408407374,
+          "new_time_s": 1.139838875
+        },
+        {
+          "instance_id": "striplib_clp_BR3_12",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.506065601,
+          "new_time_s": 1.049713673
+        },
+        {
+          "instance_id": "striplib_clp_BR3_73",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.590917492,
+          "new_time_s": 0.971184311
+        },
+        {
+          "instance_id": "striplib_clp_BR3_73",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.656768648,
+          "new_time_s": 1.119547501
+        },
+        {
+          "instance_id": "striplib_cpmp_p2350-1.txt",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.015429043,
+          "new_time_s": 0.028575984
+        },
+        {
+          "instance_id": "striplib_cpmp_p2350-1.txt",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.011413879,
+          "new_time_s": 0.015226483
+        },
+        {
+          "instance_id": "striplib_cpmp_p33100-12.txt",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.035078979,
+          "new_time_s": 0.082882554
+        },
+        {
+          "instance_id": "striplib_cpmp_p33100-12.txt",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.027604231,
+          "new_time_s": 1.341045218
+        },
+        {
+          "instance_id": "striplib_cuttingstock_TEST0028-18",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.571691413,
+          "new_time_s": 0.790820287
+        },
+        {
+          "instance_id": "striplib_cuttingstock_TEST0028-18",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.52458999,
+          "new_time_s": 0.636122946
+        },
+        {
+          "instance_id": "striplib_cuttingstock_TEST0056-15",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.036116921,
+          "new_time_s": 1.303105926
+        },
+        {
+          "instance_id": "striplib_cuttingstock_TEST0056-15",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.015046197,
+          "new_time_s": 0.019314583
+        },
+        {
+          "instance_id": "striplib_gap_c40400_1.txt",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 787.005814124
+        },
+        {
+          "instance_id": "striplib_gap_e10200_1.txt",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 2668.128023657
+        },
+        {
+          "instance_id": "striplib_hlp_tr10_c_p4_a05",
+          "method_id": "idol-bap-bare",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.011546636,
+          "new_time_s": 1.26574426
+        },
+        {
+          "instance_id": "striplib_hlp_tr10_c_p4_a05",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.053218634,
+          "new_time_s": 0.150415251
+        },
+        {
+          "instance_id": "striplib_kps_prob1_050_040_060_005_015_08",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3603.302190888,
+          "new_time_s": 0.956426973
+        },
+        {
+          "instance_id": "striplib_kps_prob1_050_040_060_005_015_08",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 0.581217549
+        },
+        {
+          "instance_id": "striplib_kps_prob1_050_040_060_025_035_09",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.612603251,
+          "new_time_s": 0.712766142
+        },
+        {
+          "instance_id": "striplib_kps_prob1_050_040_060_025_035_09",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 0.687210541
+        },
+        {
+          "instance_id": "striplib_kps_prob2_100_040_060_015_025_10",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 2.304803
+        },
+        {
+          "instance_id": "striplib_kps_prob2_100_090_110_035_045_04",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 15.220683442
+        },
+        {
+          "instance_id": "striplib_kps_prob3_050_090_110_005_015_04",
+          "method_id": "idol-bap-bare",
+          "old_status": "feasible",
+          "new_status": "optimal",
+          "old_time_s": 3604.815991764,
+          "new_time_s": 1.553559211
+        },
+        {
+          "instance_id": "striplib_kps_prob3_050_090_110_005_015_04",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 1.75389188
+        },
+        {
+          "instance_id": "striplib_kps_prob3_100_090_110_035_045_06",
+          "method_id": "idol-bap-bare",
+          "old_status": "feasible",
+          "new_status": "optimal",
+          "old_time_s": 3604.222200989,
+          "new_time_s": 8.901213997
+        },
+        {
+          "instance_id": "striplib_kps_prob3_100_090_110_035_045_06",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 10.423870262
+        },
+        {
+          "instance_id": "striplib_pcp_n90p9t2s3",
+          "method_id": "idol-bap-bare",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.90112415,
+          "new_time_s": 1314.356570061
+        },
+        {
+          "instance_id": "striplib_pcp_n90p9t2s3",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 1431.121531593
+        },
+        {
+          "instance_id": "striplib_pcp_ring_n10p0.1s1",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 0.029547904
+        },
+        {
+          "instance_id": "striplib_relaxed-clique_0.75-quasi-clique_covering_lesmis",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 1410.585151577
+        },
+        {
+          "instance_id": "striplib_relaxed-clique_0.75-quasi-clique_partitioning_chesapeake",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 62.808503128
+        },
+        {
+          "instance_id": "striplib_relaxed-clique_3-club_covering_karate",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 15.412907535
+        },
+        {
+          "instance_id": "striplib_scheduling_NU_2_0010_05_6",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 391.876670625
+        },
+        {
+          "instance_id": "striplib_scheduling_NU_3_1000_05_4",
+          "method_id": "idol-bap-bare",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 115.916811455
+        },
+        {
+          "instance_id": "striplib_scheduling_NU_3_1000_05_4",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 115.019419965
+        },
+        {
+          "instance_id": "striplib_scheduling_U_3_0050_05_1",
+          "method_id": "idol-bap-bare",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 15.017830045
+        },
+        {
+          "instance_id": "striplib_scheduling_U_3_0050_05_1",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 21.694567301
+        },
+        {
+          "instance_id": "striplib_scheduling_U_3_0500_05_9",
+          "method_id": "idol-bap-bare",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 28.664513649
+        },
+        {
+          "instance_id": "striplib_scheduling_U_3_0500_05_9",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 27.990356799
+        },
+        {
+          "instance_id": "striplib_tup_umps6_3_1",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 0.282684137
+        },
+        {
+          "instance_id": "striplib_uc_10_0_5_w",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 4.927157289
+        },
+        {
+          "instance_id": "striplib_uc_20_0_4_w",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 198.052774853
+        },
+        {
+          "instance_id": "striplib_umcfp_Bs01",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 61.11049422
+        },
+        {
+          "instance_id": "striplib_vcol_myciel3.col",
+          "method_id": "idol-bap-recommended",
+          "old_status": "missing",
+          "new_status": "optimal",
+          "old_time_s": null,
+          "new_time_s": 6.244294796
+        }
+      ],
+      "n_regressions": 1,
+      "n_improvements": 52,
+      "per_method": {
+        "idol-bap-bare": {
+          "old_solved": 33,
+          "new_solved": 51,
+          "delta": 18,
+          "n_shared": 145
+        },
+        "idol-bap-recommended": {
+          "old_solved": 20,
+          "new_solved": 53,
+          "delta": 33,
+          "n_shared": 145
+        }
+      }
+    }
+  ],
+  "failures": {
+    "by_termination": {
+      "normal": 104,
+      "time_limit": 136,
+      "crash": 32,
+      "numerical": 18
+    },
+    "errors_by_method": {
+      "idol-bap-bare": {
+        "crash": 17
+      },
+      "idol-bap-recommended": {
+        "crash": 15
+      }
+    }
+  },
+  "summary": {
+    "total_planned": 290,
+    "solved": 104,
+    "missing": 0,
+    "n_contradictions": 51,
+    "contradiction_types": {
+      "bound_violation": 20,
+      "objective_mismatch": 20,
+      "feasibility": 11
+    },
+    "n_comparison_campaigns": 2,
+    "performance": {
+      "vs_baseline_bap_56e013dc": {
+        "regressions": 1,
+        "improvements": 38
+      },
+      "vs_previous_bap_bde09740": {
+        "regressions": 1,
+        "improvements": 52
+      }
+    }
+  }
+}

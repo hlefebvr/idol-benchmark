@@ -1,0 +1,16 @@
+{
+  "campaign_id": "refs_20261127_161713",
+  "generation_id": "20261127_161713",
+  "submitted_at": "2026-11-27T15:17:13.673059Z",
+  "methods": [
+    "cplex",
+    "gcg",
+    "coluna"
+  ],
+  "type": "refs",
+  "import_timestamp": "2026-12-01T14:10:54.758909Z",
+  "complete": true,
+  "n_planned": 435,
+  "n_found": 435,
+  "n_missing": 0
+}
