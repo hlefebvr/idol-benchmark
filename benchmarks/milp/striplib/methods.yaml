@@ -18,11 +18,6 @@ methods:
     label: "Coluna.jl"
     adapter: scripts/adapters/coluna/
 
-  - id: idol-bap-bare
-    label: "idol B&P (bare)"
-    adapter: scripts/adapters/idol_bap/
-    config: bare
-
   - id: idol-bap-recommended
     label: "idol B&P (recommended)"
     adapter: scripts/adapters/idol_bap/

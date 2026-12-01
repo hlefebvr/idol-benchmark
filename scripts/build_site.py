@@ -40,15 +40,13 @@ METHOD_COLORS = {
     "cplex":                "#1f77b4",
     "gcg":                  "#ff7f0e",
     "coluna":               "#2ca02c",
-    "idol-bap-bare":        "#d62728",
-    "idol-bap-recommended": "#9467bd",
+    "idol-bap-recommended": "#d62728",
 }
 METHOD_NAMES = {
     "cplex":                "CPLEX (direct)",
     "gcg":                  "GCG",
     "coluna":               "Coluna.jl",
-    "idol-bap-bare":        "idol B&P (bare)",
-    "idol-bap-recommended": "idol B&P (recommended)",
+    "idol-bap-recommended": "idol B&P",
 }
 DEFAULT_COLOR = "#7f7f7f"
 
@@ -449,28 +447,20 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         # all charts so the reader knows exactly which revision they are looking at.
         _current_sha = (analysis.get("idol_sha") or "")[:8]
 
-        _IDOL_BASES = {"idol-bap-bare", "idol-bap-recommended"}
-
-        def _short_config(mid: str) -> str:
-            base = _base_method(mid)
-            if "bare" in base:        return "bare"
-            if "recommended" in base: return "recommended"
-            return base
+        _IDOL_BASE = "idol-bap-recommended"
 
         def main_method_name(mid: str) -> str:
-            """Name for the main/common ECDF: idol methods get '— current (sha)'."""
-            base = _base_method(mid)
-            if base in _IDOL_BASES:
-                return f"{_short_config(mid)} — current ({_current_sha})"
+            """Main ECDF: idol gets 'idol B&P — current (sha)', refs unchanged."""
+            if _base_method(mid) == _IDOL_BASE:
+                return f"idol B&P — current ({_current_sha})"
             return method_name(mid)
 
         def version_method_name(mid: str) -> str:
-            """Name for the version ECDF: 'bare — current (sha)' / 'bare — previous (sha)'."""
-            cfg = _short_config(mid)
+            """Version ECDF: 'idol B&P — current (sha)' / 'idol B&P — previous (sha)'."""
             if "@" in mid:
                 sha = mid.split("@", 1)[1]
-                return f"{cfg} — previous ({sha})"
-            return f"{cfg} — current ({_current_sha})"
+                return f"idol B&P — previous ({sha})"
+            return f"idol B&P — current ({_current_sha})"
 
         # ── Main ECDFs ────────────────────────────────────────────────────────
         divs["ecdf_time"] = to_div(ecdf_fig(
@@ -700,6 +690,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         has_version_comparison = analysis.get("has_version_comparison", False),
         resource         = resource,
         solver_versions  = solver_versions,
+        config_labels    = analysis.get("config_labels", {}),
     )
 
     html = tmpl.render(**shared_ctx)

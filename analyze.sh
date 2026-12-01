@@ -165,8 +165,9 @@ echo ""
 echo "Computing performance analysis ..."
 
 PERF_ARGS=(
-    "--results" "$REPO/results"
-    "--plan"    "$REPO/benchmarks/milp/striplib/plan.csv"
+    "--results"  "$REPO/results"
+    "--staging"  "$REPO/staging"
+    "--plan"     "$REPO/benchmarks/milp/striplib/plan.csv"
 )
 [[ "$DRY_RUN" -eq 1 ]] && PERF_ARGS+=("--dry-run")
 

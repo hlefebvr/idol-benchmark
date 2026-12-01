@@ -9,7 +9,7 @@
 #   against the five smoke instances without SSH or SLURM.
 #
 # Usage (on HPC — after ssh isdm, cd $REMOTE_ROOT/src):
-#   ./submit.sh                           # idol B&P only (bare + recommended)
+#   ./submit.sh                           # idol B&P recommended + reference solvers
 #   ./submit.sh --include-refs            # also submit cplex, gcg, coluna
 #   ./submit.sh --dry-run                 # show what would be submitted
 #   ./submit.sh --include-refs --force    # re-run refs even if results exist
@@ -172,7 +172,7 @@ echo "Results root: $RESULTS_ROOT"
 # ── HPC submission mode ───────────────────────────────────────────────────────
 if [[ "$MODE" == "hpc" ]]; then
 
-    IDOL_METHODS="idol-bap-bare idol-bap-recommended"
+    IDOL_METHODS="idol-bap-recommended"
     REF_METHODS="cplex gcg coluna"
 
     # ── Idol B&P campaign ID ──────────────────────────────────────────────────
@@ -276,13 +276,6 @@ python3 \"$SRC_ROOT/benchmarks/milp/striplib/src/coluna/coluna_runner.py\" \\
         --julia \"$JULIA_BIN\" --project \"$COLUNA_PROJECT\" \\
         --time-limit \"\$TIME_LIMIT\" --rel-gap \"\$REL_GAP\" \\
         --mem-limit \"\$MEM_MB\" --seed \"\$SEED\" --output \"\$SOLVER_OUT\""
-                ;;
-            idol-bap-bare)
-                solver_cmd="IDOL_CPLEX_PATH=\"$IDOL_CPLEX_PATH\" \\
-\"$IDOL_BAP_RUNNER_BIN\" \"\$LP_FILE\" \"\$DEC_FILE\" \\
-        --config bare \\
-        --time-limit \"\$TIME_LIMIT\" --rel-gap \"\$REL_GAP\" \\
-        --threads 1 --output \"\$SOLVER_OUT\""
                 ;;
             idol-bap-recommended)
                 solver_cmd="IDOL_CPLEX_PATH=\"$IDOL_CPLEX_PATH\" \\
@@ -439,7 +432,7 @@ meta = {
     'idol_sha':      '$IDOL_SHA',
     'idol_tag':      '$IDOL_TAG',
     'submitted_at':  datetime.datetime.utcnow().isoformat() + 'Z',
-    'methods':       ['idol-bap-bare', 'idol-bap-recommended'],
+    'methods':       ['idol-bap-recommended'],
     'type':          'idol',
 }
 with open('$IDOL_CAMPAIGN_DIR/campaign_meta.json', 'w') as f:
@@ -509,7 +502,6 @@ with open('$REF_CAMPAIGN_DIR/campaign_meta.json', 'w') as f:
         echo "=== Dry run complete (nothing submitted) ==="
         echo ""
         echo "To cancel all jobs after submission:"
-        echo "  scancel --jobname=bm_${IDOL_CAMPAIGN_ID}_idol-bap-bare"
         echo "  scancel --jobname=bm_${IDOL_CAMPAIGN_ID}_idol-bap-recommended"
     else
         echo "=== Submission complete ==="
@@ -518,7 +510,6 @@ with open('$REF_CAMPAIGN_DIR/campaign_meta.json', 'w') as f:
         echo "  squeue --me"
         echo ""
         echo "Cancel all idol B&P jobs for this campaign:"
-        echo "  scancel --jobname=bm_${IDOL_CAMPAIGN_ID}_idol-bap-bare"
         echo "  scancel --jobname=bm_${IDOL_CAMPAIGN_ID}_idol-bap-recommended"
         echo ""
         echo "After jobs complete, run from your local machine:"
@@ -624,11 +615,6 @@ for iid in smoke[:5]:
                     printf "  %-30s  SKIP (no .dec)\n" "$method / $instance_id"
                     return
                 fi
-                IDOL_CPLEX_PATH="$IDOL_CPLEX_PATH" \
-                "$IDOL_BAP_RUNNER_BIN" "$lp" "$dec" --config bare \
-                    --time-limit $SMOKE_TIME_LIMIT --rel-gap "$REL_GAP" --threads 1 \
-                    --output "$out_file" 2>/dev/null || ok=$?
-                ;;
             idol-bap-recommended)
                 if [[ -z "$IDOL_BAP_RUNNER_BIN" || ! -x "$IDOL_BAP_RUNNER_BIN" ]]; then
                     printf "  %-30s  SKIP (idol_bap_runner not found)\n" "$method / $instance_id"
@@ -661,7 +647,7 @@ except Exception:
         fi
     }
 
-    ALL_METHODS="cplex gcg coluna idol-bap-bare idol-bap-recommended"
+    ALL_METHODS="cplex gcg coluna idol-bap-recommended"
     while IFS= read -r instance_id; do
         [[ -z "$instance_id" ]] && continue
         for method in $ALL_METHODS; do

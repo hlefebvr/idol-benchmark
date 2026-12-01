@@ -313,10 +313,10 @@ def release_evolution(
 ) -> list[dict]:
     """
     Solved fraction per idol method per complete campaign, ordered by import time.
-    Only idol B&P methods (bare / recommended) are tracked — reference methods
+    Only idol B&P (recommended) is tracked — reference methods
     are run once and not associated with idol revisions.
     """
-    IDOL_METHODS = {"idol-bap-bare", "idol-bap-recommended"}
+    IDOL_METHODS = {"idol-bap-recommended"}
     series: list[dict] = []
 
     complete_campaigns = sorted(
@@ -355,6 +355,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--results",  default="results")
+    p.add_argument("--staging",  default="staging")
     p.add_argument("--plan",     default="benchmarks/milp/striplib/plan.csv")
     p.add_argument("--dry-run",  action="store_true")
     args = p.parse_args()
@@ -367,6 +368,18 @@ def main() -> None:
         sys.exit(0)
 
     index = load_index(index_path)
+
+    # Load ready_state.json from staging for solver versions and resource profile.
+    # Falls back to empty dict if staging was not synced (e.g. --no-download in CI).
+    staging_base = Path(args.staging) / BENCHMARK
+    _rs_path = staging_base / "ready_state.json"
+    if _rs_path.exists():
+        try:
+            ready_state: dict = json.loads(_rs_path.read_text())
+        except Exception:
+            ready_state = {}
+    else:
+        ready_state = {}
 
     # Campaign selection:
     # - If a newer incomplete campaign exists (ongoing_id != latest_id), show it
@@ -504,6 +517,17 @@ def main() -> None:
         for mid, rows in rows_by_method.items()
     }
 
+    # Collect config_label per idol method (first non-empty value found).
+    config_labels: dict[str, str] = {}
+    for mid, rows in rows_by_method.items():
+        if "idol-bap" not in mid:
+            continue
+        for r in rows:
+            lbl = getattr(r, "config_label", None) or ""
+            if lbl:
+                config_labels[mid] = lbl
+                break
+
     # ── ECDF curves ───────────────────────────────────────────────────────────
     ecdf_time = {
         "unit":        "seconds",
@@ -624,6 +648,11 @@ def main() -> None:
         "gap_distribution":  gap_dist,
         "paired_scatter_time": paired,
         "release_evolution": evolution,
+        "config_labels":     config_labels,
+        "solver_versions":   ready_state.get("solver_versions", {}),
+        "resource_profile":  ready_state.get("resource_profile", {}),
+        "cplex_path":        ready_state.get("idol_cplex_path", ""),
+        "cgl_enabled":       ready_state.get("cgl_enabled", True),
     }
 
     # ── Print key numbers ─────────────────────────────────────────────────────

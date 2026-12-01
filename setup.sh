@@ -383,8 +383,10 @@ ssh "$HPC_HOST" bash -s <<- ENDHPC
 	# Adjust COIN_OR_DIR if the installation is elsewhere.
 	COIN_OR_DIR="\$HOME/Research/solvers/coin-or/dist"
 	if [[ ! -f "\$COIN_OR_DIR/include/coin/CglKnapsackCover.hpp" ]]; then
-	    echo "  WARNING: CGL headers not found at \$COIN_OR_DIR — building without CGL cuts."
-	    COIN_OR_DIR=""
+	    echo "ERROR: CGL headers not found at \$COIN_OR_DIR/include/coin/CglKnapsackCover.hpp" >&2
+	    echo "  CGL (COIN-OR Cut Generation Library) is required for the recommended idol B&P preset." >&2
+	    echo "  Build COIN-OR with Cgl and set COIN_OR_DIR accordingly." >&2
+	    exit 1
 	fi
 
 	# Clone or fetch idol (codex branch)

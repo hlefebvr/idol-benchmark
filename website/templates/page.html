@@ -109,6 +109,13 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
 .steps ol{padding-left:20px;line-height:2.2}
 .row{display:flex;gap:16px;flex-wrap:wrap}.col{flex:1;min-width:280px}
 .js-plotly-plot{width:100%!important}
+.meth-table{width:100%;border-collapse:collapse;font-size:0.84em}
+.meth-table th{background:#1E293B;color:#F8FAFC;padding:9px 11px;text-align:left;font-weight:500;font-size:0.82em}
+.meth-table td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:top;line-height:1.5}
+.meth-table tr:last-child td{border-bottom:none}
+.meth-table tr:hover td{background:#F8FAFC}
+.ver-pill{display:inline-block;background:#EEF2FF;color:#3730A3;padding:1px 8px;border-radius:10px;font-size:0.80em;font-family:ui-monospace,monospace;white-space:nowrap}
+.check-yes{color:#166534;font-weight:600}.check-no{color:#991B1B}
 @media(max-width:768px){
   .topnav .nav-links a{padding:12px 8px;font-size:0.80em}
   .subnav{top:48px}
@@ -138,6 +145,7 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
 {% if has_data %}
 <nav class="subnav">
   <a href="#overview">Overview</a>
+  <a href="#methods">Methods</a>
   <a href="#performance">Performance</a>
   {% if has_version_comparison %}<a href="#versions">Versions</a>{% endif %}
   <a href="#correctness">Correctness</a>
@@ -270,6 +278,95 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
       <div class="meta" style="margin-top:8px">
         Penalized mean and SGM: timeout/error/unknown &rarr; 3600 s; missing excluded. SGM shift = 1 s.
       </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="methods">
+  <div class="card">
+    <div class="section-title">Methods &amp; Software Versions</div>
+    <div class="meta">
+      All methods solve the same set of MILP instances. External reference results (CPLEX,
+      GCG, Coluna) are run once and reused across idol revisions while scientifically compatible.
+      Mathematical contradictions are reported against CPLEX as the reference.
+    </div>
+
+    <div style="overflow-x:auto">
+    <table class="meth-table">
+      <thead><tr>
+        <th style="width:160px">Method</th>
+        <th style="width:160px">Version / Commit</th>
+        <th style="width:170px">MIP framework</th>
+        <th style="width:170px">LP / pricing solver</th>
+        <th style="width:90px">CGL cuts</th>
+        <th>Algorithm &amp; configuration</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>CPLEX (direct)</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
+          <td><span class="ver-pill">{% if solver_versions.get('cplex') %}CPLEX {{ solver_versions.cplex[:4] }}.{{ solver_versions.cplex[4:] if solver_versions.cplex|length > 4 else '' }}{% else %}CPLEX 22.2{% endif %}</span></td>
+          <td>CPLEX</td>
+          <td>CPLEX</td>
+          <td><span class="check-no">N/A</span></td>
+          <td>Solves the original MILP without decomposition. No branch-and-price. Used as the correctness reference.</td>
+        </tr>
+        <tr>
+          <td><strong>GCG</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
+          <td><span class="ver-pill">{% if solver_versions.get('gcg') %}{{ solver_versions.gcg.split('[')[0].strip() }}{% else %}GCG 3.6.2{% endif %}</span></td>
+          <td>SCIP (via GCG)</td>
+          <td><strong>CPLEX</strong> (compiled with <code>-DLPS=cpx</code>)</td>
+          <td><span class="check-no">No</span><br><span style="font-size:0.78em;color:#64748B">GCG uses SCIP's own cut loop</span></td>
+          <td>Branch-and-price using the provided Dantzig-Wolfe decomposition. SCIP handles branching and node selection; CPLEX solves all LP relaxations (master and pricing sub-problems).</td>
+        </tr>
+        <tr>
+          <td><strong>Coluna.jl</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
+          <td><span class="ver-pill">{% if solver_versions.get('coluna') %}Coluna {{ solver_versions.coluna }}{% else %}Coluna 0.8.2{% endif %}</span> / <span class="ver-pill">{% if solver_versions.get('julia') %}{{ solver_versions.julia }}{% else %}Julia 1.10{% endif %}</span></td>
+          <td>Coluna.jl</td>
+          <td><strong>CPLEX</strong></td>
+          <td><span class="check-no">No</span></td>
+          <td>Branch-and-price using the provided decomposition. CPLEX solves master LP and pricing MIP sub-problems. Branching via Coluna's default rule (most-fractional). Note: Coluna 0.8.2 has an incomplete branching implementation; some instances fail with an internal error.</td>
+        </tr>
+        <tr>
+          <td><strong>idol B&amp;P</strong><br><span style="font-size:0.80em;color:#64748B">Monitored</span></td>
+          <td>
+            <span class="ver-pill">
+              <a href="https://github.com/hlefebvr/idol/commit/{{ idol_sha }}" target="_blank" style="color:#3730A3">
+                {{ idol_sha[:12] if idol_sha else "—" }}
+              </a>
+            </span>
+            {% if idol_tag %}<br><span class="ver-pill" style="background:#DCFCE7;color:#166534">{{ idol_tag }}</span>{% endif %}
+          </td>
+          <td>idol (C++)</td>
+          <td><strong>CPLEX</strong><br><span style="font-size:0.78em;color:#64748B">Master LP (continuous relaxation) + pricing MIP</span></td>
+          <td><span class="check-yes">Yes &#10003;</span><br><span style="font-size:0.78em;color:#64748B">Cover, FlowCover, ZeroHalf, MIR, ResidualCap</span></td>
+          <td>
+            Branch-and-price using the provided Dantzig-Wolfe decomposition.
+            <strong>Preset:</strong> <code>Presets::BranchAndPrice</code> (codex branch) —
+            MostInfeasible branching, BestBound node selection,
+            Wentges dual-price smoothing (&rho;&thinsp;=&thinsp;0.4),
+            CGL cutting planes at every node (compiled with <code>USE_CGL=ON</code>),
+            IntegerMaster primal heuristic (frequency&thinsp;=&thinsp;10, max depth&thinsp;=&thinsp;30, time cap&thinsp;=&thinsp;30&thinsp;s).
+            {% if config_labels.get('idol-bap-recommended') %}
+            <br><span style="font-size:0.80em;color:#64748B;font-family:ui-monospace,monospace">{{ config_labels['idol-bap-recommended'] }}</span>
+            {% endif %}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="meta" style="margin-top:14px">
+      <strong>CPLEX version (LP/MIP inner solver for idol and GCG):</strong>
+      {% if solver_versions.get('cplex') %}
+        CPLEX {{ solver_versions.cplex[:4] }}.{{ solver_versions.cplex[4:] if solver_versions.cplex|length > 4 else '' }}
+        ({% if idol_sha %}linked as <code>libcplex{{ solver_versions.cplex }}.so</code>{% endif %}).
+      {% else %}22.2 (recorded per campaign in ready_state.json).{% endif %}
+      &nbsp;|&nbsp;
+      <strong>Threads:</strong> 1 &nbsp;|&nbsp;
+      <strong>Seed:</strong> 0 &nbsp;|&nbsp;
+      <strong>Time limit:</strong> 3 600 s &nbsp;|&nbsp;
+      <strong>Memory limit:</strong> 10 GB &nbsp;|&nbsp;
+      <strong>Rel. gap tolerance:</strong> 1&thinsp;&times;&thinsp;10&sup4;
     </div>
   </div>
 </div>
@@ -497,7 +594,7 @@ function switchEcdfTab(id,btn){var r=document.getElementById('performance');if(!
 function switchVersionTab(id,btn){var r=document.getElementById('versions');if(!r)return;r.querySelectorAll('.version-tab-panel').forEach(function(e){e.classList.remove('active')});r.querySelectorAll('.tab-btn').forEach(function(e){e.classList.remove('active')});var p=document.getElementById('version-tab-'+id);if(p){p.classList.add('active');p.querySelectorAll('.js-plotly-plot').forEach(function(pl){if(window.Plotly)Plotly.Plots.resize(pl)});}if(btn)btn.classList.add('active');}
 function showScatterPair(id){document.querySelectorAll('.scatter-panel').forEach(function(e){e.style.display='none'});var p=document.getElementById('scatter-'+id);if(p){p.style.display='block';p.querySelectorAll('.js-plotly-plot').forEach(function(pl){if(window.Plotly)Plotly.Plots.resize(pl)});}}
 (function(){var sel=document.getElementById('scatter-sel');if(sel&&sel.options.length>0)showScatterPair(sel.options[0].value);})();
-(function(){var secs=['overview','performance','versions','correctness','instances','downloads'];var links={};secs.forEach(function(id){var a=document.querySelector('.subnav a[href="#'+id+'"]');if(a)links[id]=a;});function update(){var sy=window.scrollY+120;var cur=secs[0];secs.forEach(function(id){var el=document.getElementById(id);if(el&&el.offsetTop<=sy)cur=id;});Object.keys(links).forEach(function(id){links[id].classList.toggle('active',id===cur);});}window.addEventListener('scroll',update,{passive:true});update();})();
+(function(){var secs=['overview','methods','performance','versions','correctness','instances','downloads'];var links={};secs.forEach(function(id){var a=document.querySelector('.subnav a[href="#'+id+'"]');if(a)links[id]=a;});function update(){var sy=window.scrollY+120;var cur=secs[0];secs.forEach(function(id){var el=document.getElementById(id);if(el&&el.offsetTop<=sy)cur=id;});Object.keys(links).forEach(function(id){links[id].classList.toggle('active',id===cur);});}window.addEventListener('scroll',update,{passive:true});update();})();
 (function(){
   var allRows={{ inst_json | safe }};
   var PAGE_SIZE=50,page=0,filtered=allRows.slice(),sortCol=null,sortAsc=true;
