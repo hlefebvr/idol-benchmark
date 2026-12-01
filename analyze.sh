@@ -101,9 +101,41 @@ if [[ "$NO_DOWNLOAD" -eq 0 ]]; then
         || echo "  Note: ready_state.json not found on HPC (metadata will be sparse)."
 
     echo "  Download complete."
+
+    # ── Auto-finalize campaigns whose SLURM jobs have all finished ────────────
+    # When jobs are killed silently (OOM, walltime) they leave no result file.
+    # collect.py would keep such a campaign as "incomplete" forever.
+    # Solution: if no SLURM jobs are running for a campaign, treat it as done.
+    echo ""
+    echo "Checking for completed campaigns with no running jobs ..."
+    ACTIVE_CAMPAIGN_PREFIXES=$(ssh "$HPC_HOST" \
+        "squeue --me --noheader -o '%j' 2>/dev/null | grep '^bm_' | sed 's/^bm_//' | sed 's/_idol-bap.*//' | sed 's/_cplex.*//' | sed 's/_gcg.*//' | sed 's/_coluna.*//' | sort -u" 2>/dev/null || true)
+
+    FORCE_COMPLETE_IDS=()   # declared here; also pre-declared below for --no-download path
+    for campaign_dir in "$STAGING"/idol/*/; do
+        [[ -d "$campaign_dir" ]] || continue
+        cid=$(basename "$campaign_dir")
+        # Skip if this campaign has SLURM jobs still running
+        if echo "$ACTIVE_CAMPAIGN_PREFIXES" | grep -qF "$cid"; then
+            echo "  $cid: jobs still running — keeping as ongoing"
+            continue
+        fi
+        # Check if already marked complete in results
+        result_meta="$RESULTS/idol/$cid/campaign_meta.json"
+        if [[ -f "$result_meta" ]]; then
+            is_complete=$(python3 -c "import json,sys; d=json.load(open('$result_meta')); print('1' if d.get('complete') else '0')" 2>/dev/null)
+            [[ "$is_complete" == "1" ]] && continue
+        fi
+        echo "  $cid: no running jobs — will finalize as complete"
+        FORCE_COMPLETE_IDS+=("$cid")
+    done
 fi
 
 # ── Collect and archive statistics ───────────────────────────────────────────
+# Ensure FORCE_COMPLETE_IDS is always defined (declared inside the download
+# block above, but set -u requires it to exist in --no-download mode too).
+FORCE_COMPLETE_IDS=("${FORCE_COMPLETE_IDS[@]:-}")
+
 echo ""
 echo "Collecting statistics ..."
 
@@ -114,6 +146,9 @@ COLLECT_ARGS=(
     "--manifest" "$REPO/benchmarks/milp/striplib/manifest.csv"
 )
 [[ -n "$CAMPAIGN_ID" ]] && COLLECT_ARGS+=("--campaign-id" "$CAMPAIGN_ID")
+for cid in "${FORCE_COMPLETE_IDS[@]:-}"; do
+    [[ -n "$cid" ]] && COLLECT_ARGS+=("--force-complete" "$cid")
+done
 [[ "$DRY_RUN" -eq 1 ]] && COLLECT_ARGS+=("--dry-run")
 
 python3 "$REPO/scripts/collect.py" "${COLLECT_ARGS[@]}"

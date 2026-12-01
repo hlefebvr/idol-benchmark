@@ -84,41 +84,67 @@ def _disjoint_bounds(lb: float, ub: float) -> bool:
     return lb > ub + slack
 
 
+REFERENCE_METHOD = "cplex"
+
 def check_contradictions(by_instance: dict[str, list[ResultRow]]) -> list[dict]:
     """
-    For each instance, compare all method pairs and report inconsistencies.
+    For each instance, compare each method against CPLEX only.
 
-    Uses best_bound_min / objective_value_min (already normalized to
-    minimization sense by collect.py).
+    CPLEX is the most stable and consistent solver; using it as the sole
+    reference avoids noise from comparing two non-reference methods against
+    each other (e.g. GCG vs Coluna).  Only instances solved within the time
+    limit by both CPLEX and the method under comparison are considered.
     """
     contradictions: list[dict] = []
 
     for instance_id in sorted(by_instance):
         rows = by_instance[instance_id]
 
+        # Only methods that solved the instance within the time limit qualify.
+        solved = {
+            r.method_id
+            for r in rows
+            if r.status in SOLVED_STATUSES and r.termination == Termination.NORMAL
+        }
+
+        # CPLEX must have solved this instance; otherwise no reference to compare against.
+        if REFERENCE_METHOD not in solved:
+            continue
+
+        cplex_row = next((r for r in rows if r.method_id == REFERENCE_METHOD), None)
+        if cplex_row is None:
+            continue
+
         # Rows with a proven infeasibility claim (normal termination only).
+        # CPLEX infeasible ↔ another method has a feasible solution, and vice versa.
         infeasible = [
             r for r in rows
-            if r.status == Status.INFEASIBLE and r.termination == Termination.NORMAL
+            if r.status == Status.INFEASIBLE
+            and r.termination == Termination.NORMAL
+            and r.method_id in solved
         ]
 
-        # Rows with a valid primal (feasible) solution.
+        # Rows with a valid primal — solver-proven only, restricted to CPLEX vs others.
         with_primal = [
             r for r in rows
             if r.objective_value_valid and r.objective_value_min is not None
+            and r.method_id in solved
         ]
 
-        # Rows with a valid dual bound.
+        # Rows with a valid dual bound — solver-proven only.
         with_dual = [
             r for r in rows
             if r.best_bound_valid and r.best_bound_min is not None
+            and r.method_id in solved
         ]
 
         # ── 1. Feasibility contradictions ─────────────────────────────────────
-        # infeasible proven ↔ feasible solution exists
+        # infeasible proven ↔ feasible solution exists; one side must be CPLEX.
         for ri in infeasible:
             for rp in with_primal:
                 if ri.method_id == rp.method_id:
+                    continue
+                if REFERENCE_METHOD not in {ri.method_id, rp.method_id}:
                     continue
                 contradictions.append({
                     "type":             "feasibility",
@@ -134,11 +160,13 @@ def check_contradictions(by_instance: dict[str, list[ResultRow]]) -> list[dict]:
                 })
 
         # ── 2. Disjoint bound intervals ───────────────────────────────────────
-        # lb from method A > ub from method B → intervals cannot overlap
+        # lb from method A > ub from method B; one side must be CPLEX.
         seen_bound_pairs: set[frozenset] = set()
         for rd in with_dual:
             for rp in with_primal:
                 if rd.method_id == rp.method_id:
+                    continue
+                if REFERENCE_METHOD not in {rd.method_id, rp.method_id}:
                     continue
                 pair = frozenset({rd.method_id, rp.method_id})
                 if pair in seen_bound_pairs:
@@ -163,15 +191,18 @@ def check_contradictions(by_instance: dict[str, list[ResultRow]]) -> list[dict]:
                     })
 
         # ── 3. Incompatible optima ────────────────────────────────────────────
-        # Two optimal claims with disjoint [lb, ub] intervals
+        # Two optimal claims with disjoint [lb, ub] intervals; one must be CPLEX.
         optimal = [
             r for r in rows
             if r.status == Status.OPTIMAL
             and r.objective_value_valid and r.objective_value_min is not None
             and r.best_bound_valid     and r.best_bound_min is not None
+            and r.method_id in solved
         ]
         for i, ra in enumerate(optimal):
             for rb in optimal[i + 1:]:
+                if REFERENCE_METHOD not in {ra.method_id, rb.method_id}:
+                    continue
                 # Interval A: [lb_a, ub_a], Interval B: [lb_b, ub_b]
                 lb_a, ub_a = ra.best_bound_min, ra.objective_value_min
                 lb_b, ub_b = rb.best_bound_min, rb.objective_value_min

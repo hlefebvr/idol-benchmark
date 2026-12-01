@@ -143,7 +143,8 @@ _BASE_LAYOUT = dict(
 
 def ecdf_fig(ecdf_data: dict, title: str, default_log: bool = True,
              x_scale: float = 1.0, x_unit: str = "",
-             x_cap: Optional[float] = None) -> go.Figure:
+             x_cap: Optional[float] = None,
+             name_fn=None) -> go.Figure:
     """
     Build an ECDF step-function figure.
 
@@ -152,7 +153,10 @@ def ecdf_fig(ecdf_data: dict, title: str, default_log: bool = True,
     x_cap:   if given, extend each curve flat to this x value (in raw units,
              before x_scale) and set the x-axis right limit to x_cap*x_scale.
              Use TIME_LIMIT_S for the wall-time ECDF.
+    name_fn: optional callable(method_id) -> str overriding the default method_name.
     """
+    _name = name_fn if name_fn is not None else method_name
+
     curves    = ecdf_data.get("curves", {})
     denom     = ecdf_data.get("denominator", 1)
     xlabel    = ecdf_data.get("xlabel", "")
@@ -168,7 +172,7 @@ def ecdf_fig(ecdf_data: dict, title: str, default_log: bool = True,
         n_sol   = c.get("n_solved", 0)
         n_met   = c.get("n_metric_available", 0)
 
-        name  = method_name(mid)
+        name  = _name(mid)
         color = method_color(mid)
         dash  = method_dash(mid)
 
@@ -236,7 +240,8 @@ def ecdf_fig(ecdf_data: dict, title: str, default_log: bool = True,
 
 # ── Gap distribution violin ────────────────────────────────────────────────────
 
-def gap_violin_fig(gap_data: dict) -> go.Figure:
+def gap_violin_fig(gap_data: dict, name_fn=None) -> go.Figure:
+    _name = name_fn if name_fn is not None else method_name
     fig = go.Figure()
     data = gap_data.get("data", {})
 
@@ -246,7 +251,7 @@ def gap_violin_fig(gap_data: dict) -> go.Figure:
         n_opt = d.get("n_optimal", 0)
         n_inf = d.get("n_infeasible", 0)
         n_no  = d.get("n_no_valid_gap", 0)
-        name  = method_name(mid)
+        name  = _name(mid)
         color = method_color(mid)
 
         if not gaps:
@@ -297,7 +302,7 @@ def scatter_fig(sc: dict) -> go.Figure:
     b_only = [p for p in pts if not p["x_solved"] and p["y_solved"]]
     nsolv  = [p for p in pts if not p["x_solved"] and not p["y_solved"]]
 
-    na, nb = method_name(ma), method_name(mb)
+    na, nb = sc.get("_name_a") or method_name(ma), sc.get("_name_b") or method_name(mb)
     fig = go.Figure()
 
     def _trace(subset, label, color, symbol, opacity=0.65):
@@ -377,10 +382,21 @@ def evolution_fig(evolution: list) -> go.Figure:
             ),
         ))
 
+    # Collect x labels in chronological order (matches the sorted evolution list).
+    all_labels = []
+    for ev in evolution:
+        tag = ev.get("idol_tag")
+        label = tag if tag else ev.get("idol_sha", "")[:8]
+        if label not in all_labels:
+            all_labels.append(label)
+
     fig.update_layout(
         **_BASE_LAYOUT,
         title=dict(text="Release Evolution — Solved Fraction", font=dict(size=14)),
-        xaxis=dict(title="Revision (tag or SHA)", gridcolor="#f0f0f0"),
+        xaxis=dict(
+            title="Revision (tag or SHA)", gridcolor="#f0f0f0",
+            categoryorder="array", categoryarray=all_labels,
+        ),
         yaxis=dict(title="% solved", range=[0, 105], gridcolor="#f0f0f0"),
         height=380,
     )
@@ -426,42 +442,74 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
     scatter_pairs: list[dict] = []
 
     if has_data:
+        import copy
+
+        # ── Name functions ────────────────────────────────────────────────────
+        # idol methods are labelled with their role and commit SHA throughout
+        # all charts so the reader knows exactly which revision they are looking at.
+        _current_sha = (analysis.get("idol_sha") or "")[:8]
+
+        _IDOL_BASES = {"idol-bap-bare", "idol-bap-recommended"}
+
+        def _short_config(mid: str) -> str:
+            base = _base_method(mid)
+            if "bare" in base:        return "bare"
+            if "recommended" in base: return "recommended"
+            return base
+
+        def main_method_name(mid: str) -> str:
+            """Name for the main/common ECDF: idol methods get '— current (sha)'."""
+            base = _base_method(mid)
+            if base in _IDOL_BASES:
+                return f"{_short_config(mid)} — current ({_current_sha})"
+            return method_name(mid)
+
+        def version_method_name(mid: str) -> str:
+            """Name for the version ECDF: 'bare — current (sha)' / 'bare — previous (sha)'."""
+            cfg = _short_config(mid)
+            if "@" in mid:
+                sha = mid.split("@", 1)[1]
+                return f"{cfg} — previous ({sha})"
+            return f"{cfg} — current ({_current_sha})"
+
+        # ── Main ECDFs ────────────────────────────────────────────────────────
         divs["ecdf_time"] = to_div(ecdf_fig(
             analysis.get("ecdf_time", {}),
             "ECDF — Wall Time", default_log=True,
-            x_cap=TIME_LIMIT_S,
+            x_cap=TIME_LIMIT_S, name_fn=main_method_name,
         ))
         divs["ecdf_nodes"] = to_div(ecdf_fig(
             analysis.get("ecdf_nodes", {}),
-            "ECDF — B&B Nodes", default_log=True,
+            "ECDF — B&B Nodes", default_log=True, name_fn=main_method_name,
         ))
         divs["ecdf_bp"] = to_div(ecdf_fig(
             analysis.get("ecdf_bp_iterations", {}),
-            "ECDF — B&P Master Iterations", default_log=True,
+            "ECDF — B&P Master Iterations", default_log=True, name_fn=main_method_name,
         ))
-        # Memory: convert bytes → MiB for display
         mem_data = analysis.get("ecdf_memory", {})
-        import copy
         mem_copy = copy.deepcopy(mem_data)
         for c in mem_copy.get("curves", {}).values():
             c["x"] = [v / (1024 ** 2) for v in c.get("x", [])]
         divs["ecdf_memory"] = to_div(ecdf_fig(
             mem_copy,
             "ECDF — Peak Memory", default_log=False, x_unit="Peak memory (MiB)",
+            name_fn=main_method_name,
         ))
 
-        divs["gap"] = to_div(gap_violin_fig(analysis.get("gap_distribution", {})))
+        divs["gap"] = to_div(gap_violin_fig(analysis.get("gap_distribution", {}),
+                                            name_fn=main_method_name))
         divs["evolution"] = to_div(evolution_fig(analysis.get("release_evolution", [])))
 
-        # Common-subset ECDFs (shown when toggle is on).
+        # ── Common-subset ECDFs ───────────────────────────────────────────────
         divs["common_ecdf_time"] = to_div(ecdf_fig(
             analysis.get("common_ecdf_time", {}),
             "ECDF — Wall Time (common subset)", default_log=True,
-            x_cap=TIME_LIMIT_S,
+            x_cap=TIME_LIMIT_S, name_fn=main_method_name,
         ))
         divs["common_ecdf_nodes"] = to_div(ecdf_fig(
             analysis.get("common_ecdf_nodes", {}),
             "ECDF — B&B Nodes (common subset)", default_log=True,
+            name_fn=main_method_name,
         ))
         mem_common = copy.deepcopy(analysis.get("common_ecdf_memory", {}))
         for c in mem_common.get("curves", {}).values():
@@ -469,16 +517,44 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         divs["common_ecdf_memory"] = to_div(ecdf_fig(
             mem_common,
             "ECDF — Peak Memory (common subset)", default_log=False,
-            x_unit="Peak memory (MiB)",
+            x_unit="Peak memory (MiB)", name_fn=main_method_name,
+        ))
+
+        # ── Version-comparison ECDFs ──────────────────────────────────────────
+        divs["version_ecdf_time"] = to_div(ecdf_fig(
+            analysis.get("version_ecdf_time", {}),
+            "idol version comparison — Wall Time", default_log=True,
+            x_cap=TIME_LIMIT_S, name_fn=version_method_name,
+        ))
+        divs["version_ecdf_nodes"] = to_div(ecdf_fig(
+            analysis.get("version_ecdf_nodes", {}),
+            "idol version comparison — B&B Nodes", default_log=True,
+            name_fn=version_method_name,
+        ))
+        divs["version_ecdf_bp"] = to_div(ecdf_fig(
+            analysis.get("version_ecdf_bp_iterations", {}),
+            "idol version comparison — B&P Master Iterations", default_log=True,
+            name_fn=version_method_name,
+        ))
+        mem_version = copy.deepcopy(analysis.get("version_ecdf_memory", {}))
+        for c in mem_version.get("curves", {}).values():
+            c["x"] = [v / (1024 ** 2) for v in c.get("x", [])]
+        divs["version_ecdf_memory"] = to_div(ecdf_fig(
+            mem_version,
+            "idol version comparison — Peak Memory", default_log=False,
+            x_unit="Peak memory (MiB)", name_fn=version_method_name,
         ))
 
         for sc in analysis.get("paired_scatter_time", []):
             ma, mb = sc["method_a"], sc["method_b"]
             pair_id = f"{ma}__vs__{mb}"
+            na = main_method_name(ma)
+            nb = main_method_name(mb)
+            sc_labeled = dict(sc, _name_a=na, _name_b=nb)
             scatter_pairs.append({
                 "id":          pair_id,
-                "label":       f"{method_name(ma)} vs {method_name(mb)}",
-                "div":         to_div(scatter_fig(sc)),
+                "label":       f"{na} vs {nb}",
+                "div":         to_div(scatter_fig(sc_labeled)),
                 "n_both":      sc.get("n_both_found", 0),
                 "n_solved":    sc.get("n_both_solved", 0),
                 "n_a_only":    sc.get("n_a_only", 0),
@@ -493,7 +569,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
             sgm = s.get("shifted_geomean_s")
             summary_rows.append({
                 "method_id":      mid,
-                "method":         method_name(mid),
+                "method":         main_method_name(mid),
                 "color":          method_color(mid),
                 "n_planned":      s["n_planned"],
                 "n_found":        s["n_found"],
@@ -570,7 +646,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         inst_data.append({
             "instance_id": r.instance_id,
             "method_id":   r.method_id,
-            "method":      method_name(r.method_id),
+            "method":      main_method_name(r.method_id),
             "status":      r.status,
             "termination": r.termination,
             "wall_time_s": t,
@@ -622,12 +698,13 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         inst_json        = inst_json,
         unique_statuses  = unique_statuses,
         unique_methods   = unique_methods,
-        method_name      = method_name,
+        method_name      = main_method_name if has_data else method_name,
         ongoing               = ongoing,
         n_found               = n_found,
         n_planned             = n_planned,
         n_methods             = n_methods,
         common_subset_denom   = analysis.get("common_subset_denominator", 0),
+        has_version_comparison = analysis.get("has_version_comparison", False),
     )
 
     if dry_run:

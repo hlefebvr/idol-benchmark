@@ -60,6 +60,23 @@ if(DEFINED COIN_OR_DIR AND NOT "${COIN_OR_DIR}" STREQUAL "")
         target_compile_definitions(idol_bap_runner PRIVATE IDOL_USE_CGL)
         target_include_directories(idol_bap_runner PRIVATE "${CGL_INCLUDE_DIRS}")
         list(APPEND _CGL_LIBS "${CGL_LIBRARY}")
+
+        # CGL's FindCGL.cmake only locates libCgl. The full COIN-OR dependency
+        # chain (OsiClp, Clp, Osi, CoinUtils) must be linked explicitly because
+        # the new idol code uses OSI symbols that are not provided transitively
+        # on all Linux linker configurations.
+        foreach(_coin_lib OsiClp ClpSolver Clp Osi CoinUtils)
+            find_library(_coin_${_coin_lib}
+                NAMES ${_coin_lib}
+                HINTS "${COIN_OR_DIR}"
+                PATH_SUFFIXES lib NO_DEFAULT_PATH)
+            if(_coin_${_coin_lib})
+                message(STATUS "COIN-OR: ${_coin_lib} -> ${_coin_${_coin_lib}}")
+                list(APPEND _CGL_LIBS "${_coin_${_coin_lib}}")
+            else()
+                message(WARNING "COIN-OR: ${_coin_lib} not found in ${COIN_OR_DIR}/lib")
+            endif()
+        endforeach()
     else()
         message(WARNING "COIN_OR_DIR set but CGL not found — building without CGL cuts.")
     endif()

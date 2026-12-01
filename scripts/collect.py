@@ -72,6 +72,44 @@ from analysis.campaign import (
 
 BENCHMARK = "milp/striplib"
 
+# Instance LP files live at <repo>/benchmarks/milp/striplib/instances/<id>.lp
+_INSTANCES_DIR = Path(__file__).parent.parent / "benchmarks" / "milp" / "striplib" / "instances"
+
+# Cache to avoid re-reading the same LP file many times
+_sense_cache: dict[str, int] = {}
+
+def _lp_obj_sense(instance_id: str) -> int:
+    """Read the objective sense (+1 min, -1 max) directly from the LP file.
+
+    Uses the LP file as the single authoritative source; runners sometimes
+    mis-report the sense (e.g. GCG when SCIP omits the 'Objective sense' line).
+    Result is cached so each file is read at most once per collect run.
+    """
+    if instance_id in _sense_cache:
+        return _sense_cache[instance_id]
+    lp = _INSTANCES_DIR / f"{instance_id}.lp"
+    sense = 1
+    try:
+        with lp.open() as f:
+            for _ in range(40):
+                line = f.readline()
+                if not line:
+                    break
+                s = line.strip()
+                if not s or s.startswith('\\') or s.startswith('*'):
+                    continue
+                low = s.lower()
+                if low.startswith('max'):
+                    sense = -1
+                    break
+                if low.startswith('min'):
+                    sense = 1
+                    break
+    except OSError:
+        pass
+    _sense_cache[instance_id] = sense
+    return sense
+
 
 # ── Load helpers ──────────────────────────────────────────────────────────────
 
@@ -170,7 +208,9 @@ def raw_to_row(
                           else raw.get("exit_code")),
         status=_normalize_status(raw),
         termination=_normalize_termination(raw),
-        objective_sense=raw.get("objective_sense", 1),
+        # LP file is authoritative; override runner-reported sense to guard against
+        # GCG/Coluna omitting the maximization flag in their output.
+        objective_sense=_lp_obj_sense(instance_id),
         objective_value=raw.get("objective_value"),
         best_bound=_normalize_bound(raw.get("best_bound")),
         objective_value_valid=bool(raw.get("objective_value_valid", False)),
@@ -375,8 +415,12 @@ def main():
     p.add_argument("--results",     default="results")
     p.add_argument("--plan",        default="benchmarks/milp/striplib/plan.csv")
     p.add_argument("--manifest",    default="benchmarks/milp/striplib/manifest.csv")
-    p.add_argument("--dry-run",     action="store_true")
-    p.add_argument("--campaign-id", default="")
+    p.add_argument("--dry-run",       action="store_true")
+    p.add_argument("--campaign-id",   default="")
+    p.add_argument("--force-complete", action="append", default=[],
+                   metavar="CAMPAIGN_ID",
+                   help="Mark this campaign complete even if some results are missing "
+                        "(use when all SLURM jobs have finished but some were killed silently).")
     args = p.parse_args()
 
     staging_root  = Path(args.staging) / BENCHMARK
@@ -452,8 +496,29 @@ def main():
         found    = coverage["results_found"]
         missing  = coverage["missing"]
 
-        print(f"  {found}/{n} results found  "
-              f"({'complete' if complete else f'INCOMPLETE: {missing} missing'})")
+        # --force-complete: treat this campaign as done even with missing results.
+        # Used when all SLURM jobs have finished but some were killed silently.
+        # Also: if the results directory has a campaign_meta.json with finalized=True
+        # (written by a previous --force-complete), preserve that decision permanently.
+        result_meta_path = results_root / "idol" / coverage["campaign_id"] / "campaign_meta.json"
+        already_finalized = False
+        if result_meta_path.exists():
+            try:
+                rm = json.loads(result_meta_path.read_text())
+                # Only use the explicit finalized flag — never infer from complete,
+                # which is True for genuinely-complete campaigns and would
+                # incorrectly short-circuit re-evaluation of their coverage.
+                already_finalized = bool(rm.get("finalized"))
+            except Exception:
+                pass
+        if (coverage["campaign_id"] in args.force_complete or already_finalized) and not complete:
+            complete = True
+            reason = "previously finalized" if already_finalized else "FORCE-COMPLETE"
+            print(f"  {found}/{n} results found  "
+                  f"({reason}: {missing} missing jobs treated as silent failures)")
+        else:
+            print(f"  {found}/{n} results found  "
+                  f"({'complete' if complete else f'INCOMPLETE: {missing} missing'})")
         for s in ("optimal", "infeasible", "feasible", "unknown", "error"):
             count = coverage["by_status"].get(s, 0)
             if count:
@@ -487,6 +552,20 @@ def main():
                 slurm_info={},
             )
             index = update_index(index, cm)
+
+            # Persist finalized flag so future runs never downgrade this campaign.
+            # write_campaign above overwrites campaign_meta; re-stamp finalized=True
+            # whenever this campaign was explicitly completed (force or prior finalize).
+            if complete and (coverage["campaign_id"] in args.force_complete or already_finalized):
+                try:
+                    rp = results_root / "idol" / coverage["campaign_id"] / "campaign_meta.json"
+                    if rp.exists():
+                        rm = json.loads(rp.read_text())
+                        rm["finalized"] = True
+                        rm["complete"]  = True
+                        rp.write_text(json.dumps(rm, indent=2))
+                except Exception:
+                    pass
 
             if complete:
                 print(f"  Promoted to results/ (complete).")

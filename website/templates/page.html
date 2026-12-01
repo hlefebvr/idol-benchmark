@@ -77,6 +77,8 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
 .tab-btn.active{background:#2c5282;color:#fff;border-color:#2c5282}
 .tab-panel{display:none}
 .tab-panel.active{display:block}
+.version-tab-panel{display:none}
+.version-tab-panel.active{display:block}
 .plot-wrap{width:100%}
 .ecdf-note{font-size:0.78em;color:#718096;margin-top:6px;padding:6px 8px;
            background:#f7fafc;border-left:3px solid #bee3f8;border-radius:0 3px 3px 0}
@@ -169,6 +171,9 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
     <a href="#overview">Overview</a>
     {% if has_data %}
     <a href="#ecdf">ECDF</a>
+    {% if has_version_comparison %}
+    <a href="#version-ecdf">Versions</a>
+    {% endif %}
     <a href="#gaps">Gaps</a>
     <a href="#scatter">Scatter</a>
     {% if scatter_pairs|length == 0 or divs.get('evolution') %}
@@ -366,6 +371,42 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
     </div>
   </div>
 </div>
+
+{% if has_version_comparison %}
+<!-- ── Version comparison ECDF ────────────────────────────────────────────── -->
+<div class="section" id="version-ecdf">
+  <div class="card">
+    <h2>idol Version Comparison</h2>
+    <div class="meta">
+      Compares idol B&amp;P methods across campaigns.  <strong>Solid</strong> curves =
+      current campaign; <strong>dashed</strong> curves = baseline / previous / tagged
+      releases (labelled with the short SHA or tag).
+      Reference solvers (CPLEX / GCG / Coluna) are excluded — this plot isolates
+      idol-versus-idol regression analysis.  Denominator = N = {{ denominator }}.
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="vtime"   onclick="switchVersionTab('vtime',this)">Wall Time</button>
+      <button class="tab-btn"        data-tab="vnodes"  onclick="switchVersionTab('vnodes',this)">B&amp;B Nodes</button>
+      <button class="tab-btn"        data-tab="vbp"     onclick="switchVersionTab('vbp',this)">B&amp;P Iterations</button>
+      <button class="tab-btn"        data-tab="vmemory" onclick="switchVersionTab('vmemory',this)">Memory</button>
+    </div>
+
+    <div id="version-tab-vtime" class="version-tab-panel active">
+      <div class="plot-wrap">{{ divs.version_ecdf_time | safe }}</div>
+    </div>
+    <div id="version-tab-vnodes" class="version-tab-panel">
+      <div class="plot-wrap">{{ divs.version_ecdf_nodes | safe }}</div>
+    </div>
+    <div id="version-tab-vbp" class="version-tab-panel">
+      <div class="plot-wrap">{{ divs.version_ecdf_bp | safe }}</div>
+    </div>
+    <div id="version-tab-vmemory" class="version-tab-panel">
+      <div class="plot-wrap">{{ divs.version_ecdf_memory | safe }}</div>
+    </div>
+  </div>
+</div>
+{% endif %}
 
 <!-- ── Gap distribution ───────────────────────────────────────────────────── -->
 <div class="section" id="gaps">
@@ -792,16 +833,39 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
 <script>
 /* ── ECDF tab switching ──────────────────────────────────────────────────── */
 function switchEcdfTab(id, btn) {
-  document.querySelectorAll('.tab-panel').forEach(function(el) {
+  var root = document.getElementById('ecdf');
+  if (!root) return;
+  root.querySelectorAll('.tab-panel').forEach(function(el) {
     el.classList.remove('active');
   });
-  document.querySelectorAll('.tab-btn').forEach(function(el) {
+  root.querySelectorAll('.tab-btn').forEach(function(el) {
     el.classList.remove('active');
   });
   var panel = document.getElementById('ecdf-tab-' + id);
   if (panel) {
     panel.classList.add('active');
     // Resize Plotly chart after showing (required when parent was display:none).
+    var plots = panel.querySelectorAll('.js-plotly-plot');
+    plots.forEach(function(p) {
+      if (window.Plotly) Plotly.Plots.resize(p);
+    });
+  }
+  if (btn) btn.classList.add('active');
+}
+
+/* ── Version-comparison tab switching ────────────────────────────────────── */
+function switchVersionTab(id, btn) {
+  var root = document.getElementById('version-ecdf');
+  if (!root) return;
+  root.querySelectorAll('.version-tab-panel').forEach(function(el) {
+    el.classList.remove('active');
+  });
+  root.querySelectorAll('.tab-btn').forEach(function(el) {
+    el.classList.remove('active');
+  });
+  var panel = document.getElementById('version-tab-' + id);
+  if (panel) {
+    panel.classList.add('active');
     var plots = panel.querySelectorAll('.js-plotly-plot');
     plots.forEach(function(p) {
       if (window.Plotly) Plotly.Plots.resize(p);

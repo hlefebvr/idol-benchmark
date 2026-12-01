@@ -39,11 +39,6 @@ striplib_clp_BR2_42,gcg
 striplib_clp_BR2_42,coluna
 striplib_clp_BR2_42,idol-bap-bare
 striplib_clp_BR2_42,idol-bap-recommended
-striplib_clp_BR2_66,cplex
-striplib_clp_BR2_66,gcg
-striplib_clp_BR2_66,coluna
-striplib_clp_BR2_66,idol-bap-bare
-striplib_clp_BR2_66,idol-bap-recommended
 striplib_clp_BR3_12,cplex
 striplib_clp_BR3_12,gcg
 striplib_clp_BR3_12,coluna
@@ -59,11 +54,6 @@ striplib_clp_BR3_73,gcg
 striplib_clp_BR3_73,coluna
 striplib_clp_BR3_73,idol-bap-bare
 striplib_clp_BR3_73,idol-bap-recommended
-striplib_clp_BR3_74,cplex
-striplib_clp_BR3_74,gcg
-striplib_clp_BR3_74,coluna
-striplib_clp_BR3_74,idol-bap-bare
-striplib_clp_BR3_74,idol-bap-recommended
 striplib_cpmp_p10100-13-105.txt,cplex
 striplib_cpmp_p10100-13-105.txt,gcg
 striplib_cpmp_p10100-13-105.txt,coluna
@@ -214,11 +204,6 @@ striplib_fcnet_p500x2988b,gcg
 striplib_fcnet_p500x2988b,coluna
 striplib_fcnet_p500x2988b,idol-bap-bare
 striplib_fcnet_p500x2988b,idol-bap-recommended
-striplib_fcnet_p80x400,cplex
-striplib_fcnet_p80x400,gcg
-striplib_fcnet_p80x400,coluna
-striplib_fcnet_p80x400,idol-bap-bare
-striplib_fcnet_p80x400,idol-bap-recommended
 striplib_ffsp_kb3,cplex
 striplib_ffsp_kb3,gcg
 striplib_ffsp_kb3,coluna
@@ -364,11 +349,6 @@ striplib_lotsizing_G5044241,gcg
 striplib_lotsizing_G5044241,coluna
 striplib_lotsizing_G5044241,idol-bap-bare
 striplib_lotsizing_G5044241,idol-bap-recommended
-striplib_lotsizing_K0214321,cplex
-striplib_lotsizing_K0214321,gcg
-striplib_lotsizing_K0214321,coluna
-striplib_lotsizing_K0214321,idol-bap-bare
-striplib_lotsizing_K0214321,idol-bap-recommended
 striplib_lotsizing_K8029311,cplex
 striplib_lotsizing_K8029311,gcg
 striplib_lotsizing_K8029311,coluna

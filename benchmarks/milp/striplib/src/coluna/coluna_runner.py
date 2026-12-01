@@ -37,6 +37,29 @@ import time
 from pathlib import Path
 from typing import Optional
 
+# ── Objective sense from LP file ──────────────────────────────────────────────
+
+def _detect_obj_sense_lp(lp_file: str) -> int:
+    """Return -1 for maximization, +1 for minimization (LP default)."""
+    try:
+        with open(lp_file) as f:
+            for _ in range(40):
+                line = f.readline()
+                if not line:
+                    break
+                stripped = line.strip()
+                if not stripped or stripped.startswith('\\') or stripped.startswith('*'):
+                    continue
+                low = stripped.lower()
+                if low.startswith('max'):
+                    return -1
+                if low.startswith('min'):
+                    return 1
+    except OSError:
+        pass
+    return 1
+
+
 # ── Defaults ──────────────────────────────────────────────────────────────────
 TIME_LIMIT_S = 3600.0
 MEM_LIMIT_MB = 10240
@@ -573,6 +596,9 @@ def main():
 
     result["lp_file"]  = args.lp_file
     result["dec_file"] = args.dec_file
+    # LP file is authoritative for objective sense — override whatever the Julia
+    # script detected (MOI.MAX_SENSE detection is unreliable for some instances).
+    result["objective_sense"] = _detect_obj_sense_lp(args.lp_file)
 
     text = json.dumps(result, indent=2) + "\n"
     if args.output == "-":

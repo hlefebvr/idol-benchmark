@@ -321,7 +321,7 @@ def release_evolution(
 
     complete_campaigns = sorted(
         [c for c in index.campaigns if c.get("complete")],
-        key=lambda c: c.get("import_timestamp", ""),
+        key=lambda c: (c.get("run_date") or "", c.get("import_timestamp") or ""),
     )
 
     for cm in complete_campaigns:
@@ -368,12 +368,28 @@ def main() -> None:
 
     index = load_index(index_path)
 
-    # Use latest complete campaign; fall back to most recent incomplete for preview.
+    # Campaign selection:
+    # - If a newer incomplete campaign exists (ongoing_id != latest_id), show it
+    #   as the primary view (ongoing banner) and demote the last complete campaign
+    #   to comparison so both appear side by side in the version ECDF.
+    # - If only a complete campaign exists, use it normally.
+    # - If no complete campaign exists yet, preview the ongoing one alone.
     ongoing = False
-    if index.latest_id:
+    _ongoing_id = getattr(index, "ongoing_id", None)
+    # Only treat ongoing_id as "running" when it differs from latest_id AND is
+    # actually incomplete — a complete campaign must never trigger the ongoing banner.
+    _ongoing_meta = next((c for c in index.campaigns
+                          if c["id"] == _ongoing_id), {})
+    _ongoing_is_incomplete = not _ongoing_meta.get("complete", True)
+    if _ongoing_id and _ongoing_id != index.latest_id and _ongoing_is_incomplete:
+        # Newer campaign is running: show it as primary, compare against last complete.
+        latest_id = _ongoing_id
+        ongoing = True
+        print(f"Ongoing campaign detected: {latest_id} (previous complete: {index.latest_id})")
+    elif index.latest_id:
         latest_id = index.latest_id
-    elif getattr(index, "ongoing_id", None):
-        latest_id = index.ongoing_id
+    elif _ongoing_id:
+        latest_id = _ongoing_id
         ongoing = True
         print("No complete campaign yet — producing preview from ongoing campaign.")
     else:
@@ -426,14 +442,23 @@ def main() -> None:
             r.method_id = f"{r.method_id}@{label}"
         return rows
 
-    # Collect unique comparison campaign IDs (baseline, previous, all releases).
+    # Version ECDF shows exactly one comparison campaign: the immediately preceding
+    # complete run (previous_id when available, else baseline_id). Baseline is a
+    # permanent anchor used only in the release evolution chart — including it here
+    # would add a third version when previous != baseline, giving 6 curves instead of 4.
+    # Releases (tagged versions) are also excluded from the version ECDF; they appear
+    # in the release evolution chart instead.
     comparison_ids: list[str] = []
-    for cid in [index.previous_id, index.baseline_id]:
-        if cid and cid != latest_id and cid not in comparison_ids:
-            comparison_ids.append(cid)
-    for tag, cid in (index.releases or {}).items():
-        if cid not in comparison_ids and cid != latest_id:
-            comparison_ids.append(cid)
+    if ongoing and index.latest_id and index.latest_id != latest_id:
+        # Ongoing campaign shown as primary: last complete is the one comparison.
+        comparison_ids.append(index.latest_id)
+    else:
+        # Complete campaign shown as primary: compare against the previous run only.
+        prev = index.previous_id
+        if not prev:
+            prev = index.baseline_id   # fall back to baseline if no previous yet
+        if prev and prev != latest_id:
+            comparison_ids.append(prev)
 
     comparison_rows: list[ResultRow] = []
     for cid in comparison_ids:
@@ -448,13 +473,20 @@ def main() -> None:
     if refs_id:
         ref_rows = load_campaign(results_base, "refs", refs_id)
 
-    all_rows = idol_rows + comparison_rows + ref_rows
-
-    # Group by method.
+    # Main dataset: latest idol methods + reference methods (no version overlays).
+    # This is what appears on the primary ECDF (5 methods max).
+    main_rows = idol_rows + ref_rows
     rows_by_method: dict[str, list[ResultRow]] = defaultdict(list)
-    for r in all_rows:
+    for r in main_rows:
         rows_by_method[r.method_id].append(r)
     methods = sorted(rows_by_method)
+
+    # Version-comparison dataset: idol methods (latest, baseline, previous, releases).
+    # Only idol rows — references are excluded so the plot isolates idol-vs-idol.
+    version_rows_by_method: dict[str, list[ResultRow]] = defaultdict(list)
+    for r in idol_rows + comparison_rows:
+        version_rows_by_method[r.method_id].append(r)
+    has_version_comparison = bool(comparison_rows)
 
     print(f"Campaign: {latest_id}  "
           f"({sum(len(v) for v in rows_by_method.values())} rows, "
@@ -462,6 +494,9 @@ def main() -> None:
     for mid, rs in sorted(rows_by_method.items()):
         n_s = sum(1 for r in rs if r.status in SOLVED_STATUSES)
         print(f"  {mid}: {n_s}/{denominator} solved")
+    if has_version_comparison:
+        print(f"  (version comparison: {len(version_rows_by_method)} idol curves "
+              f"across {len(comparison_ids) + 1} campaigns)")
 
     # ── Summary table ─────────────────────────────────────────────────────────
     summary: dict[str, dict] = {
@@ -473,9 +508,11 @@ def main() -> None:
     # Included when: status not 'error' AND termination in {normal, time_limit}
     # for ALL methods that have a result for that instance.
     # Missing methods count as disqualifying (instance excluded).
+    # Computed over the MAIN dataset (idol latest + refs) only — the version
+    # overlay is a separate plot and shouldn't shrink the main common subset.
     all_methods_set = set(methods)
     rows_by_instance: dict[str, dict[str, ResultRow]] = defaultdict(dict)
-    for r in all_rows:
+    for r in main_rows:
         rows_by_instance[r.instance_id][r.method_id] = r
 
     _clean = {Termination.NORMAL, Termination.TIME_LIMIT}
@@ -571,6 +608,40 @@ def main() -> None:
         "curves": ecdf_common("peak_memory_bytes"),
     }
 
+    # ── Version-comparison ECDF: idol methods across campaigns ────────────────
+    # Latest idol methods (solid curves) overlaid with comparison campaigns
+    # (previous / baseline / releases, tagged with @sha suffix on method_id).
+    # Isolates idol-vs-idol regression analysis from the reference comparison.
+    # Version-comparison ECDFs are always computed from idol methods only.
+    # With a single campaign: solid latest curves only.
+    # With comparison campaigns: solid latest + dashed @sha overlays.
+    version_ecdf_time = {
+        "unit": "seconds", "xlabel": "Wall time (s)",
+        "denominator": denominator,
+        "note": ("idol version comparison; latest (solid) vs "
+                 "baseline/previous/releases (tagged @sha). "
+                 "Reference solvers excluded."),
+        "curves": ecdf_for_metric(version_rows_by_method, "wall_time_s", denominator),
+    }
+    version_ecdf_nodes = {
+        "unit": "nodes", "xlabel": "B&B nodes explored",
+        "denominator": denominator,
+        "note": "idol version comparison",
+        "curves": ecdf_for_metric(version_rows_by_method, "nodes", denominator),
+    }
+    version_ecdf_bp = {
+        "unit": "iterations", "xlabel": "B&P master iterations",
+        "denominator": denominator,
+        "note": "idol version comparison; idol/Coluna=master LP iterations",
+        "curves": ecdf_for_metric(version_rows_by_method, "bp_iterations", denominator),
+    }
+    version_ecdf_memory = {
+        "unit": "bytes", "xlabel": "Peak memory (bytes)",
+        "denominator": denominator,
+        "note": "idol version comparison",
+        "curves": ecdf_for_metric(version_rows_by_method, "peak_memory_bytes", denominator),
+    }
+
     # ── Gap distribution ──────────────────────────────────────────────────────
     gap_dist = {
         "denominator": denominator,
@@ -614,6 +685,11 @@ def main() -> None:
         "common_ecdf_time":  common_ecdf_time,
         "common_ecdf_nodes": common_ecdf_nodes,
         "common_ecdf_memory": common_ecdf_memory,
+        "has_version_comparison": True,  # section always shown; dashed overlays appear when comparison_rows non-empty
+        "version_ecdf_time":  version_ecdf_time,
+        "version_ecdf_nodes": version_ecdf_nodes,
+        "version_ecdf_bp_iterations": version_ecdf_bp,
+        "version_ecdf_memory": version_ecdf_memory,
         "gap_distribution":  gap_dist,
         "paired_scatter_time": paired,
         "release_evolution": evolution,

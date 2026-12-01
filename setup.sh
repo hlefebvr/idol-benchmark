@@ -394,16 +394,24 @@ ssh "$HPC_HOST" bash -s <<- ENDHPC
 	else
 	    git -C "\$IDOL_SRC" fetch --quiet origin
 	fi
+	# Remove untracked files that the new commit would provide, so checkout
+	# does not abort with "would be overwritten by checkout".
+	git -C "\$IDOL_SRC" clean -fd --quiet
 	git -C "\$IDOL_SRC" checkout --quiet --detach "\$IDOL_SHA"
 	echo "  Checked out \$IDOL_SHORT."
 
-	# Build libidol.a — rebuild if CGL flag differs from previous build.
+	# Build libidol.a — rebuild when SHA changes or CGL flag changes.
 	IDOL_CACHED_CGL=""
+	IDOL_CACHED_SHA=""
 	[[ -f "\$IDOL_BUILD/CMakeCache.txt" ]] && \
 	    IDOL_CACHED_CGL=\$(grep '^USE_CGL:BOOL=' "\$IDOL_BUILD/CMakeCache.txt" | cut -d= -f2)
+	[[ -f "\$IDOL_BUILD/.built_sha" ]] && IDOL_CACHED_SHA=\$(cat "\$IDOL_BUILD/.built_sha")
 	IDOL_WANT_CGL=\$([[ -n "\$COIN_OR_DIR" ]] && echo ON || echo OFF)
-	if [[ ! -f "\$IDOL_BUILD/lib/libidol.a" ]] || [[ "\$IDOL_CACHED_CGL" != "\$IDOL_WANT_CGL" ]]; then
+	if [[ ! -f "\$IDOL_BUILD/lib/libidol.a" ]] \
+	    || [[ "\$IDOL_CACHED_CGL" != "\$IDOL_WANT_CGL" ]] \
+	    || [[ "\$IDOL_CACHED_SHA" != "\$IDOL_SHA" ]]; then
 	    [[ "\$IDOL_CACHED_CGL" != "\$IDOL_WANT_CGL" ]] && echo "  CGL flag changed — rebuilding libidol.a ..."
+	    [[ "\$IDOL_CACHED_SHA" != "\$IDOL_SHA" ]] && echo "  idol SHA changed — rebuilding libidol.a ..."
 	    echo "  Building libidol.a (USE_CGL=\$IDOL_WANT_CGL) ..."
 	    rm -rf "\$IDOL_BUILD"
 	    mkdir -p "\$IDOL_BUILD"
@@ -416,6 +424,7 @@ ssh "$HPC_HOST" bash -s <<- ENDHPC
 	          > "\$IDOL_BUILD/cmake.log" 2>&1
 	    cmake --build "\$IDOL_BUILD" --target idol -j\$(nproc) \
 	          >> "\$IDOL_BUILD/cmake.log" 2>&1
+	    echo "\$IDOL_SHA" > "\$IDOL_BUILD/.built_sha"
 	    echo "  libidol.a OK (CGL=\$IDOL_WANT_CGL)."
 	else
 	    echo "  libidol.a already built for \$IDOL_SHORT with CGL=\$IDOL_WANT_CGL — skipping."

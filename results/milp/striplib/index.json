@@ -9,37 +9,90 @@
       "idol_tag": null,
       "requested_ref": "",
       "benchmark_sha": "",
-      "manifest_digest": "f401b8f63be7438dc05a8b4c42070edcdf9ba9f4bb015477d078124f01734f7d",
-      "import_timestamp": "2026-11-28T05:09:44.625125Z",
+      "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
+      "import_timestamp": "2026-12-01T13:52:37.352690Z",
       "run_date": "2026-11-28",
       "complete": true,
-      "n_planned": 298,
-      "n_complete": 298,
+      "n_planned": 290,
+      "n_complete": 290,
       "n_solved": 67,
       "solver_versions": {
         "cplex": "2220",
         "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
         "julia": "julia version 1.10.5",
         "coluna": "0.8.2",
-        "idol_sha": "56e013dc6f5d"
+        "idol_sha": "75807f2b321ed05bda7b942ecf9244c77b7c3abe"
       },
       "machine_info": {},
       "slurm_info": {},
       "external_reference_id": null,
       "roles": [
-        "baseline",
+        "baseline"
+      ]
+    },
+    {
+      "id": "bap_75807f2b321e_e163cc4b",
+      "idol_revision": "75807f2b321ed05bda7b942ecf9244c77b7c3abe",
+      "idol_tag": null,
+      "requested_ref": "",
+      "benchmark_sha": "",
+      "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
+      "import_timestamp": "2026-12-01T13:52:37.385512Z",
+      "run_date": "2026-11-30",
+      "complete": true,
+      "n_planned": 290,
+      "n_complete": 290,
+      "n_solved": 104,
+      "solver_versions": {
+        "cplex": "2220",
+        "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
+        "julia": "julia version 1.10.5",
+        "coluna": "0.8.2",
+        "idol_sha": "75807f2b321ed05bda7b942ecf9244c77b7c3abe"
+      },
+      "machine_info": {},
+      "slurm_info": {},
+      "external_reference_id": null,
+      "roles": [
         "latest"
+      ]
+    },
+    {
+      "id": "bap_bde0974036f6_fa909f04",
+      "idol_revision": "bde0974036f68ff3114bd34cc01d6057a7bcf1bb",
+      "idol_tag": null,
+      "requested_ref": "",
+      "benchmark_sha": "",
+      "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
+      "import_timestamp": "2026-12-01T13:52:37.406455Z",
+      "run_date": "2026-11-28",
+      "complete": true,
+      "n_planned": 290,
+      "n_complete": 165,
+      "n_solved": 53,
+      "solver_versions": {
+        "cplex": "2220",
+        "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
+        "julia": "julia version 1.10.5",
+        "coluna": "0.8.2",
+        "idol_sha": "75807f2b321ed05bda7b942ecf9244c77b7c3abe"
+      },
+      "machine_info": {},
+      "slurm_info": {},
+      "external_reference_id": null,
+      "roles": [
+        "previous"
       ]
     }
   ],
   "baseline_id": "bap_56e013dc6f5d",
-  "previous_id": null,
-  "latest_id": "bap_56e013dc6f5d",
+  "previous_id": "bap_bde0974036f6_fa909f04",
+  "latest_id": "bap_75807f2b321e_e163cc4b",
   "releases": {},
   "refs_campaigns": [
     {
       "id": "refs_20261127_161713",
-      "import_timestamp": "2026-11-28T05:09:44.643047Z",
+      "import_timestamp": "2026-12-01T13:52:37.456228Z",
       "submitted_at": "2026-11-27T15:17:13.673059Z",
       "methods": [
         "cplex",
@@ -47,17 +100,17 @@
         "coluna"
       ],
       "complete": true,
-      "n_planned": 447,
-      "n_found": 447,
+      "n_planned": 435,
+      "n_found": 435,
       "solver_versions": {
         "cplex": "2220",
         "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
         "julia": "julia version 1.10.5",
         "coluna": "0.8.2",
-        "idol_sha": "56e013dc6f5d"
+        "idol_sha": "75807f2b321ed05bda7b942ecf9244c77b7c3abe"
       }
     }
   ],
   "refs_latest_id": "refs_20261127_161713",
-  "ongoing_id": "bap_56e013dc6f5d"
+  "ongoing_id": "bap_75807f2b321e_e163cc4b"
 }

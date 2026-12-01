@@ -30,6 +30,7 @@
 #include <idol/mixed-integer/optimizers/wrappers/Cplex/Cplex.h>
 #include <idol/mixed-integer/optimizers/branch-and-bound/Optimizers_BranchAndBound.h>
 #include <idol/mixed-integer/optimizers/branch-and-bound/nodes/NodeWithCGInfo.h>
+#include <idol/mixed-integer/optimizers/dantzig-wolfe/Optimizers_DantzigWolfeDecomposition.h>
 #include <idol/mixed-integer/optimizers/presets/BranchAndPrice.h>
 #include <idol/mixed-integer/optimizers/presets/BranchAndPriceBare.h>
 
@@ -157,6 +158,7 @@ struct Result {
     double      wall_time_s      = 0.0;
     double      solver_time_s    = 0.0;
     long        nodes            = -1;
+    long        bp_iterations    = -1;
     long        peak_memory      = -1;
     std::string notes;
 
@@ -179,9 +181,9 @@ struct Result {
           << "  \"best_bound_valid\": "      << (bound_valid ? "true" : "false")   << ",\n"
           << "  \"wall_time_s\": "           << json_double(wall_time_s)           << ",\n"
           << "  \"solver_time_s\": "         << (solver_time_s >= 0 ? json_double(solver_time_s) : "null") << ",\n"
-          << "  \"nodes\": "                 << (nodes       >= 0 ? std::to_string(nodes) : "null") << ",\n"
+          << "  \"nodes\": "                 << (nodes         >= 0 ? std::to_string(nodes)         : "null") << ",\n"
           << "  \"lp_iterations\": "         << "null"                             << ",\n"
-          << "  \"bp_iterations\": "         << "null"                             << ",\n"
+          << "  \"bp_iterations\": "         << (bp_iterations >= 0 ? std::to_string(bp_iterations) : "null") << ",\n"
           << "  \"peak_memory_bytes\": "     << (peak_memory >= 0 ? std::to_string(peak_memory) : "null") << ",\n"
           << "  \"notes\": "                 << json_string(notes)                 << "\n"
           << "}\n";
@@ -193,7 +195,8 @@ struct Result {
 
 static Result run_idol_bap(const std::string& lp_file,
                            const std::string& dec_file,
-                           bool use_wentges) {
+                           bool use_wentges,
+                           bool verbose = false) {
     Result r;
     r.method_id = use_wentges ? "idol-bap-recommended" : "idol-bap-bare";
 #ifdef IDOL_USE_CGL
@@ -202,7 +205,7 @@ static Result run_idol_bap(const std::string& lp_file,
     const char* cut_label = "";
 #endif
     r.config_label = use_wentges
-        ? std::string("BranchAndPrice: MostInfeasible/BestBound + Wentges(.4)") + cut_label + ", Cplex LP/MIP, 1 thread"
+        ? std::string("BranchAndPrice: MostInfeasible/BestBound + Wentges(.4) + IntegerMaster(freq=10,depth=30,tlim=30s)") + cut_label + ", Cplex LP/MIP, 1 thread"
         : std::string("BranchAndPrice: MostInfeasible/BestBound, no stabilization") + cut_label + ", Cplex LP/MIP, 1 thread";
 
     if (!Cplex::is_available()) {
@@ -227,16 +230,18 @@ static Result run_idol_bap(const std::string& lp_file,
         Annotation<unsigned int> decomp = DantzigWolfe::read_decomposition(model, dec_file);
 
         // ── Build optimizer ───────────────────────────────────────────────────
+        // verbose=true: idol logs to stdout (SLURM captures to .out).
+        // JSON output must go to --output <file>, not stdout, when verbose is on.
         const auto master  = Cplex::ContinuousRelaxation()
-                                 .with_logs(false)
+                                 .with_logs(verbose)
                                  .with_thread_limit((unsigned int)THREADS);
         const auto pricing = Cplex()
-                                 .with_logs(false)
+                                 .with_logs(verbose)
                                  .with_thread_limit((unsigned int)THREADS);
 
         if (use_wentges) {
             auto alg = Presets::BranchAndPrice(decomp, master, pricing)
-                           .with_logs(false)
+                           .with_logs(verbose)
                            .with_time_limit(TIME_LIMIT_S)
                            .with_tol_mip_relative_gap(REL_GAP)
                            .with_tol_mip_absolute_gap(0.0)
@@ -244,7 +249,7 @@ static Result run_idol_bap(const std::string& lp_file,
             model.use(alg);
         } else {
             auto alg = Presets::BranchAndPriceBare(decomp, master, pricing)
-                           .with_logs(false)
+                           .with_logs(verbose)
                            .with_time_limit(TIME_LIMIT_S)
                            .with_tol_mip_relative_gap(REL_GAP)
                            .with_tol_mip_absolute_gap(0.0)
@@ -290,10 +295,18 @@ static Result run_idol_bap(const std::string& lp_file,
         if (r.bound_valid) r.best_bound = raw_bound * flip;
         // (node count and peak_memory written further below)
 
-        // Node count via dynamic_cast to the concrete B&B optimizer.
+        // Node and B&P iteration counts via the B&B and DW optimizer APIs.
         const auto* bab = dynamic_cast<
             const Optimizers::BranchAndBound<NodeWithCGInfo>*>(&model.optimizer());
-        if (bab) r.nodes = (long)bab->n_created_nodes();
+        if (bab) {
+            r.nodes = (long)bab->n_created_nodes();
+            // CG iteration count lives on the DW optimizer, accessed via the
+            // relaxation model (the node sub-problem) of the B&B.
+            const auto* dw = dynamic_cast<
+                const Optimizers::DantzigWolfeDecomposition*>(
+                    &bab->relaxation().optimizer());
+            if (dw) r.bp_iterations = (long)dw->n_cg_iterations();
+        }
 
     } catch (const std::exception& e) {
         auto t1 = std::chrono::steady_clock::now();
@@ -327,6 +340,7 @@ int main(int argc, char* argv[]) {
 
     std::string lp_file, dec_file, config_str;
     std::string out_path = "-";
+    bool verbose = false;
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -335,6 +349,7 @@ int main(int argc, char* argv[]) {
         else if (a == "--time-limit" && i+1 < argc) { TIME_LIMIT_S = std::stod(argv[++i]); }
         else if (a == "--threads"    && i+1 < argc) { THREADS     = std::stoi(argv[++i]); }
         else if (a == "--rel-gap"    && i+1 < argc) { REL_GAP     = std::stod(argv[++i]); }
+        else if (a == "--verbose")                  { verbose     = true; }
         else if (a == "--seed"       && i+1 < argc) {
             ++i; // consume the seed value
             std::cerr << "Warning: --seed is not supported by idol's optimizer API; ignoring.\n";
@@ -356,7 +371,11 @@ int main(int argc, char* argv[]) {
     }
 
     const bool use_wentges = (config_str == "recommended");
-    Result r = run_idol_bap(lp_file, dec_file, use_wentges);
+    if (verbose && out_path == "-") {
+        std::cerr << "Warning: --verbose with output to stdout mixes logs into JSON. "
+                     "Use --output <file> when enabling verbose.\n";
+    }
+    Result r = run_idol_bap(lp_file, dec_file, use_wentges, verbose);
 
     std::string json = r.to_json(lp_file, dec_file);
     if (out_path == "-") {

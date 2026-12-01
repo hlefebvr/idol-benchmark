@@ -93,10 +93,13 @@ def update_index(index: CampaignIndex, new_meta: CampaignMeta) -> CampaignIndex:
         index.campaigns = [c for c in index.campaigns if c["id"] != new_meta.id]
     index.campaigns.append(asdict(new_meta))
 
-    # Sort complete campaigns by import_timestamp for role assignment.
+    # Sort complete campaigns by submission date (run_date) for role assignment.
+    # run_date reflects when ./submit.sh was run, so it's stable across re-imports.
+    # import_timestamp changes on every collect run, making it unreliable as a sort key.
+    # Tie-break with import_timestamp for campaigns submitted on the same day.
     complete = sorted(
         [c for c in index.campaigns if c["complete"]],
-        key=lambda c: c["import_timestamp"],
+        key=lambda c: (c.get("run_date") or "", c.get("import_timestamp") or ""),
     )
 
     # Baseline is the first complete campaign ever; never reassigned.
@@ -107,12 +110,21 @@ def update_index(index: CampaignIndex, new_meta: CampaignMeta) -> CampaignIndex:
         index.latest_id = complete[-1]["id"]
         index.previous_id = complete[-2]["id"] if len(complete) >= 2 else None
 
-    # ongoing_id = most recently imported campaign regardless of completeness.
+    # ongoing_id = most recently SUBMITTED incomplete campaign when one exists;
+    # otherwise the most recently imported complete campaign.
+    # Use run_date (submission date from campaign_meta) to order incomplete campaigns
+    # so that a force-complete re-import of an older campaign never hides a newer one.
     if index.campaigns:
-        index.ongoing_id = max(
-            index.campaigns,
-            key=lambda c: c.get("import_timestamp", ""),
-        )["id"]
+        incomplete = [c for c in index.campaigns if not c.get("complete")]
+        if incomplete:
+            # Newest incomplete campaign (by submission date) is the ongoing one.
+            index.ongoing_id = max(
+                incomplete,
+                key=lambda c: c.get("run_date", "") or c.get("import_timestamp", ""),
+            )["id"]
+        else:
+            # All complete: ongoing = latest (no banner shown).
+            index.ongoing_id = index.latest_id
 
     # Tag releases: if the campaign carries a tag, register it.
     if new_meta.idol_tag and new_meta.complete:

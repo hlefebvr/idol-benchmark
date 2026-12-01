@@ -142,7 +142,7 @@ SEED=$(_rs resource_profile.seed)
 
 # Fall back to benchmark defaults for fields absent in older ready states
 [[ -z "$SLURM_MAX_CONCURRENT" ]] && SLURM_MAX_CONCURRENT=50
-[[ -z "$SLURM_WALLTIME_S" ]]     && SLURM_WALLTIME_S=3900
+[[ -z "$SLURM_WALLTIME_S" ]]     && SLURM_WALLTIME_S=4200
 [[ -z "$SLURM_MEM_MB" ]]         && SLURM_MEM_MB=10240
 [[ -z "$SLURM_CPUS" ]]           && SLURM_CPUS=1
 [[ -z "$TIME_LIMIT" ]]           && TIME_LIMIT=3600
