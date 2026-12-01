@@ -79,6 +79,8 @@ STAGING="$REPO/staging/milp/striplib"
 RESULTS="$REPO/results/milp/striplib"
 
 # ── Download from HPC ─────────────────────────────────────────────────────────
+FORCE_COMPLETE_IDS=()   # always defined; populated only in download mode
+
 if [[ "$NO_DOWNLOAD" -eq 0 ]]; then
     echo ""
     echo "Downloading results from HPC ..."
@@ -111,7 +113,7 @@ if [[ "$NO_DOWNLOAD" -eq 0 ]]; then
     ACTIVE_CAMPAIGN_PREFIXES=$(ssh "$HPC_HOST" \
         "squeue --me --noheader -o '%j' 2>/dev/null | grep '^bm_' | sed 's/^bm_//' | sed 's/_idol-bap.*//' | sed 's/_cplex.*//' | sed 's/_gcg.*//' | sed 's/_coluna.*//' | sort -u" 2>/dev/null || true)
 
-    FORCE_COMPLETE_IDS=()   # declared here; also pre-declared below for --no-download path
+    FORCE_COMPLETE_IDS=()   # reset before populating
     for campaign_dir in "$STAGING"/idol/*/; do
         [[ -d "$campaign_dir" ]] || continue
         cid=$(basename "$campaign_dir")
@@ -132,10 +134,6 @@ if [[ "$NO_DOWNLOAD" -eq 0 ]]; then
 fi
 
 # ── Collect and archive statistics ───────────────────────────────────────────
-# Ensure FORCE_COMPLETE_IDS is always defined (declared inside the download
-# block above, but set -u requires it to exist in --no-download mode too).
-FORCE_COMPLETE_IDS=("${FORCE_COMPLETE_IDS[@]:-}")
-
 echo ""
 echo "Collecting statistics ..."
 
@@ -146,8 +144,8 @@ COLLECT_ARGS=(
     "--manifest" "$REPO/benchmarks/milp/striplib/manifest.csv"
 )
 [[ -n "$CAMPAIGN_ID" ]] && COLLECT_ARGS+=("--campaign-id" "$CAMPAIGN_ID")
-for cid in "${FORCE_COMPLETE_IDS[@]:-}"; do
-    [[ -n "$cid" ]] && COLLECT_ARGS+=("--force-complete" "$cid")
+for cid in "${FORCE_COMPLETE_IDS[@]+"${FORCE_COMPLETE_IDS[@]}"}"; do
+    COLLECT_ARGS+=("--force-complete" "$cid")
 done
 [[ "$DRY_RUN" -eq 1 ]] && COLLECT_ARGS+=("--dry-run")
 
