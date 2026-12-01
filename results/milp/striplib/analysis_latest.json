@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T19:14:53.073280Z",
+  "generated_at": "2026-12-01T19:31:50.489851Z",
   "campaign_id": "bap_75807f2b321e_e163cc4b",
   "idol_sha": "75807f2b321ed05bda7b942ecf9244c77b7c3abe",
   "idol_tag": null,
@@ -20425,15 +20425,15 @@
       "campaign_id": "bap_56e013dc6f5d",
       "idol_sha": "56e013dc6f5d",
       "idol_tag": null,
-      "import_timestamp": "2026-12-01T19:14:52.833140Z",
+      "import_timestamp": "2026-12-01T19:31:50.279020Z",
       "methods": {
-        "idol-bap-bare": {
-          "n_solved": 33,
-          "pct_solved": 22.76
-        },
         "idol-bap-recommended": {
           "n_solved": 34,
           "pct_solved": 23.45
+        },
+        "idol-bap-bare": {
+          "n_solved": 33,
+          "pct_solved": 22.76
         }
       }
     },
@@ -20441,15 +20441,15 @@
       "campaign_id": "bap_bde0974036f6_fa909f04",
       "idol_sha": "bde0974036f68ff3114bd34cc01d6057a7bcf1bb",
       "idol_tag": null,
-      "import_timestamp": "2026-12-01T19:14:52.884092Z",
+      "import_timestamp": "2026-12-01T19:31:50.322497Z",
       "methods": {
-        "idol-bap-bare": {
-          "n_solved": 33,
-          "pct_solved": 22.76
-        },
         "idol-bap-recommended": {
           "n_solved": 20,
           "pct_solved": 13.79
+        },
+        "idol-bap-bare": {
+          "n_solved": 33,
+          "pct_solved": 22.76
         }
       }
     },
@@ -20457,15 +20457,15 @@
       "campaign_id": "bap_75807f2b321e_e163cc4b",
       "idol_sha": "75807f2b321ed05bda7b942ecf9244c77b7c3abe",
       "idol_tag": null,
-      "import_timestamp": "2026-12-01T19:14:52.865091Z",
+      "import_timestamp": "2026-12-01T19:31:50.299406Z",
       "methods": {
-        "idol-bap-bare": {
-          "n_solved": 51,
-          "pct_solved": 35.17
-        },
         "idol-bap-recommended": {
           "n_solved": 53,
           "pct_solved": 36.55
+        },
+        "idol-bap-bare": {
+          "n_solved": 51,
+          "pct_solved": 35.17
         }
       }
     }
