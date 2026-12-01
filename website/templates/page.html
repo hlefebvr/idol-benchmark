@@ -3,190 +3,148 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>idol-benchmark{% if campaign_id %} — {{ campaign_id }}{% endif %}</title>
+<title>idol benchmark{% if campaign_id %} — {{ idol_sha[:8] if idol_sha else campaign_id }}{% endif %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="assets/plotly.min.js"></script>
 <style>
-/* ── Reset / base ─────────────────────────────────────────────────────────── */
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;
-     background:#f4f6f9;color:#2d3748;line-height:1.5}
-a{color:#3182ce;text-decoration:none}
-a:hover{text-decoration:underline}
-code{background:#edf2f7;padding:1px 5px;border-radius:3px;font-size:0.88em;
-     font-family:ui-monospace,monospace}
-
-/* ── Navigation ──────────────────────────────────────────────────────────── */
-nav{background:#1a365d;color:#e2e8f0;padding:0 24px;
-    display:flex;align-items:center;gap:0;position:sticky;top:0;z-index:200;
-    min-height:48px;flex-wrap:wrap}
-.nav-brand{font-weight:700;font-size:1.05em;color:#fff;padding:12px 20px 12px 0;
-           border-right:1px solid #2d4a7a;margin-right:8px;white-space:nowrap}
-.nav-links{display:flex;flex-wrap:wrap;gap:0}
-.nav-links a{color:#90cdf4;padding:14px 10px;font-size:0.85em;
-             border-bottom:2px solid transparent;transition:color .15s}
-.nav-links a:hover{color:#fff;text-decoration:none;border-color:#90cdf4}
-
-/* ── Layout ──────────────────────────────────────────────────────────────── */
-.container{max-width:1280px;margin:0 auto;padding:24px 20px}
-.section{margin-bottom:40px}
-h1{font-size:1.6em;margin-bottom:8px;color:#1a365d}
-h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
-   padding-bottom:6px;border-bottom:2px solid #bee3f8}
-.card{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08);
-      padding:20px;margin-bottom:20px}
-.meta{font-size:0.82em;color:#718096;margin-bottom:12px;line-height:1.6}
-.meta strong{color:#4a5568}
-
-/* ── Badges ──────────────────────────────────────────────────────────────── */
-.badge{display:inline-block;padding:1px 8px;border-radius:10px;
-       font-size:0.78em;font-weight:600;margin:1px}
-.badge-ok  {background:#c6f6d5;color:#22543d}
-.badge-warn{background:#fefcbf;color:#744210}
-.badge-err {background:#fed7d7;color:#742a2a}
-.badge-info{background:#bee3f8;color:#2a4365}
-
-/* ── Summary table ───────────────────────────────────────────────────────── */
+body{font-family:'Fira Sans',system-ui,sans-serif;font-size:14px;background:#F5F7FB;color:#1E293B;line-height:1.55}
+a{color:#2F42FF;text-decoration:none}a:hover{text-decoration:underline}
+code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-family:ui-monospace,monospace;color:#3730A3}
+.topnav{background:#1E293B;padding:0 24px;display:flex;align-items:center;min-height:52px;flex-wrap:wrap;position:sticky;top:0;z-index:300}
+.nav-brand{font-weight:700;font-size:1.05em;padding:14px 20px 14px 0;margin-right:4px;white-space:nowrap}
+.nav-brand a{color:#fff}.nav-brand a:hover{color:#A5B4FC;text-decoration:none}
+.topnav .nav-links{display:flex;flex-wrap:wrap;flex:1}
+.topnav .nav-links a{color:#94A3B8;padding:16px 12px;font-size:0.86em;font-weight:500;border-bottom:2px solid transparent;transition:color .15s}
+.topnav .nav-links a:hover{color:#fff;text-decoration:none}
+.topnav .nav-links a.active{color:#fff;border-bottom-color:#2F42FF}
+.subnav{background:#fff;border-bottom:1px solid #E2E8F0;padding:0 24px;display:flex;position:sticky;top:52px;z-index:200;overflow-x:auto}
+.subnav a{color:#64748B;padding:12px 14px;font-size:0.85em;font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+.subnav a:hover{color:#1E293B;text-decoration:none;border-bottom-color:#CBD5E1}
+.subnav a.active{color:#2F42FF;border-bottom-color:#2F42FF}
+.container{max-width:1300px;margin:0 auto;padding:28px 20px}
+.section{margin-bottom:36px}
+.section-title{font-size:1.05em;font-weight:600;color:#1E293B;border-bottom:2px solid #2F42FF;padding-bottom:8px;margin-bottom:20px}
+.subsection-title{font-size:0.95em;font-weight:600;color:#334155;margin:24px 0 12px;padding-left:10px;border-left:3px solid #2F42FF}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:22px 24px;margin-bottom:20px}
+.meta{font-size:0.82em;color:#64748B;margin-bottom:12px;line-height:1.6}
+.meta strong{color:#475569}
+.caption{font-size:0.79em;color:#64748B;margin-top:8px;padding:6px 10px;background:#F8FAFC;border-left:3px solid #CBD5E1;border-radius:0 4px 4px 0}
+.badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:0.78em;font-weight:600;margin:1px}
+.badge-ok{background:#DCFCE7;color:#166534}.badge-warn{background:#FEF9C3;color:#854D0E}
+.badge-err{background:#FEE2E2;color:#991B1B}.badge-info{background:#EEF2FF;color:#3730A3}
+.overview-hero{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.hero-stat{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:14px 18px;flex:1;min-width:140px}
+.hero-stat .label{font-size:0.75em;color:#64748B;font-weight:500;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px}
+.hero-stat .value{font-size:1.35em;font-weight:700;color:#1E293B}
+.hero-stat .value.ok{color:#166534}.hero-stat .value.err{color:#991B1B}
+.bar-chart{margin:4px 0 20px}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:0.84em}
+.bar-label{width:200px;flex-shrink:0;color:#334155;font-weight:500;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{flex:1;background:#F1F5F9;border-radius:4px;height:22px;overflow:hidden;position:relative;min-width:0}
+.bar-fill{height:100%;border-radius:4px;position:absolute;left:0;top:0;opacity:0.85}
+.bar-pct{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:0.78em;font-weight:600;color:#1E293B}
 .sum-table{width:100%;border-collapse:collapse;font-size:0.84em}
-.sum-table th{background:#2c5282;color:#fff;padding:8px 10px;
-              text-align:left;white-space:nowrap;font-weight:600}
-.sum-table td{padding:7px 10px;border-bottom:1px solid #edf2f7;
-              vertical-align:middle}
+.sum-table th{background:#1E293B;color:#F8FAFC;padding:9px 11px;text-align:left;white-space:nowrap;font-weight:500;font-size:0.82em}
+.sum-table td{padding:8px 11px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
 .sum-table tr:last-child td{border-bottom:none}
-.sum-table tr:hover td{background:#f7fafc}
-.method-dot{display:inline-block;width:10px;height:10px;border-radius:50%;
-            margin-right:6px;vertical-align:middle}
-.pct{font-weight:700}
-.pct-high{color:#276749}
-.pct-mid {color:#744210}
-.pct-low {color:#742a2a}
-
-/* ── Ongoing banner ─────────────────────────────────────────────────────── */
-.ongoing-banner{background:#fffaf0;border:1px solid #f6ad55;border-radius:6px;
-                padding:10px 16px;margin-bottom:18px;display:flex;
-                align-items:center;gap:10px;font-size:0.88em}
-.ongoing-dot{width:10px;height:10px;border-radius:50%;background:#ed8936;
-             flex-shrink:0;animation:pulse 1.6s ease-in-out infinite}
+.sum-table tr:hover td{background:#F8FAFC}
+.method-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.pct{font-weight:600}.pct-high{color:#166534}.pct-mid{color:#854D0E}.pct-low{color:#991B1B}
+.detail-toggle{display:inline-block;margin-top:10px;font-size:0.82em;color:#2F42FF;cursor:pointer;user-select:none}
+.detail-toggle:hover{text-decoration:underline}
+#full-stats-wrap{display:none}
+.ongoing-banner{background:#FFFBEB;border:1px solid #F59E0B;border-radius:6px;padding:10px 16px;margin-bottom:18px;display:flex;align-items:center;gap:10px;font-size:0.87em}
+.ongoing-dot{width:9px;height:9px;border-radius:50%;background:#F59E0B;flex-shrink:0;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-
-/* ── ECDF tabs ───────────────────────────────────────────────────────────── */
-.tab-bar{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
-.tab-btn{padding:6px 14px;border:1px solid #bee3f8;border-radius:5px;
-         background:#ebf8ff;color:#2a4365;cursor:pointer;font-size:0.86em;
-         transition:background .15s;white-space:nowrap}
-.tab-btn:hover{background:#bee3f8}
-.tab-btn.active{background:#2c5282;color:#fff;border-color:#2c5282}
-.tab-panel{display:none}
-.tab-panel.active{display:block}
-.version-tab-panel{display:none}
-.version-tab-panel.active{display:block}
+.tab-bar{display:flex;flex-wrap:wrap;border-bottom:1px solid #E2E8F0;margin-bottom:14px}
+.tab-btn{padding:7px 16px;border:none;border-bottom:2px solid transparent;background:transparent;color:#64748B;cursor:pointer;font-size:0.86em;font-family:inherit;font-weight:500;margin-bottom:-1px}
+.tab-btn:hover{color:#1E293B}.tab-btn.active{color:#2F42FF;border-bottom-color:#2F42FF}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.version-tab-panel{display:none}.version-tab-panel.active{display:block}
 .plot-wrap{width:100%}
-.ecdf-note{font-size:0.78em;color:#718096;margin-top:6px;padding:6px 8px;
-           background:#f7fafc;border-left:3px solid #bee3f8;border-radius:0 3px 3px 0}
-
-/* ── Scatter selector ────────────────────────────────────────────────────── */
-.scatter-controls{display:flex;align-items:center;gap:10px;margin-bottom:12px;
-                  flex-wrap:wrap}
-.scatter-controls label{font-size:0.86em;color:#4a5568;font-weight:600}
-.scatter-controls select{padding:5px 10px;border:1px solid #bee3f8;
-                          border-radius:5px;font-size:0.86em;background:#ebf8ff;
-                          color:#2a4365;cursor:pointer}
+.scatter-controls{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.scatter-controls label{font-size:0.86em;color:#475569;font-weight:500}
+.scatter-controls select{padding:5px 10px;border:1px solid #CBD5E1;border-radius:5px;font-size:0.86em;background:#F8FAFC;color:#1E293B;font-family:inherit}
 .scatter-panel{display:none}
-
-/* ── Contradiction / failure tables ─────────────────────────────────────── */
-.contrad-table, .fail-table{width:100%;border-collapse:collapse;font-size:0.82em}
-.contrad-table th,.fail-table th{background:#c53030;color:#fff;
-  padding:7px 10px;text-align:left;font-weight:600}
-.fail-table th{background:#744210}
-.contrad-table td,.fail-table td{padding:6px 10px;border-bottom:1px solid #fff5f5}
-.contrad-table tr:hover td,.fail-table tr:hover td{background:#fffaf0}
-.type-badge{padding:1px 7px;border-radius:10px;font-size:0.76em;font-weight:700}
-.type-feasibility{background:#fed7d7;color:#742a2a}
-.type-bound_violation{background:#fefcbf;color:#744210}
-.type-objective_mismatch{background:#fbd38d;color:#7b341e}
-
-/* ── Instance table ──────────────────────────────────────────────────────── */
-.tbl-controls{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;
-              align-items:center}
-.tbl-controls input,.tbl-controls select{
-  padding:5px 9px;border:1px solid #bee3f8;border-radius:5px;
-  font-size:0.84em;background:#ebf8ff;color:#2a4365}
+.contrad-table,.fail-table{width:100%;border-collapse:collapse;font-size:0.82em}
+.contrad-table th{background:#991B1B;color:#fff;padding:8px 11px;text-align:left;font-weight:500}
+.fail-table th{background:#475569;color:#fff;padding:8px 11px;text-align:left;font-weight:500}
+.contrad-table td,.fail-table td{padding:7px 11px;border-bottom:1px solid #FEF2F2}
+.fail-table td{border-bottom-color:#F1F5F9}
+.contrad-table tr:hover td{background:#FFF5F5}.fail-table tr:hover td{background:#F8FAFC}
+.type-badge{padding:2px 8px;border-radius:10px;font-size:0.76em;font-weight:700}
+.type-feasibility{background:#FEE2E2;color:#991B1B}
+.type-bound_violation{background:#FEF9C3;color:#854D0E}
+.type-objective_mismatch{background:#FFEDD5;color:#9A3412}
+.tbl-controls{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.tbl-controls input,.tbl-controls select{padding:6px 10px;border:1px solid #CBD5E1;border-radius:5px;font-size:0.84em;background:#F8FAFC;color:#1E293B;font-family:inherit}
 .tbl-controls input{width:200px}
-.inst-table{width:100%;border-collapse:collapse;font-size:0.82em}
-.inst-table th{background:#2d3748;color:#e2e8f0;padding:7px 10px;
-               text-align:left;white-space:nowrap;cursor:pointer;
-               user-select:none}
-.inst-table th:hover{background:#1a202c}
-.inst-table th::after{content:" ⇅";opacity:.4;font-size:0.8em}
+.inst-table{width:100%;border-collapse:collapse;font-size:0.81em}
+.inst-table th{background:#334155;color:#F8FAFC;padding:8px 10px;text-align:left;white-space:nowrap;cursor:pointer;user-select:none;font-weight:500;font-size:0.80em}
+.inst-table th:hover{background:#1E293B}
+.inst-table th::after{content:" ⇅";opacity:.35;font-size:0.8em}
 .inst-table th.sort-asc::after{content:" ↑";opacity:1}
 .inst-table th.sort-desc::after{content:" ↓";opacity:1}
-.inst-table td{padding:5px 10px;border-bottom:1px solid #edf2f7;
-               vertical-align:top}
-.inst-table tr:hover td{background:#f7fafc}
-.st-optimal   {background:#f0fff4}
-.st-infeasible{background:#f0fff4}
-.st-feasible  {background:#fffff0}
-.st-unknown   {background:#fff5f5}
-.st-error     {background:#fff5f5}
-.st-missing   {background:#f7fafc;color:#a0aec0}
+.inst-table td{padding:5px 10px;border-bottom:1px solid #F1F5F9;vertical-align:top}
+.inst-table tr:hover td{background:#F8FAFC}
+.st-optimal{background:#F0FDF4}.st-infeasible{background:#F0FDF4}
+.st-feasible{background:#FEFCE8}.st-unknown{background:#FFF5F5}
+.st-error{background:#FFF5F5}.st-missing{background:#F8FAFC;color:#94A3B8}
 .pager{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
-.pager button{padding:4px 12px;border:1px solid #bee3f8;border-radius:5px;
-              background:#ebf8ff;color:#2a4365;cursor:pointer;font-size:0.84em}
+.pager button{padding:4px 12px;border:1px solid #CBD5E1;border-radius:5px;background:#F8FAFC;color:#475569;cursor:pointer;font-size:0.84em;font-family:inherit}
 .pager button:disabled{opacity:.35;cursor:default}
-.pager span{font-size:0.82em;color:#718096}
-.dl-btn{display:inline-block;padding:5px 12px;border:1px solid #bee3f8;
-        border-radius:5px;background:#ebf8ff;color:#2a4365;font-size:0.84em;
-        cursor:pointer;text-decoration:none}
-.dl-btn:hover{background:#bee3f8;text-decoration:none}
-
-/* ── Downloads ───────────────────────────────────────────────────────────── */
+.pager span{font-size:0.82em;color:#64748B}
+.dl-btn{display:inline-block;padding:6px 14px;border:1px solid #CBD5E1;border-radius:5px;background:#F8FAFC;color:#475569;font-size:0.84em;cursor:pointer;text-decoration:none}
+.dl-btn:hover{background:#EEF2FF;color:#2F42FF;border-color:#A5B4FC;text-decoration:none}
 .dl-links{display:flex;gap:10px;flex-wrap:wrap}
-.dl-links a{padding:7px 16px;border-radius:5px;background:#2c5282;color:#fff;
-            font-size:0.86em;font-weight:600}
-.dl-links a:hover{background:#2a4365;text-decoration:none}
-
-/* ── Empty state ──────────────────────────────────────────────────────────── */
-.empty-state{text-align:center;padding:64px 20px}
-.empty-state h1{font-size:1.8em;margin-bottom:16px;color:#2c5282}
-.empty-state p{color:#718096;margin-bottom:24px;font-size:1em}
-.steps{display:inline-block;text-align:left;background:#fff;
-       padding:24px 32px;border-radius:8px;
-       box-shadow:0 1px 3px rgba(0,0,0,.1);max-width:560px;width:100%}
+.dl-links a{padding:7px 16px;border-radius:6px;background:#2F42FF;color:#fff;font-size:0.86em;font-weight:500}
+.dl-links a:hover{background:#1D4ED8;text-decoration:none}
+.empty-state{text-align:center;padding:72px 20px}
+.empty-state h1{font-size:1.8em;margin-bottom:16px;color:#2F42FF;font-weight:600}
+.empty-state p{color:#64748B;margin-bottom:24px}
+.steps{display:inline-block;text-align:left;background:#fff;border:1px solid #E2E8F0;padding:24px 32px;border-radius:8px;max-width:560px;width:100%}
 .steps ol{padding-left:20px;line-height:2.2}
-.steps li{color:#2d3748}
-
-/* ── Grid helpers ─────────────────────────────────────────────────────────── */
-.row{display:flex;gap:16px;flex-wrap:wrap}
-.col{flex:1;min-width:280px}
-
-/* ── Plotly override for responsiveness ──────────────────────────────────── */
+.row{display:flex;gap:16px;flex-wrap:wrap}.col{flex:1;min-width:280px}
 .js-plotly-plot{width:100%!important}
+@media(max-width:768px){
+  .topnav .nav-links a{padding:12px 8px;font-size:0.80em}
+  .subnav{top:48px}
+  .container{padding:16px 12px}
+  .card{padding:16px}
+  .hero-stat{min-width:120px;padding:12px 14px}
+  .bar-label{width:140px;font-size:0.78em}
+  .row{flex-direction:column}.col{min-width:100%}
+  .sum-table,.inst-table{font-size:0.75em}
+}
 </style>
 </head>
 <body>
 
-<!-- ── Navigation ─────────────────────────────────────────────────────────── -->
-<nav>
-  <div class="nav-brand">idol-benchmark</div>
+<nav class="topnav">
+  <div class="nav-brand"><a href="index.html">idol benchmark</a></div>
   <div class="nav-links">
-    <a href="#overview">Overview</a>
-    {% if has_data %}
-    <a href="#ecdf">ECDF</a>
-    {% if has_version_comparison %}
-    <a href="#version-ecdf">Versions</a>
-    {% endif %}
-    <a href="#gaps">Gaps</a>
-    <a href="#scatter">Scatter</a>
-    {% if scatter_pairs|length == 0 or divs.get('evolution') %}
-    <a href="#evolution">Evolution</a>
-    {% endif %}
-    <a href="#inconsistencies">Inconsistencies</a>
-    <a href="#instances">Instances</a>
-    <a href="#error-analysis">Errors</a>
-    {% endif %}
-    <a href="#limitations">Limitations</a>
-    <a href="#downloads">Downloads</a>
+    <a href="index.html" class="active">MILP</a>
+    <a href="robust.html">Robust</a>
+    <a href="bilevel.html">Bilevel</a>
+    <a href="methodology.html">Methodology</a>
+    <a href="https://github.com/hlefebvr/idol" target="_blank">idol &#8599;</a>
+    <a href="https://github.com/hlefebvr/idol-benchmark" target="_blank">GitHub &#8599;</a>
   </div>
 </nav>
+
+{% if has_data %}
+<nav class="subnav">
+  <a href="#overview">Overview</a>
+  <a href="#performance">Performance</a>
+  {% if has_version_comparison %}<a href="#versions">Versions</a>{% endif %}
+  <a href="#correctness">Correctness</a>
+  <a href="#instances">Instances</a>
+  <a href="#downloads">Downloads</a>
+</nav>
+{% endif %}
 
 <div class="container">
 
@@ -198,15 +156,11 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
     {{ n_found }}&thinsp;/&thinsp;{{ n_planned }} jobs complete
     ({{ denominator }} instances &times; {{ n_methods }} methods).
     Charts show partial results; denominator is the full {{ denominator }}-instance set.
-    Refresh after <code>./analyze.sh</code> for updated data.
   </span>
 </div>
 {% endif %}
 
 {% if not has_data %}
-<!-- ════════════════════════════════════════════════════════════════════════
-     EMPTY STATE — no analysis data available yet
-     ════════════════════════════════════════════════════════════════════════ -->
 <div class="empty-state">
   <h1>No benchmark results yet</h1>
   <p>Run the pipeline to populate this site with real data.</p>
@@ -218,295 +172,222 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
       <li>Submit jobs (HPC): <code>./submit.sh</code></li>
       <li>Analyze locally: <code>./analyze.sh</code></li>
     </ol>
-    <p style="margin-top:14px;font-size:0.85em;color:#718096">
-      Local smoke run (no HPC): <code>./submit.sh --local</code> then
-      <code>./analyze.sh --no-download</code>
-    </p>
   </div>
-  <p style="margin-top:28px;font-size:0.82em;color:#a0aec0">
-    Generated {{ generated_at }}
-  </p>
+  <p style="margin-top:28px;font-size:0.80em;color:#94A3B8">Generated {{ generated_at }}</p>
 </div>
 
 {% else %}
-<!-- ════════════════════════════════════════════════════════════════════════
-     FULL RESULTS PAGE
-     ════════════════════════════════════════════════════════════════════════ -->
 
-<!-- ── Overview ──────────────────────────────────────────────────────────── -->
 <div class="section" id="overview">
   <div class="card">
-    <h1>MILP / Striplib benchmark</h1>
+    <div class="section-title">MILP / Striplib &mdash; Branch-and-Price Benchmark</div>
+    <div class="overview-hero">
+      <div class="hero-stat">
+        <div class="label">SHA</div>
+        <div class="value" style="font-size:1.1em;font-family:monospace">
+          <a href="https://github.com/hlefebvr/idol/commit/{{ idol_sha }}" target="_blank">{{ idol_sha[:12] if idol_sha else "&mdash;" }}</a>
+        </div>
+      </div>
+      {% if idol_tag %}<div class="hero-stat"><div class="label">Release</div><div class="value" style="color:#2F42FF">{{ idol_tag }}</div></div>{% endif %}
+      <div class="hero-stat"><div class="label">Instances (N)</div><div class="value">{{ denominator }}</div></div>
+      <div class="hero-stat"><div class="label">Time limit</div><div class="value">3 600 s</div></div>
+      <div class="hero-stat"><div class="label">Memory limit</div><div class="value">10 GB</div></div>
+      <div class="hero-stat"><div class="label">Threads</div><div class="value">1</div></div>
+      <div class="hero-stat"><div class="label">Errors (idol)</div><div class="value {{ 'err' if n_errors > 0 else 'ok' }}">{{ n_errors }}</div></div>
+      <div class="hero-stat"><div class="label">Contradictions</div><div class="value {{ 'err' if n_contradictions > 0 else 'ok' }}">{{ n_contradictions }}</div></div>
+    </div>
     <div class="meta">
-      <strong>Campaign:</strong> {{ campaign_id }}
-      {% if idol_tag %} &nbsp;|&nbsp; <strong>Tag:</strong> {{ idol_tag }}{% endif %}
-      &nbsp;|&nbsp; <strong>SHA:</strong> <code>{{ idol_sha[:12] if idol_sha else "—" }}</code>
-      &nbsp;|&nbsp; <strong>Denominator N:</strong> {{ denominator }}
-      {% if refs_campaign_id %}&nbsp;|&nbsp; <strong>Refs:</strong> {{ refs_campaign_id }}{% endif %}
+      <strong>Campaign:</strong> <code>{{ campaign_id }}</code>
+      &nbsp;|&nbsp; <strong>References:</strong> {{ refs_campaign_id or "&mdash;" }}
       &nbsp;|&nbsp; <strong>Generated:</strong> {{ generated_at }}
     </div>
 
-    <h2>Summary</h2>
+    <div class="subsection-title">Solved instances per method</div>
+    <div class="bar-chart">
+      {% for r in all_rows %}
+      <div class="bar-row">
+        <div class="bar-label"><span class="method-dot" style="background:{{ r.color }}"></span>{{ r.method }}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="background:{{ r.color }};width:{{ (r.n_solved / [denominator,1]|max * 100)|round(1) }}%"></div>
+          <span class="bar-pct">{{ r.n_solved }}&thinsp;/&thinsp;{{ denominator }} ({{ r.pct_solved }}%)</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="subsection-title">Summary</div>
+    <div style="overflow-x:auto">
     <table class="sum-table">
-      <thead>
-        <tr>
-          <th>Method</th>
-          <th title="Total planned runs">Planned</th>
-          <th title="Results found">Found</th>
-          <th title="Missing result files">Missing</th>
-          <th title="Proven optimal">Optimal</th>
-          <th title="Proven infeasible">Infeas.</th>
-          <th title="Feasible but not proven optimal">Feasible</th>
-          <th title="Time-limited (no solution)">Timeout</th>
-          <th title="Memory limit">Mem lim</th>
-          <th title="Killed by OOM handler">OOM</th>
-          <th title="Solver error or crash">Error</th>
-          <th title="Solved fraction (optimal + infeasible) / N">% solved</th>
-          <th title="Penalized arithmetic mean (timeout/error→3600s, missing excluded)">Mean (s)</th>
-          <th title="Shifted geometric mean, shift=1s (same penalization)">SGM (s)</th>
-        </tr>
-      </thead>
+      <thead><tr>
+        <th>Method</th>
+        <th title="Optimal + infeasible proven">Solved</th>
+        <th>% Solved</th>
+        <th title="Feasible incumbent found, not proven optimal">Feasible (not opt.)</th>
+        <th title="Solver error or crash">Errors</th>
+        <th title="Shifted geometric mean (shift=1s); failures penalised as 3600s">SGM (s)</th>
+      </tr></thead>
       <tbody>
-      {% for r in summary_rows %}
+      {% for r in all_rows %}
         <tr>
-          <td>
-            <span class="method-dot" style="background:{{ r.color }}"></span>
-            {{ r.method }}
-          </td>
-          <td>{{ r.n_planned }}</td>
-          <td>{{ r.n_found }}</td>
-          <td>{% if r.n_missing > 0 %}<span class="badge badge-warn">{{ r.n_missing }}</span>{% else %}0{% endif %}</td>
-          <td>{{ r.n_optimal }}</td>
-          <td>{{ r.n_infeasible }}</td>
+          <td><span class="method-dot" style="background:{{ r.color }}"></span>{{ r.method }}</td>
+          <td><strong>{{ r.n_solved }}</strong></td>
+          <td class="pct {% if r.pct_solved >= 70 %}pct-high{% elif r.pct_solved >= 30 %}pct-mid{% else %}pct-low{% endif %}">{{ r.pct_solved }}%</td>
           <td>{{ r.n_feasible }}</td>
-          <td>{{ r.n_timeout }}</td>
-          <td>{{ r.n_memlimit }}</td>
-          <td>{% if r.n_oom > 0 %}<span class="badge badge-err">{{ r.n_oom }}</span>{% else %}0{% endif %}</td>
           <td>{% if r.n_error > 0 %}<span class="badge badge-err">{{ r.n_error }}</span>{% else %}0{% endif %}</td>
-          <td class="pct {% if r.pct_solved >= 70 %}pct-high{% elif r.pct_solved >= 30 %}pct-mid{% else %}pct-low{% endif %}">
-            {{ r.pct_solved }}%
-          </td>
-          <td>{{ r.penalized_mean }}</td>
           <td>{{ r.shifted_geomean }}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
-    <div class="meta" style="margin-top:8px">
-      Penalized mean and shifted geometric mean: timeout/error/unknown → 3600 s;
-      missing excluded; solved with no recorded time excluded.
-      SGM shift = 1 s.
+    </div>
+    <span class="detail-toggle" onclick="toggleFullStats(this)">&#9658; Show full statistics</span>
+    <div id="full-stats-wrap">
+      <div style="overflow-x:auto;margin-top:14px">
+      <table class="sum-table">
+        <thead><tr>
+          <th>Method</th><th>Planned</th><th>Found</th><th>Missing</th>
+          <th>Optimal</th><th>Infeas.</th><th>Feasible</th>
+          <th>Timeout</th><th>Mem lim</th><th>OOM</th><th>Error</th>
+          <th>% solved</th><th>Mean (s)</th><th>SGM (s)</th>
+        </tr></thead>
+        <tbody>
+        {% for r in all_rows %}
+          <tr>
+            <td><span class="method-dot" style="background:{{ r.color }}"></span>{{ r.method }}</td>
+            <td>{{ r.n_planned }}</td><td>{{ r.n_found }}</td>
+            <td>{% if r.n_missing > 0 %}<span class="badge badge-warn">{{ r.n_missing }}</span>{% else %}0{% endif %}</td>
+            <td>{{ r.n_optimal }}</td><td>{{ r.n_infeasible }}</td><td>{{ r.n_feasible }}</td>
+            <td>{{ r.n_timeout }}</td><td>{{ r.n_memlimit }}</td>
+            <td>{% if r.n_oom > 0 %}<span class="badge badge-err">{{ r.n_oom }}</span>{% else %}0{% endif %}</td>
+            <td>{% if r.n_error > 0 %}<span class="badge badge-err">{{ r.n_error }}</span>{% else %}0{% endif %}</td>
+            <td class="pct {% if r.pct_solved >= 70 %}pct-high{% elif r.pct_solved >= 30 %}pct-mid{% else %}pct-low{% endif %}">{{ r.pct_solved }}%</td>
+            <td>{{ r.penalized_mean }}</td><td>{{ r.shifted_geomean }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <div class="meta" style="margin-top:8px">
+        Penalized mean and SGM: timeout/error/unknown &rarr; 3600 s; missing excluded. SGM shift = 1 s.
+      </div>
     </div>
   </div>
 </div>
 
-<!-- ── ECDF ───────────────────────────────────────────────────────────────── -->
-<div class="section" id="ecdf">
+<div class="section" id="performance">
   <div class="card">
-    <h2>ECDF — Performance Profiles</h2>
+    <div class="section-title">Empirical Cumulative Distribution Functions (ECDFs)</div>
     <div class="meta">
-      Exact step ECDFs. Denominator = N = {{ denominator }} (all planned instances).
+      Exact step ECDFs. Denominator N = {{ denominator }} (all planned instances).
       Only proven-optimal and proven-infeasible rows count as solved events;
-      timeouts/errors are <em>never</em> counted as solved at the time cap.
-      Use the Linear / Log buttons inside each chart to toggle the x-axis scale.
+      timeouts and errors are <em>never</em> counted as solved at the time cap.
     </div>
-
-    <div style="display:flex;align-items:center;gap:16px;margin-bottom:10px;flex-wrap:wrap">
-      <div class="tab-bar" style="margin-bottom:0">
-        <button class="tab-btn active" data-tab="time" onclick="switchEcdfTab('time',this)">Wall Time</button>
-        <button class="tab-btn" data-tab="nodes" onclick="switchEcdfTab('nodes',this)">B&amp;B Nodes</button>
-        <button class="tab-btn" data-tab="bp" onclick="switchEcdfTab('bp',this)">B&amp;P Iterations</button>
-        <button class="tab-btn" data-tab="memory" onclick="switchEcdfTab('memory',this)">Memory</button>
-      </div>
-      {% if common_subset_denom > 0 %}
-      <label style="display:flex;align-items:center;gap:6px;font-size:0.84em;cursor:pointer;
-                    border:1px solid #bee3f8;padding:5px 10px;border-radius:5px;
-                    background:#ebf8ff;color:#2a4365;white-space:nowrap" title="Show only the {{ common_subset_denom }} instances where every method ran without crash (status≠error, termination∈{normal,time_limit}). Denominator changes to {{ common_subset_denom }}.">
-        <input type="checkbox" id="ecdf-common-toggle" onchange="toggleCommonSubset()" style="cursor:pointer">
-        Common subset only
-        <span class="badge badge-info" style="margin-left:4px">N={{ common_subset_denom }}</span>
-      </label>
-      {% endif %}
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchEcdfTab('time',this)">Wall Time</button>
+      <button class="tab-btn" onclick="switchEcdfTab('nodes',this)">B&amp;B Nodes</button>
+      <button class="tab-btn" onclick="switchEcdfTab('bp',this)">B&amp;P Iterations</button>
+      <button class="tab-btn" onclick="switchEcdfTab('memory',this)">Memory</button>
     </div>
-
     <div id="ecdf-tab-time" class="tab-panel active">
-      <div class="plot-wrap ecdf-full">{{ divs.ecdf_time | safe }}</div>
-      <div class="plot-wrap ecdf-common" style="display:none">{{ divs.common_ecdf_time | safe }}</div>
-      <div class="ecdf-note">
-        Wall time covers the full solve pipeline (preprocessing + solve), not queue time.
-        Solver-reported time recorded separately but not shown here.
-      </div>
+      <div class="plot-wrap">{{ divs.ecdf_time | safe }}</div>
+      <div class="caption">Wall time covers the full solve pipeline, not queue time.</div>
     </div>
-
     <div id="ecdf-tab-nodes" class="tab-panel">
-      <div class="plot-wrap ecdf-full">{{ divs.ecdf_nodes | safe }}</div>
-      <div class="plot-wrap ecdf-common" style="display:none">{{ divs.common_ecdf_nodes | safe }}</div>
-      <div class="ecdf-note">
-        B&amp;B nodes explored. Available for methods that report node counts.
-        Metric coverage shown in hover text.
-      </div>
+      <div class="plot-wrap">{{ divs.ecdf_nodes | safe }}</div>
+      <div class="caption">B&amp;B nodes explored. Metric coverage shown in hover text.</div>
     </div>
-
     <div id="ecdf-tab-bp" class="tab-panel">
       <div class="plot-wrap">{{ divs.ecdf_bp | safe }}</div>
-      <div class="ecdf-note">
-        B&amp;P master iterations (column-generation methods only).
-        Common subset not available for this metric.
-        {% if ecdf_bp_excluded %}
-          Excluded:
-          {% for mid, reason in ecdf_bp_excluded.items() %}
-            <strong>{{ method_name(mid) }}</strong> — {{ reason }}
-          {% endfor %}
-        {% endif %}
-      </div>
+      <div class="caption">B&amp;P master iterations (column-generation methods only).{% if ecdf_bp_excluded %} Excluded: {% for mid, reason in ecdf_bp_excluded.items() %}<strong>{{ method_name(mid) }}</strong> &mdash; {{ reason }}; {% endfor %}{% endif %}</div>
     </div>
-
     <div id="ecdf-tab-memory" class="tab-panel">
-      <div class="plot-wrap ecdf-full">{{ divs.ecdf_memory | safe }}</div>
-      <div class="plot-wrap ecdf-common" style="display:none">{{ divs.common_ecdf_memory | safe }}</div>
-      <div class="ecdf-note">
-        Peak RSS (MiB) covering the full process tree.
-        Only solved events with available memory measurement are shown.
-      </div>
+      <div class="plot-wrap">{{ divs.ecdf_memory | safe }}</div>
+      <div class="caption">Peak RSS (MiB) covering the full process tree.</div>
     </div>
   </div>
-</div>
 
-{% if has_version_comparison %}
-<!-- ── Version comparison ECDF ────────────────────────────────────────────── -->
-<div class="section" id="version-ecdf">
   <div class="card">
-    <h2>idol Version Comparison</h2>
-    <div class="meta">
-      Compares idol B&amp;P methods across campaigns.  <strong>Solid</strong> curves =
-      current campaign; <strong>dashed</strong> curves = baseline / previous / tagged
-      releases (labelled with the short SHA or tag).
-      Reference solvers (CPLEX / GCG / Coluna) are excluded — this plot isolates
-      idol-versus-idol regression analysis.  Denominator = N = {{ denominator }}.
-    </div>
-
-    <div class="tab-bar">
-      <button class="tab-btn active" data-tab="vtime"   onclick="switchVersionTab('vtime',this)">Wall Time</button>
-      <button class="tab-btn"        data-tab="vnodes"  onclick="switchVersionTab('vnodes',this)">B&amp;B Nodes</button>
-      <button class="tab-btn"        data-tab="vbp"     onclick="switchVersionTab('vbp',this)">B&amp;P Iterations</button>
-      <button class="tab-btn"        data-tab="vmemory" onclick="switchVersionTab('vmemory',this)">Memory</button>
-    </div>
-
-    <div id="version-tab-vtime" class="version-tab-panel active">
-      <div class="plot-wrap">{{ divs.version_ecdf_time | safe }}</div>
-    </div>
-    <div id="version-tab-vnodes" class="version-tab-panel">
-      <div class="plot-wrap">{{ divs.version_ecdf_nodes | safe }}</div>
-    </div>
-    <div id="version-tab-vbp" class="version-tab-panel">
-      <div class="plot-wrap">{{ divs.version_ecdf_bp | safe }}</div>
-    </div>
-    <div id="version-tab-vmemory" class="version-tab-panel">
-      <div class="plot-wrap">{{ divs.version_ecdf_memory | safe }}</div>
-    </div>
-  </div>
-</div>
-{% endif %}
-
-<!-- ── Gap distribution ───────────────────────────────────────────────────── -->
-<div class="section" id="gaps">
-  <div class="card">
-    <h2>Final Gap Distribution</h2>
-    <div class="meta">
-      Relative gap = |primal − dual| / max(|primal|, |dual|, 1).
-      Optimal instances (gap ≤ tolerance) and infeasible instances are shown
-      separately in hover text. Use Log / Linear buttons to toggle the y-axis.
-    </div>
+    <div class="subsection-title">Final Gap Distribution</div>
+    <div class="meta">Relative gap = |primal &minus; dual| / max(|primal|, |dual|, 1). Optimal and infeasible instances shown separately in hover.</div>
     <div class="plot-wrap">{{ divs.gap | safe }}</div>
   </div>
-</div>
 
-<!-- ── Paired scatter ──────────────────────────────────────────────────────── -->
-<div class="section" id="scatter">
   <div class="card">
-    <h2>Paired Wall-Time Scatter</h2>
-    <div class="meta">
-      Each point is one instance. Axes are wall time in seconds.
-      Unsolved instances (timeout / error) are plotted at the time cap (3600 s).
-      Missing instances (no result file) are excluded.
-      Diagonal = equal performance; above diagonal = x-method faster.
-      Use Log / Linear buttons to toggle both axes simultaneously.
-    </div>
-
+    <div class="subsection-title">Paired Wall-Time Scatter</div>
+    <div class="meta">Each point is one instance. Axes: wall time (s). Diagonal = equal performance. Unsolved at time cap (3600 s). Missing excluded.</div>
     {% if scatter_pairs %}
     <div class="scatter-controls">
       <label for="scatter-sel">Method pair:</label>
       <select id="scatter-sel" onchange="showScatterPair(this.value)">
-        {% for sp in scatter_pairs %}
-        <option value="{{ sp.id }}">{{ sp.label }}
-          ({{ sp.n_solved }} both solved / {{ sp.n_both }} paired)</option>
-        {% endfor %}
+        {% for sp in scatter_pairs %}<option value="{{ sp.id }}">{{ sp.label }} ({{ sp.n_solved }} both solved / {{ sp.n_both }} paired)</option>{% endfor %}
       </select>
     </div>
-
-    {% for sp in scatter_pairs %}
-    <div id="scatter-{{ sp.id }}" class="scatter-panel">
-      <div class="plot-wrap">{{ sp.div | safe }}</div>
-    </div>
-    {% endfor %}
-
-    {% else %}
-    <p class="meta">No paired scatter data available (need at least two methods).</p>
-    {% endif %}
+    {% for sp in scatter_pairs %}<div id="scatter-{{ sp.id }}" class="scatter-panel"><div class="plot-wrap">{{ sp.div | safe }}</div></div>{% endfor %}
+    {% else %}<p class="meta">No paired scatter data available.</p>{% endif %}
   </div>
 </div>
 
-<!-- ── Release evolution ───────────────────────────────────────────────────── -->
-<div class="section" id="evolution">
+{% if has_version_comparison %}
+<div class="section" id="versions">
   <div class="card">
-    <h2>Release Evolution</h2>
+    <div class="section-title">idol Version Comparison</div>
     <div class="meta">
-      Solved fraction (%) per complete idol campaign, ordered by import timestamp.
-      Only idol B&amp;P methods shown; external reference methods are run once and
-      not associated with individual idol revisions.
+      Compares idol B&amp;P methods across campaigns.
+      <strong>Solid</strong> = current campaign; <strong>dashed</strong> = previous (labelled with short SHA).
+      Reference solvers excluded. Denominator N = {{ denominator }}.
     </div>
-    <div class="plot-wrap">{{ divs.evolution | safe }}</div>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchVersionTab('vtime',this)">Wall Time</button>
+      <button class="tab-btn" onclick="switchVersionTab('vnodes',this)">B&amp;B Nodes</button>
+      <button class="tab-btn" onclick="switchVersionTab('vbp',this)">B&amp;P Iterations</button>
+      <button class="tab-btn" onclick="switchVersionTab('vmemory',this)">Memory</button>
+    </div>
+    <div id="version-tab-vtime" class="version-tab-panel active"><div class="plot-wrap">{{ divs.version_ecdf_time | safe }}</div></div>
+    <div id="version-tab-vnodes" class="version-tab-panel"><div class="plot-wrap">{{ divs.version_ecdf_nodes | safe }}</div></div>
+    <div id="version-tab-vbp" class="version-tab-panel"><div class="plot-wrap">{{ divs.version_ecdf_bp | safe }}</div></div>
+    <div id="version-tab-vmemory" class="version-tab-panel"><div class="plot-wrap">{{ divs.version_ecdf_memory | safe }}</div></div>
   </div>
 </div>
+{% endif %}
 
-<!-- ── Inconsistencies ────────────────────────────────────────────────────── -->
-<div class="section" id="inconsistencies">
+<div class="section" id="correctness">
   <div class="card">
-    <h2>Mathematical Inconsistencies</h2>
+    <div class="section-title">Correctness Monitoring</div>
+    <div class="meta">
+      Comparisons are made against <strong>CPLEX direct</strong> as the reference solver.
+      A contradiction does not establish which solver is incorrect &mdash; both results are reported for review.
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+      <div class="hero-stat" style="flex:0 1 auto;padding:10px 16px">
+        <div class="label">Contradictions</div>
+        <div class="value {{ 'err' if n_contradictions > 0 else 'ok' }}">{{ n_contradictions }}</div>
+      </div>
+      {% if failures and failures.get('by_termination') %}
+      <div class="hero-stat" style="flex:0 1 auto;padding:10px 16px">
+        <div class="label">Crashes</div>
+        <div class="value {{ 'err' if failures.by_termination.get('crash',0) > 0 else 'ok' }}">{{ failures.by_termination.get('crash', 0) }}</div>
+      </div>
+      <div class="hero-stat" style="flex:0 1 auto;padding:10px 16px">
+        <div class="label">Timeouts</div>
+        <div class="value">{{ failures.by_termination.get('time_limit', 0) }}</div>
+      </div>
+      {% endif %}
+    </div>
 
+    <div class="subsection-title">Mathematical Contradictions</div>
     {% if n_contradictions == 0 %}
-    <div class="badge badge-ok" style="font-size:0.9em;padding:4px 12px">
-      No cross-method mathematical contradictions detected.
-    </div>
+    <div class="badge badge-ok" style="font-size:0.9em;padding:5px 14px">&#10003; No cross-method mathematical contradictions detected.</div>
     {% else %}
-    <div class="badge badge-err" style="font-size:0.9em;padding:4px 12px;margin-bottom:12px">
-      {{ n_contradictions }} contradiction{{ "s" if n_contradictions != 1 else "" }} detected
-    </div>
-    <div class="meta">
-      Contradictions do not determine which solver is wrong; they are flagged for
-      manual review. Types: <em>feasibility</em> (one solver proves infeasible while
-      another has a valid solution), <em>bound_violation</em> (dual bound from one
-      solver exceeds primal bound from another), <em>objective_mismatch</em>
-      (two optimal claims with disjoint valid bound intervals).
-    </div>
-
+    <div class="badge badge-err" style="font-size:0.9em;padding:5px 14px;margin-bottom:12px">{{ n_contradictions }} contradiction{{ "s" if n_contradictions != 1 else "" }} detected</div>
     <div style="overflow-x:auto">
     <table class="contrad-table">
-      <thead>
-        <tr>
-          <th>Instance</th>
-          <th>Type</th>
-          <th>Details</th>
-        </tr>
-      </thead>
+      <thead><tr><th>Instance</th><th>Type</th><th>Details</th></tr></thead>
       <tbody>
       {% for c in contradictions %}
         <tr>
           <td><code>{{ c.instance_id }}</code></td>
-          <td>
-            <span class="type-badge type-{{ c.type }}">{{ c.type }}</span>
-          </td>
-          <td style="max-width:520px">{{ c.details }}</td>
+          <td><span class="type-badge type-{{ c.type }}">{{ c.type }}</span></td>
+          <td style="max-width:500px">{{ c.details }}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -515,32 +396,20 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
     {% endif %}
 
     {% if perf_changes %}
-    <h2 style="margin-top:24px">Performance Regressions / Improvements</h2>
+    <div class="subsection-title" style="margin-top:24px">Performance Changes vs Historical Revisions</div>
     {% for pc in perf_changes %}
-    <div style="margin-bottom:14px">
-      <strong>{{ pc.comparison }}</strong>:
-      {% if pc.n_regressions > 0 %}
-        <span class="badge badge-err">{{ pc.n_regressions }} regression{{ "s" if pc.n_regressions != 1 else "" }}</span>
-      {% endif %}
-      {% if pc.n_improvements > 0 %}
-        <span class="badge badge-ok">+{{ pc.n_improvements }} improvement{{ "s" if pc.n_improvements != 1 else "" }}</span>
-      {% endif %}
-      {% if pc.n_regressions == 0 and pc.n_improvements == 0 %}
-        <span class="badge badge-info">no change</span>
-      {% endif %}
-      {% for mid, m in pc.per_method.items() %}
-        {% if m.delta != 0 %}
-        <span class="badge {% if m.delta > 0 %}badge-ok{% else %}badge-err{% endif %}">
-          {{ method_name(mid) }}: {{ "+" if m.delta > 0 else "" }}{{ m.delta }}
-        </span>
-        {% endif %}
-      {% endfor %}
+    <div style="margin-bottom:12px">
+      <strong>{{ pc.comparison }}:</strong>
+      {% if pc.n_regressions > 0 %}<span class="badge badge-err">{{ pc.n_regressions }} regression{{ "s" if pc.n_regressions != 1 else "" }}</span>{% endif %}
+      {% if pc.n_improvements > 0 %}<span class="badge badge-ok">+{{ pc.n_improvements }} improvement{{ "s" if pc.n_improvements != 1 else "" }}</span>{% endif %}
+      {% if pc.n_regressions == 0 and pc.n_improvements == 0 %}<span class="badge badge-info">no change</span>{% endif %}
+      {% for mid, m in pc.per_method.items() %}{% if m.delta != 0 %}<span class="badge {{ 'badge-ok' if m.delta > 0 else 'badge-err' }}">{{ method_name(mid) }}: {{ '+' if m.delta > 0 else '' }}{{ m.delta }}</span>{% endif %}{% endfor %}
     </div>
     {% endfor %}
     {% endif %}
 
     {% if failures and failures.get('by_termination') %}
-    <h2 style="margin-top:24px">Termination Breakdown (latest campaign)</h2>
+    <div class="subsection-title" style="margin-top:24px">Termination Breakdown (latest campaign)</div>
     <table class="fail-table" style="max-width:420px">
       <thead><tr><th>Termination</th><th>Count</th></tr></thead>
       <tbody>
@@ -553,509 +422,99 @@ h2{font-size:1.15em;font-weight:600;margin:0 0 14px;color:#2c5282;
   </div>
 </div>
 
-<!-- ── Instance table ──────────────────────────────────────────────────────── -->
 <div class="section" id="instances">
   <div class="card">
-    <h2>Instance Results</h2>
-    <div class="meta">
-      Click column headers to sort. Filter by text, status or method.
-      Times shown in seconds; gap = relative gap (None = unavailable).
-      Download the full CSV for programmatic analysis.
-    </div>
-
+    <div class="section-title">Instance Results</div>
+    <div class="meta">Click column headers to sort. Filter by text, status, method or family.</div>
     <div class="tbl-controls">
-      <input id="tbl-filter" type="search" placeholder="Search instance ID…">
+      <input id="tbl-filter" type="search" placeholder="Search instance ID&hellip;">
+      <select id="tbl-family"><option value="">All families</option></select>
       <select id="tbl-status">
         <option value="">All statuses</option>
-        {% for s in unique_statuses %}
-        <option value="{{ s }}">{{ s }}</option>
-        {% endfor %}
+        {% for s in unique_statuses %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
       </select>
       <select id="tbl-method">
         <option value="">All methods</option>
-        {% for m in unique_methods %}
-        <option value="{{ m }}">{{ method_name(m) }}</option>
-        {% endfor %}
+        {% for m in unique_methods %}<option value="{{ m }}">{{ method_name(m) }}</option>{% endfor %}
       </select>
-      <a class="dl-btn" id="tbl-csv-btn" href="#" onclick="downloadTableCSV();return false">
-        ⬇ Download CSV
-      </a>
+      <a class="dl-btn" href="#" onclick="downloadTableCSV();return false">&#11015; CSV</a>
     </div>
-
     <div style="overflow-x:auto">
     <table class="inst-table">
-      <thead>
-        <tr>
-          <th data-col="instance_id">Instance</th>
-          <th data-col="method">Method</th>
-          <th data-col="status">Status</th>
-          <th data-col="termination">Termination</th>
-          <th data-col="wall_time_s">Time (s)</th>
-          <th data-col="nodes">Nodes</th>
-          <th data-col="gap">Gap</th>
-          <th data-col="best_lb" title="Best proven lower bound across all methods (native obj sense)">Best LB</th>
-          <th data-col="best_ub" title="Best primal solution across all methods (native obj sense)">Best UB</th>
-          <th data-col="notes">Notes</th>
-        </tr>
-      </thead>
+      <thead><tr>
+        <th data-col="instance_id">Instance</th>
+        <th data-col="method">Method</th>
+        <th data-col="status">Status</th>
+        <th data-col="termination">Termination</th>
+        <th data-col="wall_time_s">Time (s)</th>
+        <th data-col="nodes">Nodes</th>
+        <th data-col="gap">Gap</th>
+        <th data-col="best_lb" title="Best proven lower bound">Best LB</th>
+        <th data-col="best_ub" title="Best primal incumbent">Best UB</th>
+        <th data-col="notes">Notes</th>
+      </tr></thead>
       <tbody id="tbl-body"></tbody>
     </table>
     </div>
-
     <div class="pager">
-      <button id="tbl-prev" onclick="changePage(-1)">&#8592; Prev</button>
+      <button id="tbl-prev" onclick="changePage(-1)">&larr; Prev</button>
       <span id="tbl-info"></span>
-      <button id="tbl-next" onclick="changePage(1)">Next &#8594;</button>
+      <button id="tbl-next" onclick="changePage(1)">Next &rarr;</button>
     </div>
-  </div>
-</div>
-
-{% endif %}{# end has_data #}
-
-<!-- ── Error analysis ─────────────────────────────────────────────────────── -->
-{% if has_data %}
-<div class="section" id="error-analysis">
-  <div class="card">
-    <h2>Error Analysis &amp; Proposed Actions</h2>
-    <p class="meta">
-      Errors observed in the idol B&amp;P runs, categorised by root cause.
-      The common-subset ECDF above excludes these instances entirely.
-    </p>
-    <table class="fail-table" style="margin-top:12px">
-      <thead><tr>
-        <th>Category</th><th>Count</th><th>Instances</th><th>Owner</th><th>Proposed action</th>
-      </tr></thead>
-      <tbody>
-        <tr>
-          <td><strong>DEC/LP: constraint name contains <code>;</code></strong></td>
-          <td>~16</td>
-          <td><code>cuttingstock</code>, <code>cpmp</code>, <code>gap</code> families</td>
-          <td><span class="badge badge-info">Repo</span></td>
-          <td>
-            CPLEX truncates constraint names at <code>;</code> when reading LP files
-            (treats it as a terminator).  The DEC file uses the full name; idol's lookup
-            fails.  Fix: pre-process LP/DEC pairs to rename constraints, removing
-            <code>;</code>.  Alternatively, replace with the GLP/MPS reader which
-            preserves names.  <em>Affects all 5 methods that use idol's LP reader
-            (cplex-direct is unaffected).</em>
-          </td>
-        </tr>
-        <tr>
-          <td><strong>DEC: constraint name mismatch</strong></td>
-          <td>~10</td>
-          <td><code>hlp</code> (demand_*), <code>clp</code> (regionGe)</td>
-          <td><span class="badge badge-info">Repo</span></td>
-          <td>
-            LP constraint names differ between what CPLEX parsed and what the DEC file
-            lists.  Likely a generation-time naming convention mismatch.  Fix: audit
-            and re-generate the affected DEC files, or add a name-normalisation step in
-            the staging script.
-          </td>
-        </tr>
-        <tr>
-          <td><strong>DEC: linking variables not caught by pre-filter</strong></td>
-          <td>3</td>
-          <td><code>clp_BR3_74</code>, <code>lotsizing_K0214321</code>, <code>clp_BR2_66</code></td>
-          <td><span class="badge badge-info">Repo</span></td>
-          <td>
-            Our filter only checked variable-based DEC format; these constraint-based DECs
-            have implicit linking variables.  Fix: remove these 3 instances from
-            <code>manifest.csv</code> (run <code>./setup.sh</code> again).
-          </td>
-        </tr>
-        <tr>
-          <td><strong>DEC/clp: <code>boundsL</code> not in LP</strong></td>
-          <td>4</td>
-          <td><code>clp_BR2_41, BR3_12</code> and similar</td>
-          <td><span class="badge badge-warn">idol team</span></td>
-          <td>
-            GCG decomposes variable bounds as explicit constraints (<code>boundsL(x)</code>)
-            in the DEC file, but idol's LP reader adds bounds as variable attributes, not
-            named constraints.  idol could either ignore unknown DEC constraint names
-            (treating them as master), or the LP reader could expose bound constraints
-            under a canonical name.
-          </td>
-        </tr>
-        <tr>
-          <td><strong>DEC: duplicate constraint name</strong></td>
-          <td>4</td>
-          <td><code>clp_BR2_42</code>, <code>clp_BR3_73</code></td>
-          <td><span class="badge badge-info">Repo</span></td>
-          <td>
-            DEC file lists the same constraint name in two blocks.  Fix: deduplicate
-            or remove these 2 instances from the manifest.
-          </td>
-        </tr>
-        <tr>
-          <td><strong>DEC: empty block</strong></td>
-          <td>1</td>
-          <td>One instance with 178 blocks</td>
-          <td><span class="badge badge-warn">idol team</span></td>
-          <td>
-            idol cannot represent an empty block in its Dantzig-Wolfe formulation.
-            This is a robustness issue in the DEC parser; idol could skip empty blocks
-            or raise a more informative diagnostic.
-          </td>
-        </tr>
-        <tr>
-          <td><strong>idol: Ray/infeasibility certificate unavailable</strong></td>
-          <td>~17</td>
-          <td><code>job-shop-scheduling</code> family (all 6 instances)</td>
-          <td><span class="badge badge-warn">idol team</span></td>
-          <td>
-            idol requests an infeasibility ray from CPLEX during MIP solving.  CPLEX
-            only provides rays for LP; MIP infeasibility certificates require a different
-            API (<code>IloCplex::dualFarkas</code> after re-solving the LP relaxation, or
-            ignoring and reporting infeasible without a certificate).  idol should guard
-            this call with a MIP/LP check.
-          </td>
-        </tr>
-        <tr>
-          <td><strong>CPLEX exceptions (singular basis, dual unbounded)</strong></td>
-          <td>2</td>
-          <td>Isolated instances</td>
-          <td><span class="badge badge-warn">idol team</span></td>
-          <td>
-            CPLEX Error 1256 (basis singular) and Error 1265 (dual unbounded ray) are
-            propagated as uncaught exceptions out of the idol B&amp;P loop.  idol should
-            catch <code>IloException</code> at the solve boundary and record the instance
-            as infeasible/unknown rather than crashing.
-          </td>
-        </tr>
-        <tr>
-          <td><strong>LP file is MPS format with <code>.lp</code> extension</strong></td>
-          <td>2</td>
-          <td><code>fcnet_p80x400</code>, <code>fcnet_p80x200</code></td>
-          <td><span class="badge badge-info">Repo</span></td>
-          <td>
-            Source files from Striplib use <code>*</code> comments and <code>ENDATA</code>
-            (MPS syntax) despite the <code>.lp</code> extension.  CPLEX rejects them.
-            Fix: remove these instances from <code>manifest.csv</code> or convert to
-            valid LP format.
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</div>
-{% endif %}
-
-<!-- ── Downloads ──────────────────────────────────────────────────────────── -->
-<div class="section" id="limitations">
-  <div class="card">
-    <h2>Known Limitations &amp; Instance Notes</h2>
-    <p class="meta">
-      These are structural properties of the benchmark dataset and adapter implementations,
-      not performance results. They are fixed and documented here for scientific transparency.
-    </p>
-    <table class="fail-table" style="margin-top:12px">
-      <thead><tr>
-        <th>Scope</th><th>Affected</th><th>Methods</th><th>Reason</th>
-      </tr></thead>
-      <tbody>
-        <tr>
-          <td>7 <code>clp</code> instances</td>
-          <td><code>BR2_41, BR2_42, BR2_66, BR3_12, BR3_42, BR3_73, BR3_74</code></td>
-          <td>idol-bap-bare, idol-bap-recommended</td>
-          <td>
-            Decomposition files list <code>boundsL(x)</code> variable-bound constraints
-            that are not present as named constraints in the LP file.
-            idol's DEC parser rejects unknown constraint names; GCG and CPLEX are unaffected.
-            Results: <code>error/crash</code> for both idol B&amp;P variants.
-          </td>
-        </tr>
-        <tr>
-          <td>idol B&amp;P — recommended config</td>
-          <td>All</td>
-          <td>idol-bap-recommended</td>
-          <td>
-            Uses the official preset from idol's codex branch
-            (Wentges stabilisation ρ=0.4, as defined in <code>idol::Parameters::recommended()</code>
-            or equivalent).
-            The exact effective configuration is recorded per campaign in <code>campaign_meta.json</code>.
-          </td>
-        </tr>
-        <tr>
-          <td>Coluna — branching crash</td>
-          <td>Subset of instances (depends on LP relaxation tightness)</td>
-          <td>coluna</td>
-          <td>
-            Coluna 0.8.2 (latest stable) has an incomplete branching implementation:
-            <code>candidates_selection</code> in <code>Branching.jl</code> raises
-            an unconditional <code>error("Error")</code> when the extended solution is
-            <code>Nothing</code> (i.e., column generation fails to produce a solution
-            at a B&amp;B node).  This is a Coluna internal limitation marked as a TODO
-            in its source; it is not an adapter issue.
-            Affected runs are recorded as <code>error/crash</code>.
-          </td>
-        </tr>
-      </tbody>
-    </table>
   </div>
 </div>
 
 <div class="section" id="downloads">
   <div class="card">
-    <h2>Downloads &amp; Metadata</h2>
-    {% if has_data %}
+    <div class="section-title">Downloads &amp; Metadata</div>
     <div class="dl-links" style="margin-bottom:16px">
       <a href="data/analysis_latest.json">analysis_latest.json</a>
       <a href="data/contradiction_report.json">contradiction_report.json</a>
     </div>
     <div class="meta">
-      <strong>Dataset:</strong> MILP / Striplib branch-and-price benchmark &nbsp;|&nbsp;
+      <strong>Benchmark:</strong> MILP / Striplib branch-and-price &nbsp;|&nbsp;
       <strong>Methods:</strong>
-      {% for m in methods %}
-        <span class="badge badge-info">{{ method_name(m) }}</span>
-      {% endfor %}
+      {% for m in methods %}<span class="badge badge-info">{{ method_name(m) }}</span>{% endfor %}
       <br>
       <strong>Time limit:</strong> 3600 s &nbsp;|&nbsp;
       <strong>Memory limit:</strong> 10 GB &nbsp;|&nbsp;
       <strong>Threads:</strong> 1 &nbsp;|&nbsp;
       <strong>Rel. gap tolerance:</strong> 1e-4
     </div>
-    {% else %}
-    <p class="meta">No data available yet.</p>
-    {% endif %}
-    <div class="meta" style="margin-top:12px;font-size:0.78em">
+    <div class="meta" style="margin-top:10px;font-size:0.78em">
       Generated {{ generated_at }}.
       Source: <a href="https://github.com/hlefebvr/idol-benchmark">hlefebvr/idol-benchmark</a>.
-      No secrets, raw logs, solver licenses or private paths are published.
     </div>
   </div>
 </div>
 
-</div>{# /container #}
+{% endif %}{# end has_data #}
+</div>
 
-<!-- ════════════════════════════════════════════════════════════════════════
-     JavaScript
-     ════════════════════════════════════════════════════════════════════════ -->
 <script>
-/* ── ECDF tab switching ──────────────────────────────────────────────────── */
-function switchEcdfTab(id, btn) {
-  var root = document.getElementById('ecdf');
-  if (!root) return;
-  root.querySelectorAll('.tab-panel').forEach(function(el) {
-    el.classList.remove('active');
-  });
-  root.querySelectorAll('.tab-btn').forEach(function(el) {
-    el.classList.remove('active');
-  });
-  var panel = document.getElementById('ecdf-tab-' + id);
-  if (panel) {
-    panel.classList.add('active');
-    // Resize Plotly chart after showing (required when parent was display:none).
-    var plots = panel.querySelectorAll('.js-plotly-plot');
-    plots.forEach(function(p) {
-      if (window.Plotly) Plotly.Plots.resize(p);
-    });
-  }
-  if (btn) btn.classList.add('active');
-}
-
-/* ── Version-comparison tab switching ────────────────────────────────────── */
-function switchVersionTab(id, btn) {
-  var root = document.getElementById('version-ecdf');
-  if (!root) return;
-  root.querySelectorAll('.version-tab-panel').forEach(function(el) {
-    el.classList.remove('active');
-  });
-  root.querySelectorAll('.tab-btn').forEach(function(el) {
-    el.classList.remove('active');
-  });
-  var panel = document.getElementById('version-tab-' + id);
-  if (panel) {
-    panel.classList.add('active');
-    var plots = panel.querySelectorAll('.js-plotly-plot');
-    plots.forEach(function(p) {
-      if (window.Plotly) Plotly.Plots.resize(p);
-    });
-  }
-  if (btn) btn.classList.add('active');
-}
-
-/* ── Common subset toggle ────────────────────────────────────────────────── */
-function toggleCommonSubset() {
-  var on = document.getElementById('ecdf-common-toggle').checked;
-  document.querySelectorAll('.ecdf-full').forEach(function(el) {
-    el.style.display = on ? 'none' : '';
-  });
-  document.querySelectorAll('.ecdf-common').forEach(function(el) {
-    el.style.display = on ? '' : 'none';
-    if (on) {
-      el.querySelectorAll('.js-plotly-plot').forEach(function(p) {
-        if (window.Plotly) Plotly.Plots.resize(p);
-      });
-    }
-  });
-}
-
-/* ── Scatter pair selector ───────────────────────────────────────────────── */
-function showScatterPair(id) {
-  document.querySelectorAll('.scatter-panel').forEach(function(el) {
-    el.style.display = 'none';
-  });
-  var panel = document.getElementById('scatter-' + id);
-  if (panel) {
-    panel.style.display = 'block';
-    var plots = panel.querySelectorAll('.js-plotly-plot');
-    plots.forEach(function(p) {
-      if (window.Plotly) Plotly.Plots.resize(p);
-    });
-  }
-}
-
-// Show first scatter pair on load.
-(function() {
-  var sel = document.getElementById('scatter-sel');
-  if (sel && sel.options.length > 0) {
-    showScatterPair(sel.options[0].value);
-  }
-})();
-
-/* ── Instance table ──────────────────────────────────────────────────────── */
-(function() {
-  var allRows = {{ inst_json | safe }};
-  var PAGE_SIZE = 50;
-  var page = 0;
-  var filtered = allRows.slice();
-  var sortCol  = null;
-  var sortAsc  = true;
-
-  var STATUS_BG = {
-    optimal:    'st-optimal',
-    infeasible: 'st-infeasible',
-    feasible:   'st-feasible',
-    unknown:    'st-unknown',
-    error:      'st-error',
-    missing:    'st-missing',
-  };
-
-  function fmt(v, digits) {
-    if (v === null || v === undefined) return '—';
-    if (typeof v === 'number') return digits !== undefined ? v.toFixed(digits) : String(v);
-    return String(v);
-  }
-
-  function fmtBound(v) {
-    if (v === null || v === undefined) return '—';
-    if (!isFinite(v)) return v > 0 ? '+∞' : '−∞';
-    if (Math.abs(v) >= 1e6) return v.toExponential(3);
-    return v.toFixed(2);
-  }
-
-  function applyFilter() {
-    var text   = document.getElementById('tbl-filter').value.toLowerCase();
-    var status = document.getElementById('tbl-status').value;
-    var method = document.getElementById('tbl-method').value;
-    filtered = allRows.filter(function(r) {
-      return (text === '' || r.instance_id.toLowerCase().indexOf(text) >= 0)
-          && (status === '' || r.status === status)
-          && (method === '' || r.method_id === method);
-    });
-    page = 0;
-    render();
-  }
-
-  function applySort(col) {
-    if (sortCol === col) { sortAsc = !sortAsc; }
-    else { sortCol = col; sortAsc = true; }
-    filtered.sort(function(a, b) {
-      var va = a[col], vb = b[col];
-      if (va === null || va === undefined) va = sortAsc ? Infinity : -Infinity;
-      if (vb === null || vb === undefined) vb = sortAsc ? Infinity : -Infinity;
-      if (va < vb) return sortAsc ? -1 :  1;
-      if (va > vb) return sortAsc ?  1 : -1;
-      return 0;
-    });
-    document.querySelectorAll('.inst-table th').forEach(function(th) {
-      th.classList.remove('sort-asc', 'sort-desc');
-    });
-    var th = document.querySelector('.inst-table th[data-col="' + col + '"]');
-    if (th) th.classList.add(sortAsc ? 'sort-asc' : 'sort-desc');
-    render();
-  }
-
-  function render() {
-    var start = page * PAGE_SIZE;
-    var slice = filtered.slice(start, start + PAGE_SIZE);
-    var tbody = document.getElementById('tbl-body');
-    if (!tbody) return;
-    tbody.innerHTML = slice.map(function(r) {
-      var cls = STATUS_BG[r.status] || '';
-      return '<tr class="' + cls + '">'
-        + '<td><code>' + r.instance_id + '</code></td>'
-        + '<td>' + r.method + '</td>'
-        + '<td>' + r.status + '</td>'
-        + '<td>' + r.termination + '</td>'
-        + '<td style="text-align:right">' + fmt(r.wall_time_s, 2) + '</td>'
-        + '<td style="text-align:right">' + fmt(r.nodes) + '</td>'
-        + '<td style="text-align:right">' + fmt(r.gap, 4) + '</td>'
-        + '<td style="text-align:right">' + fmtBound(r.best_lb) + '</td>'
-        + '<td style="text-align:right">' + fmtBound(r.best_ub) + '</td>'
-        + '<td style="font-size:0.82em;color:#666;max-width:260px">'
-            + (r.notes || '') + '</td>'
-        + '</tr>';
-    }).join('');
-
-    var end = Math.min(start + PAGE_SIZE, filtered.length);
-    document.getElementById('tbl-info').textContent =
-      filtered.length === 0 ? 'No rows' :
-      'Rows ' + (start + 1) + '–' + end + ' of ' + filtered.length;
-    document.getElementById('tbl-prev').disabled = page === 0;
-    document.getElementById('tbl-next').disabled = end >= filtered.length;
-  }
-
-  window.changePage = function(dir) { page += dir; render(); };
-
-  // Wire filter inputs.
-  ['tbl-filter', 'tbl-status', 'tbl-method'].forEach(function(id) {
-    var el = document.getElementById(id);
-    if (el) el.addEventListener('input', applyFilter);
-    if (el) el.addEventListener('change', applyFilter);
-  });
-
-  // Wire sort headers.
-  document.querySelectorAll('.inst-table th[data-col]').forEach(function(th) {
-    th.addEventListener('click', function() { applySort(this.dataset.col); });
-  });
-
+function toggleFullStats(el){var w=document.getElementById('full-stats-wrap');if(!w)return;var o=w.style.display!=='none';w.style.display=o?'none':'block';el.textContent=o?'▶ Show full statistics':'▼ Hide full statistics';}
+function switchEcdfTab(id,btn){var r=document.getElementById('performance');if(!r)return;r.querySelectorAll('.tab-panel').forEach(function(e){e.classList.remove('active')});r.querySelectorAll('.tab-btn').forEach(function(e){e.classList.remove('active')});var p=document.getElementById('ecdf-tab-'+id);if(p){p.classList.add('active');p.querySelectorAll('.js-plotly-plot').forEach(function(pl){if(window.Plotly)Plotly.Plots.resize(pl)});}if(btn)btn.classList.add('active');}
+function switchVersionTab(id,btn){var r=document.getElementById('versions');if(!r)return;r.querySelectorAll('.version-tab-panel').forEach(function(e){e.classList.remove('active')});r.querySelectorAll('.tab-btn').forEach(function(e){e.classList.remove('active')});var p=document.getElementById('version-tab-'+id);if(p){p.classList.add('active');p.querySelectorAll('.js-plotly-plot').forEach(function(pl){if(window.Plotly)Plotly.Plots.resize(pl)});}if(btn)btn.classList.add('active');}
+function showScatterPair(id){document.querySelectorAll('.scatter-panel').forEach(function(e){e.style.display='none'});var p=document.getElementById('scatter-'+id);if(p){p.style.display='block';p.querySelectorAll('.js-plotly-plot').forEach(function(pl){if(window.Plotly)Plotly.Plots.resize(pl)});}}
+(function(){var sel=document.getElementById('scatter-sel');if(sel&&sel.options.length>0)showScatterPair(sel.options[0].value);})();
+(function(){var secs=['overview','performance','versions','correctness','instances','downloads'];var links={};secs.forEach(function(id){var a=document.querySelector('.subnav a[href="#'+id+'"]');if(a)links[id]=a;});function update(){var sy=window.scrollY+120;var cur=secs[0];secs.forEach(function(id){var el=document.getElementById(id);if(el&&el.offsetTop<=sy)cur=id;});Object.keys(links).forEach(function(id){links[id].classList.toggle('active',id===cur);});}window.addEventListener('scroll',update,{passive:true});update();})();
+(function(){
+  var allRows={{ inst_json | safe }};
+  var PAGE_SIZE=50,page=0,filtered=allRows.slice(),sortCol=null,sortAsc=true;
+  var famSel=document.getElementById('tbl-family');
+  if(famSel){var fams={};allRows.forEach(function(r){var p=r.instance_id.split('_');if(p.length>=2)fams[p[1]]=1;});Object.keys(fams).sort().forEach(function(f){var o=document.createElement('option');o.value=f;o.textContent=f;famSel.appendChild(o);});}
+  var SBG={optimal:'st-optimal',infeasible:'st-infeasible',feasible:'st-feasible',unknown:'st-unknown',error:'st-error',missing:'st-missing'};
+  function fmt(v,d){if(v==null)return'—';if(typeof v==='number')return d!==undefined?v.toFixed(d):String(v);return String(v);}
+  function fmtB(v){if(v==null)return'—';if(!isFinite(v))return v>0?'+∞':'−∞';if(Math.abs(v)>=1e6)return v.toExponential(3);return v.toFixed(2);}
+  function applyFilter(){var t=document.getElementById('tbl-filter').value.toLowerCase();var s=document.getElementById('tbl-status').value;var m=document.getElementById('tbl-method').value;var f=famSel?famSel.value:'';filtered=allRows.filter(function(r){var fam=r.instance_id.split('_')[1]||'';return(t===''||r.instance_id.toLowerCase().indexOf(t)>=0)&&(s===''||r.status===s)&&(m===''||r.method_id===m)&&(f===''||fam===f);});page=0;render();}
+  function applySort(col){if(sortCol===col)sortAsc=!sortAsc;else{sortCol=col;sortAsc=true;}filtered.sort(function(a,b){var va=a[col],vb=b[col];if(va==null)va=sortAsc?Infinity:-Infinity;if(vb==null)vb=sortAsc?Infinity:-Infinity;if(va<vb)return sortAsc?-1:1;if(va>vb)return sortAsc?1:-1;return 0;});document.querySelectorAll('.inst-table th').forEach(function(th){th.classList.remove('sort-asc','sort-desc');});var th=document.querySelector('.inst-table th[data-col="'+col+'"]');if(th)th.classList.add(sortAsc?'sort-asc':'sort-desc');render();}
+  function render(){var start=page*PAGE_SIZE;var slice=filtered.slice(start,start+PAGE_SIZE);var tbody=document.getElementById('tbl-body');if(!tbody)return;tbody.innerHTML=slice.map(function(r){var cls=SBG[r.status]||'';return'<tr class="'+cls+'"><td><code style="font-size:0.9em">'+r.instance_id+'</code></td><td>'+r.method+'</td><td>'+r.status+'</td><td>'+r.termination+'</td><td style="text-align:right">'+fmt(r.wall_time_s,2)+'</td><td style="text-align:right">'+fmt(r.nodes)+'</td><td style="text-align:right">'+fmt(r.gap,4)+'</td><td style="text-align:right">'+fmtB(r.best_lb)+'</td><td style="text-align:right">'+fmtB(r.best_ub)+'</td><td style="font-size:0.80em;color:#64748B;max-width:240px">'+(r.notes||'')+'</td></tr>';}).join('');var end=Math.min(start+PAGE_SIZE,filtered.length);document.getElementById('tbl-info').textContent=filtered.length===0?'No rows':'Rows '+(start+1)+'–'+end+' of '+filtered.length;document.getElementById('tbl-prev').disabled=page===0;document.getElementById('tbl-next').disabled=end>=filtered.length;}
+  window.changePage=function(dir){page+=dir;render();};
+  ['tbl-filter','tbl-status','tbl-method','tbl-family'].forEach(function(id){var el=document.getElementById(id);if(el){el.addEventListener('input',applyFilter);el.addEventListener('change',applyFilter);}});
+  document.querySelectorAll('.inst-table th[data-col]').forEach(function(th){th.addEventListener('click',function(){applySort(this.dataset.col);});});
   render();
 })();
-
-/* ── CSV download for visible filtered rows ───────────────────────────────── */
-function downloadTableCSV() {
-  var allRows = {{ inst_json | safe }};
-  var text   = document.getElementById('tbl-filter').value.toLowerCase();
-  var status = document.getElementById('tbl-status').value;
-  var method = document.getElementById('tbl-method').value;
-  var rows = allRows.filter(function(r) {
-    return (text === '' || r.instance_id.toLowerCase().indexOf(text) >= 0)
-        && (status === '' || r.status === status)
-        && (method === '' || r.method_id === method);
-  });
-
-  var cols = ['instance_id','method_id','status','termination',
-              'wall_time_s','nodes','gap','notes'];
-  var csv = cols.join(',') + '\n'
-    + rows.map(function(r) {
-        return cols.map(function(c) {
-          var v = r[c];
-          if (v === null || v === undefined) return '';
-          v = String(v);
-          if (v.indexOf(',') >= 0 || v.indexOf('"') >= 0 || v.indexOf('\n') >= 0)
-            v = '"' + v.replace(/"/g,'""') + '"';
-          return v;
-        }).join(',');
-      }).join('\n');
-
-  var blob = new Blob([csv], {type: 'text/csv'});
-  var url  = URL.createObjectURL(blob);
-  var a    = document.createElement('a');
-  a.href = url; a.download = 'instance_results.csv';
-  a.click();
-  URL.revokeObjectURL(url);
-}
+function downloadTableCSV(){var allRows={{ inst_json | safe }};var t=document.getElementById('tbl-filter').value.toLowerCase();var s=document.getElementById('tbl-status').value;var m=document.getElementById('tbl-method').value;var rows=allRows.filter(function(r){return(t===''||r.instance_id.toLowerCase().indexOf(t)>=0)&&(s===''||r.status===s)&&(m===''||r.method_id===m);});var cols=['instance_id','method_id','status','termination','wall_time_s','nodes','gap','notes'];var csv=cols.join(',')+'\n'+rows.map(function(r){return cols.map(function(c){var v=r[c];if(v==null)return'';v=String(v);if(v.indexOf(',')>=0||v.indexOf('"')>=0||v.indexOf('\n')>=0)v='"'+v.replace(/"/g,'""')+'"';return v;}).join(',');}).join('\n');var blob=new Blob([csv],{type:'text/csv'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download='instance_results.csv';a.click();URL.revokeObjectURL(url);}
 </script>
 </body>
 </html>

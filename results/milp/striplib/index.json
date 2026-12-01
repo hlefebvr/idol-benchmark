@@ -10,7 +10,7 @@
       "requested_ref": "",
       "benchmark_sha": "",
       "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
-      "import_timestamp": "2026-12-01T14:10:54.724487Z",
+      "import_timestamp": "2026-12-01T19:14:52.833140Z",
       "run_date": "2026-11-28",
       "complete": true,
       "n_planned": 290,
@@ -37,7 +37,7 @@
       "requested_ref": "",
       "benchmark_sha": "",
       "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
-      "import_timestamp": "2026-12-01T14:10:54.735264Z",
+      "import_timestamp": "2026-12-01T19:14:52.865091Z",
       "run_date": "2026-11-30",
       "complete": true,
       "n_planned": 290,
@@ -64,7 +64,7 @@
       "requested_ref": "",
       "benchmark_sha": "",
       "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
-      "import_timestamp": "2026-12-01T14:10:54.743000Z",
+      "import_timestamp": "2026-12-01T19:14:52.884092Z",
       "run_date": "2026-11-28",
       "complete": true,
       "n_planned": 290,
@@ -92,7 +92,7 @@
   "refs_campaigns": [
     {
       "id": "refs_20261127_161713",
-      "import_timestamp": "2026-12-01T14:10:54.758978Z",
+      "import_timestamp": "2026-12-01T19:14:52.932031Z",
       "submitted_at": "2026-11-27T15:17:13.673059Z",
       "methods": [
         "cplex",

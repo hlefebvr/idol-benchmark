@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>idol benchmark &mdash; {{ title }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Fira Sans',system-ui,sans-serif;font-size:14px;background:#F5F7FB;color:#1E293B;line-height:1.55}
+a{color:#2F42FF;text-decoration:none}a:hover{text-decoration:underline}
+.topnav{background:#1E293B;padding:0 24px;display:flex;align-items:center;min-height:52px;flex-wrap:wrap;position:sticky;top:0;z-index:300}
+.nav-brand{font-weight:700;font-size:1.05em;padding:14px 20px 14px 0;margin-right:4px;white-space:nowrap}
+.nav-brand a{color:#fff}.nav-brand a:hover{color:#A5B4FC;text-decoration:none}
+.topnav .nav-links{display:flex;flex-wrap:wrap;flex:1}
+.topnav .nav-links a{color:#94A3B8;padding:16px 12px;font-size:0.86em;font-weight:500;border-bottom:2px solid transparent}
+.topnav .nav-links a:hover{color:#fff;text-decoration:none}
+.topnav .nav-links a.active{color:#fff;border-bottom-color:#2F42FF}
+.container{max-width:900px;margin:0 auto;padding:60px 20px;text-align:center}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:40px;display:inline-block;text-align:left;max-width:600px;width:100%}
+.meta{font-size:0.82em;color:#64748B;margin-top:16px}
+</style>
+</head>
+<body>
+<nav class="topnav">
+  <div class="nav-brand"><a href="index.html">idol benchmark</a></div>
+  <div class="nav-links">
+    <a href="index.html">MILP</a>
+    <a href="robust.html" class="{{ 'active' if title == 'Robust Optimization' else '' }}">Robust</a>
+    <a href="bilevel.html" class="{{ 'active' if title == 'Bilevel Optimization' else '' }}">Bilevel</a>
+    <a href="methodology.html">Methodology</a>
+    <a href="https://github.com/hlefebvr/idol" target="_blank">idol &#8599;</a>
+    <a href="https://github.com/hlefebvr/idol-benchmark" target="_blank">GitHub &#8599;</a>
+  </div>
+</nav>
+<div class="container">
+  <div class="card">
+    <h1 style="font-size:1.5em;font-weight:600;color:#1E293B;margin-bottom:12px">{{ title }}</h1>
+    <p style="color:#64748B;line-height:1.7;margin-bottom:20px">
+      Benchmarks for {{ title }} using idol are planned but not yet available.
+      Results will appear here once the corresponding campaigns have been designed and executed.
+    </p>
+    <p><a href="index.html">&larr; Back to MILP benchmark</a></p>
+    <div class="meta">Generated {{ generated_at }}</div>
+  </div>
+</div>
+</body>
+</html>

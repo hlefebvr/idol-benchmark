@@ -500,26 +500,6 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
                                             name_fn=main_method_name))
         divs["evolution"] = to_div(evolution_fig(analysis.get("release_evolution", [])))
 
-        # ── Common-subset ECDFs ───────────────────────────────────────────────
-        divs["common_ecdf_time"] = to_div(ecdf_fig(
-            analysis.get("common_ecdf_time", {}),
-            "ECDF — Wall Time (common subset)", default_log=True,
-            x_cap=TIME_LIMIT_S, name_fn=main_method_name,
-        ))
-        divs["common_ecdf_nodes"] = to_div(ecdf_fig(
-            analysis.get("common_ecdf_nodes", {}),
-            "ECDF — B&B Nodes (common subset)", default_log=True,
-            name_fn=main_method_name,
-        ))
-        mem_common = copy.deepcopy(analysis.get("common_ecdf_memory", {}))
-        for c in mem_common.get("curves", {}).values():
-            c["x"] = [v / (1024 ** 2) for v in c.get("x", [])]
-        divs["common_ecdf_memory"] = to_div(ecdf_fig(
-            mem_common,
-            "ECDF — Peak Memory (common subset)", default_log=False,
-            x_unit="Peak memory (MiB)", name_fn=main_method_name,
-        ))
-
         # ── Version-comparison ECDFs ──────────────────────────────────────────
         divs["version_ecdf_time"] = to_div(ecdf_fig(
             analysis.get("version_ecdf_time", {}),
@@ -678,7 +658,17 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
     n_planned = analysis.get("n_planned", analysis.get("denominator", 0))
     n_methods = analysis.get("n_methods", 1)
 
-    html = tmpl.render(
+    # Compute extra vars for the new overview dashboard
+    n_errors = sum(r["n_error"] for r in summary_rows
+                   if "idol-bap" in r["method_id"]) if summary_rows else 0
+    idol_summary = [r for r in summary_rows if "idol-bap" in r["method_id"]]
+    max_solved = max((r["n_solved"] for r in summary_rows), default=1) or 1
+
+    # Resource profile from analysis JSON
+    resource = analysis.get("resource_profile", {})
+    solver_versions = analysis.get("solver_versions", {})
+
+    shared_ctx = dict(
         has_data         = has_data,
         generated_at     = generated_at,
         campaign_id      = campaign_id,
@@ -688,6 +678,10 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         methods          = analysis.get("methods", []),
         refs_campaign_id = refs_id,
         summary_rows     = summary_rows,
+        idol_summary     = idol_summary,
+        all_rows         = summary_rows,
+        max_solved       = max_solved,
+        n_errors         = n_errors,
         divs             = divs,
         scatter_pairs    = scatter_pairs,
         ecdf_bp_excluded = ecdf_bp_excluded,
@@ -703,9 +697,12 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         n_found               = n_found,
         n_planned             = n_planned,
         n_methods             = n_methods,
-        common_subset_denom   = analysis.get("common_subset_denominator", 0),
         has_version_comparison = analysis.get("has_version_comparison", False),
+        resource         = resource,
+        solver_versions  = solver_versions,
     )
+
+    html = tmpl.render(**shared_ctx)
 
     if dry_run:
         print(f"[DRY RUN] Would write {site_dir}/index.html")
@@ -719,6 +716,17 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
     data_dir.mkdir(exist_ok=True)
 
     (site_dir / "index.html").write_text(html, encoding="utf-8")
+
+    # ── Secondary pages ───────────────────────────────────────────────────────
+    for name, title in [("robust", "Robust Optimization"),
+                        ("bilevel", "Bilevel Optimization")]:
+        tmpl_ph = env.get_template("placeholder.html")
+        ph_html = tmpl_ph.render(title=title, generated_at=generated_at)
+        (site_dir / f"{name}.html").write_text(ph_html, encoding="utf-8")
+
+    meth_tmpl = env.get_template("methodology.html")
+    meth_html = meth_tmpl.render(**shared_ctx)
+    (site_dir / "methodology.html").write_text(meth_html, encoding="utf-8")
 
     # Bundle Plotly JS from the installed package, with CDN fallback stub.
     try:

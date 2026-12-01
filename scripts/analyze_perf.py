@@ -504,50 +504,6 @@ def main() -> None:
         for mid, rows in rows_by_method.items()
     }
 
-    # ── Common subset: instances where every method ran without crash ─────────
-    # Included when: status not 'error' AND termination in {normal, time_limit}
-    # for ALL methods that have a result for that instance.
-    # Missing methods count as disqualifying (instance excluded).
-    # Computed over the MAIN dataset (idol latest + refs) only — the version
-    # overlay is a separate plot and shouldn't shrink the main common subset.
-    all_methods_set = set(methods)
-    rows_by_instance: dict[str, dict[str, ResultRow]] = defaultdict(dict)
-    for r in main_rows:
-        rows_by_instance[r.instance_id][r.method_id] = r
-
-    _clean = {Termination.NORMAL, Termination.TIME_LIMIT}
-    common_instances: set[str] = set()
-    for iid, by_method in rows_by_instance.items():
-        if all_methods_set <= set(by_method.keys()):   # all methods have a result
-            if all(r.status != Status.ERROR and r.termination in _clean
-                   for r in by_method.values()):
-                common_instances.add(iid)
-    common_denom = len(common_instances)
-    print(f"  Common subset (no crash, all methods): {common_denom}/{denominator} instances")
-
-    def ecdf_common(metric: str, excluded_methods: Optional[set] = None) -> dict:
-        excl = excluded_methods or set()
-        curves: dict[str, dict] = {}
-        for mid, rows in sorted(rows_by_method.items()):
-            if mid in excl:
-                continue
-            values = [
-                getattr(r, metric)
-                for r in rows
-                if r.instance_id in common_instances
-                and r.status in SOLVED_STATUSES
-                and getattr(r, metric) is not None
-            ]
-            n_solved = sum(1 for r in rows
-                          if r.instance_id in common_instances
-                          and r.status in SOLVED_STATUSES)
-            curves[mid] = {
-                **compute_ecdf(values, common_denom),
-                "n_solved":           n_solved,
-                "n_metric_available": len(values),
-            }
-        return curves
-
     # ── ECDF curves ───────────────────────────────────────────────────────────
     ecdf_time = {
         "unit":        "seconds",
@@ -585,27 +541,6 @@ def main() -> None:
         "denominator": denominator,
         "note":        "solved events with available peak_memory_bytes",
         "curves":      ecdf_for_metric(rows_by_method, "peak_memory_bytes", denominator),
-    }
-
-    # ── Common-subset ECDF curves ─────────────────────────────────────────────
-    common_ecdf_time = {
-        "unit": "seconds", "xlabel": "Wall time (s)",
-        "denominator": common_denom,
-        "note": (f"Common subset: {common_denom} instances where every method "
-                 "ran without crash (status≠error, termination∈{{normal,time_limit}})"),
-        "curves": ecdf_common("wall_time_s"),
-    }
-    common_ecdf_nodes = {
-        "unit": "nodes", "xlabel": "B&B nodes explored",
-        "denominator": common_denom,
-        "note": f"Common subset, N={common_denom}",
-        "curves": ecdf_common("nodes"),
-    }
-    common_ecdf_memory = {
-        "unit": "bytes", "xlabel": "Peak memory (bytes)",
-        "denominator": common_denom,
-        "note": f"Common subset, N={common_denom}",
-        "curves": ecdf_common("peak_memory_bytes"),
     }
 
     # ── Version-comparison ECDF: idol methods across campaigns ────────────────
@@ -681,10 +616,6 @@ def main() -> None:
         "ecdf_nodes":        ecdf_nodes,
         "ecdf_bp_iterations": ecdf_bp,
         "ecdf_memory":       ecdf_memory,
-        "common_subset_denominator": common_denom,
-        "common_ecdf_time":  common_ecdf_time,
-        "common_ecdf_nodes": common_ecdf_nodes,
-        "common_ecdf_memory": common_ecdf_memory,
         "has_version_comparison": True,  # section always shown; dashed overlays appear when comparison_rows non-empty
         "version_ecdf_time":  version_ecdf_time,
         "version_ecdf_nodes": version_ecdf_nodes,
