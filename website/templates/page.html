@@ -149,7 +149,6 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
   {% if has_version_comparison %}<a href="#versions">Versions</a>{% endif %}
   <a href="#correctness">Correctness</a>
   <a href="#instances">Instances</a>
-  <a href="#methodology">Methodology</a>
   <a href="#downloads">Downloads</a>
 </nav>
 {% endif %}
@@ -284,7 +283,7 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
 
 <div class="section" id="methods">
   <div class="card">
-    <div class="section-title">Methods &amp; Software Versions</div>
+    <div class="section-title">Methods, Software &amp; Methodology</div>
     <div class="meta">
       All methods solve the same set of MILP instances. External reference results (CPLEX,
       GCG, Coluna) are run once and reused across idol revisions while scientifically compatible.
@@ -368,6 +367,50 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
       <strong>Memory limit:</strong> 10 GB &nbsp;|&nbsp;
       <strong>Rel. gap tolerance:</strong> 1&thinsp;&times;&thinsp;10&sup4;
     </div>
+
+    <div class="subsection-title">Purpose &amp; Independence</div>
+    <p class="meta" style="line-height:1.7">
+      idol-benchmark independently monitors the computational performance of <a href="https://github.com/hlefebvr/idol">idol</a> across revisions.
+      It does not develop idol, nor rank external solvers as general-purpose tools.
+      External references are included for scientific context only.
+      The instance manifest is fixed and pinned with SHA-256 checksums; instances are not cherry-picked based on solver performance.
+      <strong>Current manifest: {{ denominator }} instances.</strong>
+    </p>
+
+    <div class="subsection-title">ECDF Definition</div>
+    <p class="meta" style="line-height:1.7">
+      For a fixed instance set <em>I</em> of <em>N</em> planned instances and method <em>m</em>:
+    </p>
+    <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;
+                font-family:ui-monospace,monospace;font-size:0.86em;margin:8px 0 12px">
+      F<sub>m</sub>(x) = (1/N) &times; &sum;<sub>i &isin; I</sub> 1{ m solved i AND resource(i, m) &le; x }
+    </div>
+    <p class="meta" style="line-height:1.7">
+      A <strong>solved event</strong> = proven optimality or proven infeasibility within tolerance.
+      Feasible-but-not-optimal, timeouts, crashes and missing results do <strong>not</strong> count.
+      The denominator is always N = |I|, independently of method or metric availability.
+      ECDFs are exact step functions; curves remain flat at the time cap.
+    </p>
+
+    <div class="subsection-title">Shifted Geometric Mean (SGM)</div>
+    <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;
+                font-family:ui-monospace,monospace;font-size:0.86em;margin:8px 0 12px">
+      SGM(S, s) = exp( (1/|S|) &times; &sum;<sub>i &isin; S</sub> log(t<sub>i</sub> + s) ) &minus; s,&nbsp;&nbsp; s = 1 s
+    </div>
+    <p class="meta">
+      Unsolved and crashed runs penalised as 3 600 s for arithmetic mean only; missing excluded.
+    </p>
+
+    <div class="subsection-title">Historical Retention</div>
+    <p class="meta" style="line-height:1.7">
+      Campaigns are ordered by submission date.
+      <em>Baseline</em> = first complete campaign (permanent).
+      <em>Previous</em> = last complete campaign before the current one.
+      <em>Latest</em> = most recent complete campaign.
+      Tagged releases are recorded permanently.
+      Incomplete campaigns are clearly labeled and excluded from definitive comparisons.
+      External reference results are run once and reused while scientifically compatible.
+    </p>
   </div>
 </div>
 
@@ -561,86 +604,6 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
   </div>
 </div>
 
-<div class="section" id="methodology">
-  <div class="card">
-    <div class="section-title">Methodology</div>
-
-    <div class="subsection-title">Purpose &amp; Independence</div>
-    <p class="meta" style="line-height:1.7">
-      <strong>idol-benchmark</strong> independently monitors the computational performance
-      of <a href="https://github.com/hlefebvr/idol">idol</a> across revisions.
-      It does not develop idol, nor rank external solvers as general-purpose tools.
-      External references are included for scientific context only.
-    </p>
-
-    <div class="subsection-title">Instance Set — MILP / Striplib</div>
-    <p class="meta" style="line-height:1.7">
-      Instances are drawn from <a href="https://striplib.or.rwth-aachen.de/" target="_blank">Striplib</a>,
-      a public collection of MILP instances with precomputed Dantzig-Wolfe decompositions.
-      The manifest is fixed and pinned with SHA-256 checksums on both LP and DEC files.
-      Instances are not cherry-picked based on solver performance.
-      <strong>Current manifest: {{ denominator }} instances.</strong>
-    </p>
-
-    <div class="subsection-title">Computational Settings</div>
-    <table class="meth-table" style="max-width:420px;margin-bottom:0">
-      <tbody>
-        <tr><td><strong>Time limit</strong></td><td>3 600 s per instance</td></tr>
-        <tr><td><strong>Memory limit</strong></td><td>10 GB</td></tr>
-        <tr><td><strong>Threads</strong></td><td>1</td></tr>
-        <tr><td><strong>Random seed</strong></td><td>0</td></tr>
-        <tr><td><strong>Relative gap tolerance</strong></td><td>1 &times; 10<sup>&minus;4</sup></td></tr>
-      </tbody>
-    </table>
-
-    <div class="subsection-title">ECDF Definition</div>
-    <p class="meta" style="line-height:1.7">
-      For a fixed instance set <em>I</em> of <em>N</em> planned instances and method <em>m</em>:
-    </p>
-    <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;
-                font-family:ui-monospace,monospace;font-size:0.86em;margin:8px 0 12px">
-      F<sub>m</sub>(x) = (1/N) &times; &sum;<sub>i &isin; I</sub> 1{ m solved i AND resource(i, m) &le; x }
-    </div>
-    <p class="meta" style="line-height:1.7">
-      A <strong>solved event</strong> = proven optimality or proven infeasibility within the declared tolerance.
-      Feasible-but-not-optimal, timeouts, crashes and missing results do <strong>not</strong> count.
-      The denominator is always N = |I|, independently of method or metric availability.
-      ECDFs are exact step functions; curves remain flat at the time cap.
-    </p>
-
-    <div class="subsection-title">Shifted Geometric Mean</div>
-    <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;
-                font-family:ui-monospace,monospace;font-size:0.86em;margin:8px 0 12px">
-      SGM(S, s) = exp( (1/|S|) &times; &sum;<sub>i &isin; S</sub> log(t<sub>i</sub> + s) ) &minus; s,&nbsp;&nbsp; s = 1 s
-    </div>
-    <p class="meta">
-      Unsolved and crashed runs penalised as 3 600 s for arithmetic mean only; missing excluded.
-    </p>
-
-    <div class="subsection-title">Correctness Monitoring</div>
-    <p class="meta" style="line-height:1.7">
-      Each method is compared against <strong>CPLEX direct</strong> (the reference) on instances
-      both solvers solved within the time limit. Three contradiction types are detected:
-      <em>feasibility</em> (one solver proves infeasible; the other has an incumbent),
-      <em>bound violation</em> (a proven dual bound exceeds a valid primal bound),
-      <em>objective mismatch</em> (two optimal claims with disjoint bound intervals).
-      A contradiction does not establish which solver is incorrect.
-      Numerical tolerance: scale-relative with slack = 1 &times; 10<sup>&minus;4</sup> &times; max(|lb|, |ub|, 1).
-    </p>
-
-    <div class="subsection-title">Historical Retention</div>
-    <p class="meta" style="line-height:1.7">
-      Campaigns are ordered by submission date.
-      <em>Baseline</em> = first complete campaign (permanent).
-      <em>Previous</em> = last complete campaign before the current one.
-      <em>Latest</em> = most recent complete campaign.
-      Tagged releases are recorded permanently.
-      Incomplete campaigns are clearly labeled and excluded from definitive comparisons.
-      External reference results are run once and reused while scientifically compatible.
-    </p>
-  </div>
-</div>
-
 <div class="section" id="downloads">
   <div class="card">
     <div class="section-title">Downloads &amp; Metadata</div>
@@ -674,7 +637,7 @@ function switchEcdfTab(id,btn){var r=document.getElementById('performance');if(!
 function switchVersionTab(id,btn){var r=document.getElementById('versions');if(!r)return;r.querySelectorAll('.version-tab-panel').forEach(function(e){e.classList.remove('active')});r.querySelectorAll('.tab-btn').forEach(function(e){e.classList.remove('active')});var p=document.getElementById('version-tab-'+id);if(p){p.classList.add('active');p.querySelectorAll('.js-plotly-plot').forEach(function(pl){if(window.Plotly)Plotly.Plots.resize(pl)});}if(btn)btn.classList.add('active');}
 function showScatterPair(id){document.querySelectorAll('.scatter-panel').forEach(function(e){e.style.display='none'});var p=document.getElementById('scatter-'+id);if(p){p.style.display='block';p.querySelectorAll('.js-plotly-plot').forEach(function(pl){if(window.Plotly)Plotly.Plots.resize(pl)});}}
 (function(){var sel=document.getElementById('scatter-sel');if(sel&&sel.options.length>0)showScatterPair(sel.options[0].value);})();
-(function(){var secs=['overview','methods','performance','versions','correctness','instances','methodology','downloads'];var links={};secs.forEach(function(id){var a=document.querySelector('.subnav a[href="#'+id+'"]');if(a)links[id]=a;});function update(){var sy=window.scrollY+120;var cur=secs[0];secs.forEach(function(id){var el=document.getElementById(id);if(el&&el.offsetTop<=sy)cur=id;});Object.keys(links).forEach(function(id){links[id].classList.toggle('active',id===cur);});}window.addEventListener('scroll',update,{passive:true});update();})();
+(function(){var secs=['overview','methods','performance','versions','correctness','instances','downloads'];var links={};secs.forEach(function(id){var a=document.querySelector('.subnav a[href="#'+id+'"]');if(a)links[id]=a;});function update(){var sy=window.scrollY+120;var cur=secs[0];secs.forEach(function(id){var el=document.getElementById(id);if(el&&el.offsetTop<=sy)cur=id;});Object.keys(links).forEach(function(id){links[id].classList.toggle('active',id===cur);});}window.addEventListener('scroll',update,{passive:true});update();})();
 (function(){
   var allRows={{ inst_json | safe }};
   var PAGE_SIZE=50,page=0,filtered=allRows.slice(),sortCol=null,sortAsc=true;

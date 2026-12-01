@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T19:46:50.739296Z",
+  "generated_at": "2026-12-01T19:48:00.056907Z",
   "campaign_id": "bap_75807f2b321e_e163cc4b",
   "idol_sha": "75807f2b321ed05bda7b942ecf9244c77b7c3abe",
   "idol_tag": null,
@@ -12699,7 +12699,7 @@
       "campaign_id": "bap_56e013dc6f5d",
       "idol_sha": "56e013dc6f5d",
       "idol_tag": null,
-      "import_timestamp": "2026-12-01T19:46:50.552982Z",
+      "import_timestamp": "2026-12-01T19:47:59.861504Z",
       "methods": {
         "idol-bap-recommended": {
           "n_solved": 34,
@@ -12711,7 +12711,7 @@
       "campaign_id": "bap_bde0974036f6_fa909f04",
       "idol_sha": "bde0974036f68ff3114bd34cc01d6057a7bcf1bb",
       "idol_tag": null,
-      "import_timestamp": "2026-12-01T19:46:50.578060Z",
+      "import_timestamp": "2026-12-01T19:47:59.890217Z",
       "methods": {
         "idol-bap-recommended": {
           "n_solved": 20,
@@ -12723,7 +12723,7 @@
       "campaign_id": "bap_75807f2b321e_e163cc4b",
       "idol_sha": "75807f2b321ed05bda7b942ecf9244c77b7c3abe",
       "idol_tag": null,
-      "import_timestamp": "2026-12-01T19:46:50.570247Z",
+      "import_timestamp": "2026-12-01T19:47:59.881149Z",
       "methods": {
         "idol-bap-recommended": {
           "n_solved": 53,
