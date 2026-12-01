@@ -315,8 +315,8 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
           <td><strong>GCG</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
           <td><span class="ver-pill">{% if solver_versions.get('gcg') %}{{ solver_versions.gcg.split('[')[0].strip() }}{% else %}GCG 3.6.2{% endif %}</span></td>
           <td>SCIP (via GCG)</td>
-          <td><strong>CPLEX</strong> (compiled with <code>-DLPS=cpx</code>)</td>
-          <td><span class="check-no">No</span><br><span style="font-size:0.78em;color:#64748B">GCG uses SCIP's own cut loop</span></td>
+          <td><strong>CPLEX</strong><br><span style="font-size:0.78em;color:#64748B">GCG built with <code>-DLPS=cpx</code></span></td>
+          <td><span class="check-no">No</span><br><span style="font-size:0.78em;color:#64748B">GCG uses SCIP's cut loop</span></td>
           <td>Branch-and-price using the provided Dantzig-Wolfe decomposition. SCIP handles branching and node selection; CPLEX solves all LP relaxations (master and pricing sub-problems).</td>
         </tr>
         <tr>
@@ -345,7 +345,7 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
             <strong>Preset:</strong> <code>Presets::BranchAndPrice</code> (codex branch) —
             MostInfeasible branching, BestBound node selection,
             Wentges dual-price smoothing (&rho;&thinsp;=&thinsp;0.4),
-            CGL cutting planes at every node (compiled with <code>USE_CGL=ON</code>),
+            CGL cutting planes at every node,
             IntegerMaster primal heuristic (frequency&thinsp;=&thinsp;10, max depth&thinsp;=&thinsp;30, time cap&thinsp;=&thinsp;30&thinsp;s).
             {% if config_labels.get('idol-bap-recommended') %}
             <br><span style="font-size:0.80em;color:#64748B;font-family:ui-monospace,monospace">{{ config_labels['idol-bap-recommended'] }}</span>
@@ -589,7 +589,7 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
         <tr><td><strong>Time limit</strong></td><td>3 600 s per instance</td></tr>
         <tr><td><strong>Memory limit</strong></td><td>10 GB</td></tr>
         <tr><td><strong>Threads</strong></td><td>1</td></tr>
-        <tr><td><strong>Random seed</strong></td><td>0 (where supported)</td></tr>
+        <tr><td><strong>Random seed</strong></td><td>0</td></tr>
         <tr><td><strong>Relative gap tolerance</strong></td><td>1 &times; 10<sup>&minus;4</sup></td></tr>
       </tbody>
     </table>
