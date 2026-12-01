@@ -715,10 +715,6 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         ph_html = tmpl_ph.render(title=title, generated_at=generated_at)
         (site_dir / f"{name}.html").write_text(ph_html, encoding="utf-8")
 
-    meth_tmpl = env.get_template("methodology.html")
-    meth_html = meth_tmpl.render(**shared_ctx)
-    (site_dir / "methodology.html").write_text(meth_html, encoding="utf-8")
-
     # Bundle Plotly JS from the installed package, with CDN fallback stub.
     try:
         import plotly as _plotly
