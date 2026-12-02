@@ -229,12 +229,8 @@ const MOI = JuMP.MOI
 
 # Variable and constraint → block assignments derived from DEC/LP files.
 # Master variables/constraints are absent (not annotated = master).
-const _VAR_BLOCK = Dict{{String,Int}}(
-{var_block_entries}
-)
-const _CTR_BLOCK = Dict{{String,Int}}(
-{ctr_block_entries}
-)
+const _VAR_BLOCK = {var_block_entries}
+const _CTR_BLOCK = {ctr_block_entries}
 
 function _json_escape(s::AbstractString)
     s = replace(s, "\\" => "\\\\")
@@ -471,18 +467,63 @@ solve(
 def _julia_dict_entries(name_to_block: dict[str, int]) -> str:
     lines = []
     for name, blk in sorted(name_to_block.items()):
-        escaped = name.replace("\\", "\\\\").replace('"', '\\"')
+        # Escape backslash, double-quote, and $ (Julia interpolates $var in strings).
+        escaped = name.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$")
         lines.append(f'    "{escaped}" => {blk},')
     return "\n".join(lines)
 
 
+# Threshold above which we write dicts to CSV files instead of embedding them.
+# Julia's parser fails on very large dict literals (~100k+ entries).
+_LARGE_DICT_THRESHOLD = 5_000
+
+
 def generate_script(lp_file: str, nblocks: int,
                     var_to_block: dict[str, int], ctr_to_block: dict[str, int],
-                    time_limit: float, mem_mb: int, seed: int, rel_gap: float) -> str:
+                    time_limit: float, mem_mb: int, seed: int, rel_gap: float,
+                    var_csv: Optional[str] = None,
+                    ctr_csv: Optional[str] = None) -> str:
+    """Generate the Julia solver script.
+
+    When var_to_block or ctr_to_block are very large, pass pre-written CSV
+    file paths via var_csv / ctr_csv; the generated script will load them
+    at runtime instead of embedding a giant literal that overflows Julia's
+    parser.
+    """
+    if var_csv is not None:
+        var_block_code = (
+            f'begin\n'
+            f'    local _f = open(raw"{var_csv}")\n'
+            f'    local _d = Dict{{String,Int}}()\n'
+            f'    for ln in eachline(_f); k,v = split(ln, ",", limit=2); '
+            f'_d[k] = parse(Int, strip(v)); end\n'
+            f'    close(_f); _d\n'
+            f'end'
+        )
+    else:
+        var_block_code = (
+            f'Dict{{String,Int}}(\n{_julia_dict_entries(var_to_block)}\n)'
+        )
+
+    if ctr_csv is not None:
+        ctr_block_code = (
+            f'begin\n'
+            f'    local _f = open(raw"{ctr_csv}")\n'
+            f'    local _d = Dict{{String,Int}}()\n'
+            f'    for ln in eachline(_f); k,v = split(ln, ",", limit=2); '
+            f'_d[k] = parse(Int, strip(v)); end\n'
+            f'    close(_f); _d\n'
+            f'end'
+        )
+    else:
+        ctr_block_code = (
+            f'Dict{{String,Int}}(\n{_julia_dict_entries(ctr_to_block)}\n)'
+        )
+
     return _JULIA_TEMPLATE.format(
         nblocks=nblocks,
-        var_block_entries=_julia_dict_entries(var_to_block),
-        ctr_block_entries=_julia_dict_entries(ctr_to_block),
+        var_block_entries=var_block_code,
+        ctr_block_entries=ctr_block_code,
         lp_file=lp_file.replace("\\", "\\\\"),
         time_limit=time_limit,
         mem_mb=mem_mb,
@@ -585,14 +626,43 @@ def main():
             "notes": f"dec file has NBLOCKS=0: {args.dec_file}",
         }
     else:
-        script = generate_script(
-            args.lp_file, nblocks, var_to_block, ctr_to_block,
-            args.time_limit, args.mem_limit, args.seed, args.rel_gap,
-        )
-        # Hard process timeout: solver limit + 3 min startup
-        timeout = args.time_limit + 180
-        stdout, stderr, rc, wall = run_julia(script, args.julia, args.project, timeout)
-        result = parse_output(stdout, stderr, rc, wall)
+        # For very large instances write dicts to temp CSV files so Julia's
+        # parser is not asked to handle a multi-million-entry dict literal.
+        var_csv: Optional[str] = None
+        ctr_csv: Optional[str] = None
+        _csv_files: list[str] = []
+        if len(var_to_block) > _LARGE_DICT_THRESHOLD:
+            import tempfile
+            with tempfile.NamedTemporaryFile(
+                    mode='w', suffix='.csv', delete=False) as fv:
+                for k, v in var_to_block.items():
+                    fv.write(f'{k},{v}\n')
+                var_csv = fv.name
+                _csv_files.append(var_csv)
+        if len(ctr_to_block) > _LARGE_DICT_THRESHOLD:
+            import tempfile
+            with tempfile.NamedTemporaryFile(
+                    mode='w', suffix='.csv', delete=False) as fc:
+                for k, v in ctr_to_block.items():
+                    fc.write(f'{k},{v}\n')
+                ctr_csv = fc.name
+                _csv_files.append(ctr_csv)
+        try:
+            script = generate_script(
+                args.lp_file, nblocks, var_to_block, ctr_to_block,
+                args.time_limit, args.mem_limit, args.seed, args.rel_gap,
+                var_csv=var_csv, ctr_csv=ctr_csv,
+            )
+            # Hard process timeout: solver limit + 3 min startup
+            timeout = args.time_limit + 180
+            stdout, stderr, rc, wall = run_julia(script, args.julia, args.project, timeout)
+            result = parse_output(stdout, stderr, rc, wall)
+        finally:
+            for f in _csv_files:
+                try:
+                    os.unlink(f)
+                except OSError:
+                    pass
 
     result["lp_file"]  = args.lp_file
     result["dec_file"] = args.dec_file
