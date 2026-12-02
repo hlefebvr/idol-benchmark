@@ -195,7 +195,7 @@ static Result run_idol_bap(const std::string& lp_file,
 #else
     const char* cut_label = "";
 #endif
-    r.config_label = std::string("BranchAndPrice: MostInfeasible/BestBound + Wentges(.4) + IntegerMaster(freq=10,depth=30,tlim=30s)") + cut_label + ", Cplex LP/MIP, 1 thread";
+    r.config_label = std::string("BranchAndPrice: MostInfeasible/BestBound + OneRowBoundTightening + StandardScaling + Wentges(.4) + IntegerMaster(freq=10,depth=30,tlim=30s)") + cut_label + ", Cplex LP/MIP, 1 thread";
 
     if (!Cplex::is_available()) {
         r.notes = "CPLEX dynamic library not found (set IDOL_CPLEX_PATH or CPLEX_STUDIO_DIR)";
