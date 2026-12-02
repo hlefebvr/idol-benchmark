@@ -435,6 +435,18 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
     campaign_id = analysis.get("campaign_id", "")
     refs_id     = analysis.get("refs_campaign_id")
 
+    # ── CPLEX version — set before figure building so labels are consistent ──────
+    _sv = analysis.get("solver_versions", {})
+    _raw_cplex = str(_sv.get("cplex", "") or "")
+    if len(_raw_cplex) == 4 and _raw_cplex.isdigit():
+        cplex_version = f"CPLEX {_raw_cplex[:2]}.{_raw_cplex[2]}.{_raw_cplex[3]}"
+    elif _raw_cplex:
+        cplex_version = f"CPLEX {_raw_cplex}"
+    else:
+        cplex_version = "CPLEX"
+    # Update the module-level dict so every downstream method_name() call uses the version.
+    METHOD_NAMES["cplex"] = f"{cplex_version} (direct)"
+
     # ── Build figures ─────────────────────────────────────────────────────────
     divs: dict[str, str] = {}
     scatter_pairs: list[dict] = []
@@ -658,6 +670,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
     resource = analysis.get("resource_profile", {})
     solver_versions = analysis.get("solver_versions", {})
 
+
     shared_ctx = dict(
         has_data         = has_data,
         generated_at     = generated_at,
@@ -691,6 +704,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         resource         = resource,
         solver_versions  = solver_versions,
         config_labels    = analysis.get("config_labels", {}),
+        cplex_version    = cplex_version,
     )
 
     html = tmpl.render(**shared_ctx)

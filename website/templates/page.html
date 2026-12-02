@@ -285,9 +285,9 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
   <div class="card">
     <div class="section-title">Methods, Software &amp; Methodology</div>
     <div class="meta">
-      All methods solve the same set of MILP instances. External reference results (CPLEX,
+      All methods solve the same set of MILP instances. External reference results ({{ cplex_version }},
       GCG, Coluna) are run once and reused across idol revisions while scientifically compatible.
-      Mathematical contradictions are reported against CPLEX as the reference.
+      Mathematical contradictions are reported against {{ cplex_version }} as the reference.
     </div>
 
     <div style="overflow-x:auto">
@@ -302,10 +302,10 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
       </tr></thead>
       <tbody>
         <tr>
-          <td><strong>CPLEX (direct)</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
-          <td><span class="ver-pill">{% if solver_versions.get('cplex') %}CPLEX {{ solver_versions.cplex[:4] }}.{{ solver_versions.cplex[4:] if solver_versions.cplex|length > 4 else '' }}{% else %}CPLEX 22.2{% endif %}</span></td>
-          <td>CPLEX</td>
-          <td>CPLEX</td>
+          <td><strong>{{ cplex_version }} (direct)</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
+          <td><span class="ver-pill">{{ cplex_version }}</span></td>
+          <td>{{ cplex_version }}</td>
+          <td>{{ cplex_version }}</td>
           <td><span class="check-no">N/A</span></td>
           <td>Solves the original MILP without decomposition. No branch-and-price. Used as the correctness reference.</td>
         </tr>
@@ -313,17 +313,17 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
           <td><strong>GCG</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
           <td><span class="ver-pill">{% if solver_versions.get('gcg') %}{{ solver_versions.gcg.split('[')[0].strip() }}{% else %}GCG 3.6.2{% endif %}</span></td>
           <td>SCIP (via GCG)</td>
-          <td><strong>CPLEX</strong><br><span style="font-size:0.78em;color:#64748B">GCG built with <code>-DLPS=cpx</code></span></td>
+          <td><strong>{{ cplex_version }}</strong><br><span style="font-size:0.78em;color:#64748B">GCG built with <code>-DLPS=cpx</code></span></td>
           <td><span class="check-no">No</span><br><span style="font-size:0.78em;color:#64748B">GCG uses SCIP's cut loop</span></td>
-          <td>Branch-and-price using the provided Dantzig-Wolfe decomposition. SCIP handles branching and node selection; CPLEX solves all LP relaxations (master and pricing sub-problems).</td>
+          <td>Branch-and-price using the provided Dantzig-Wolfe decomposition. SCIP handles branching and node selection; {{ cplex_version }} solves all LP relaxations (master and pricing sub-problems).</td>
         </tr>
         <tr>
           <td><strong>Coluna.jl</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
           <td><span class="ver-pill">{% if solver_versions.get('coluna') %}Coluna {{ solver_versions.coluna }}{% else %}Coluna 0.8.2{% endif %}</span> / <span class="ver-pill">{% if solver_versions.get('julia') %}{{ solver_versions.julia }}{% else %}Julia 1.10{% endif %}</span></td>
           <td>Coluna.jl</td>
-          <td><strong>CPLEX</strong></td>
+          <td><strong>{{ cplex_version }}</strong></td>
           <td><span class="check-no">No</span></td>
-          <td>Branch-and-price using the provided decomposition. CPLEX solves master LP and pricing MIP sub-problems. Branching via Coluna's default rule (most-fractional). Note: Coluna 0.8.2 has an incomplete branching implementation; some instances fail with an internal error.</td>
+          <td>Branch-and-price using the provided decomposition. {{ cplex_version }} solves master LP and pricing MIP sub-problems. Branching via Coluna's default rule (most-fractional). Note: Coluna 0.8.2 has an incomplete branching implementation; some instances fail with an internal error.</td>
         </tr>
         <tr>
           <td><strong>idol B&amp;P</strong><br><span style="font-size:0.80em;color:#64748B">Monitored</span></td>
@@ -336,7 +336,7 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
             {% if idol_tag %}<br><span class="ver-pill" style="background:#DCFCE7;color:#166534">{{ idol_tag }}</span>{% endif %}
           </td>
           <td>idol (C++)</td>
-          <td><strong>CPLEX</strong><br><span style="font-size:0.78em;color:#64748B">Master LP (continuous relaxation) + pricing MIP</span></td>
+          <td><strong>{{ cplex_version }}</strong><br><span style="font-size:0.78em;color:#64748B">Master LP (continuous relaxation) + pricing MIP</span></td>
           <td><span class="check-yes">Yes &#10003;</span><br><span style="font-size:0.78em;color:#64748B">Cover, FlowCover, ZeroHalf, MIR, ResidualCap</span></td>
           <td>
             Branch-and-price using the provided Dantzig-Wolfe decomposition.
@@ -355,11 +355,8 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
     </div>
 
     <div class="meta" style="margin-top:14px">
-      <strong>CPLEX version (LP/MIP inner solver for idol and GCG):</strong>
-      {% if solver_versions.get('cplex') %}
-        CPLEX {{ solver_versions.cplex[:4] }}.{{ solver_versions.cplex[4:] if solver_versions.cplex|length > 4 else '' }}
-        ({% if idol_sha %}linked as <code>libcplex{{ solver_versions.cplex }}.so</code>{% endif %}).
-      {% else %}22.2 (recorded per campaign in ready_state.json).{% endif %}
+      <strong>LP/MIP inner solver (idol, GCG, Coluna):</strong> {{ cplex_version }}
+      (linked as <code>libcplex{{ solver_versions.get('cplex','') }}.so</code>)
       &nbsp;|&nbsp;
       <strong>Threads:</strong> 1 &nbsp;|&nbsp;
       <strong>Seed:</strong> 0 &nbsp;|&nbsp;
@@ -494,7 +491,7 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
   <div class="card">
     <div class="section-title">Correctness Monitoring</div>
     <div class="meta">
-      Comparisons are made against <strong>CPLEX direct</strong> as the reference solver.
+      Comparisons are made against <strong>{{ cplex_version }} (direct)</strong> as the reference solver.
       A contradiction does not establish which solver is incorrect &mdash; both results are reported for review.
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
