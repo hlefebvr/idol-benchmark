@@ -6,28 +6,35 @@
 <title>idol benchmark{% if campaign_id %} — {{ idol_sha[:8] if idol_sha else campaign_id }}{% endif %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
 <script src="assets/plotly.min.js"></script>
+<script>window.MathJax={output:{font:'mathjax-fira',scale:1.1}};</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Fira Sans',system-ui,sans-serif;font-size:14px;background:#F5F7FB;color:#1E293B;line-height:1.55}
+body{font-family:'Fira Sans',system-ui,sans-serif;font-size:14px;background:#F5F7FB;color:#1E293B;line-height:1.6}
 a{color:#2F42FF;text-decoration:none}a:hover{text-decoration:underline}
 code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-family:ui-monospace,monospace;color:#3730A3}
-.topnav{background:#1E293B;padding:0 24px;display:flex;align-items:center;min-height:52px;flex-wrap:wrap;position:sticky;top:0;z-index:300}
-.nav-brand{font-weight:700;font-size:1.05em;padding:14px 20px 14px 0;margin-right:4px;white-space:nowrap}
-.nav-brand a{color:#fff}.nav-brand a:hover{color:#A5B4FC;text-decoration:none}
+h1,h2,h3,h4,h5,h6{font-weight:200}
+/* Glass nav — matches idol docs */
+.topnav{background:rgba(255,255,255,0.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+        border-bottom:1px solid rgba(0,0,0,0.07);box-shadow:0 4px 20px rgba(0,0,0,0.04);
+        padding:0 24px;display:flex;align-items:center;min-height:52px;flex-wrap:wrap;position:sticky;top:0;z-index:300}
+.nav-brand{font-weight:500;font-size:1.1em;padding:14px 20px 14px 0;margin-right:4px;white-space:nowrap}
+.nav-brand a{color:#1E293B}.nav-brand a:hover{color:#2F42FF;text-decoration:none}
 .topnav .nav-links{display:flex;flex-wrap:wrap;flex:1}
-.topnav .nav-links a{color:#94A3B8;padding:16px 12px;font-size:0.86em;font-weight:500;border-bottom:2px solid transparent;transition:color .15s}
-.topnav .nav-links a:hover{color:#fff;text-decoration:none}
-.topnav .nav-links a.active{color:#fff;border-bottom-color:#2F42FF}
-.subnav{background:#fff;border-bottom:1px solid #E2E8F0;padding:0 24px;display:flex;position:sticky;top:52px;z-index:200;overflow-x:auto}
-.subnav a{color:#64748B;padding:12px 14px;font-size:0.85em;font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
-.subnav a:hover{color:#1E293B;text-decoration:none;border-bottom-color:#CBD5E1}
+.topnav .nav-links a{color:#1E293B;padding:16px 12px;font-size:0.88em;font-weight:400;border-bottom:2px solid transparent;transition:color .15s}
+.topnav .nav-links a:hover{color:#2F42FF;text-decoration:none}
+.topnav .nav-links a.active{color:#2F42FF;border-bottom-color:#2F42FF}
+.subnav{background:rgba(255,255,255,0.95);border-bottom:1px solid #E2E8F0;padding:0 24px;display:flex;position:sticky;top:52px;z-index:200;overflow-x:auto}
+.subnav a{color:#64748B;padding:11px 14px;font-size:0.85em;font-weight:400;border-bottom:2px solid transparent;white-space:nowrap}
+.subnav a:hover{color:#2F42FF;text-decoration:none;border-bottom-color:#C7D2FE}
 .subnav a.active{color:#2F42FF;border-bottom-color:#2F42FF}
 .container{max-width:1300px;margin:0 auto;padding:28px 20px}
 .section{margin-bottom:36px}
-.section-title{font-size:1.05em;font-weight:600;color:#1E293B;border-bottom:2px solid #2F42FF;padding-bottom:8px;margin-bottom:20px}
-.subsection-title{font-size:0.95em;font-weight:600;color:#334155;margin:24px 0 12px;padding-left:10px;border-left:3px solid #2F42FF}
+.section-title{font-size:1.1em;font-weight:200;color:#1E293B;border-bottom:1px solid #E2E8F0;padding-bottom:10px;margin-bottom:20px;letter-spacing:0.01em}
+.subsection-title{font-size:0.95em;font-weight:500;color:#334155;margin:24px 0 10px;padding-left:10px;border-left:3px solid #2F42FF}
 .card{background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:22px 24px;margin-bottom:20px}
 .meta{font-size:0.82em;color:#64748B;margin-bottom:12px;line-height:1.6}
 .meta strong{color:#475569}
@@ -376,24 +383,18 @@ code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-
 
     <div class="subsection-title">ECDF Definition</div>
     <p class="meta" style="line-height:1.7">
-      For a fixed instance set <em>I</em> of <em>N</em> planned instances and method <em>m</em>:
+      For a fixed instance set \(I\) of \(N\) planned instances and method \(m\):
     </p>
-    <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;
-                font-family:ui-monospace,monospace;font-size:0.86em;margin:8px 0 12px">
-      F<sub>m</sub>(x) = (1/N) &times; &sum;<sub>i &isin; I</sub> 1{ m solved i AND resource(i, m) &le; x }
-    </div>
+    \[ F_m(x) \;=\; \frac{1}{N} \sum_{i \in I} \mathbf{1}\bigl[\,m \text{ solved } i \;\wedge\; \mathrm{resource}(i,m) \le x\,\bigr] \]
     <p class="meta" style="line-height:1.7">
       A <strong>solved event</strong> = proven optimality or proven infeasibility within tolerance.
       Feasible-but-not-optimal, timeouts, crashes and missing results do <strong>not</strong> count.
-      The denominator is always N = |I|, independently of method or metric availability.
+      The denominator is always \(N = |I|\), independently of method or metric availability.
       ECDFs are exact step functions; curves remain flat at the time cap.
     </p>
 
     <div class="subsection-title">Shifted Geometric Mean (SGM)</div>
-    <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;
-                font-family:ui-monospace,monospace;font-size:0.86em;margin:8px 0 12px">
-      SGM(S, s) = exp( (1/|S|) &times; &sum;<sub>i &isin; S</sub> log(t<sub>i</sub> + s) ) &minus; s,&nbsp;&nbsp; s = 1 s
-    </div>
+    \[ \mathrm{SGM}(S,\, s) \;=\; \exp\!\left(\frac{1}{|S|} \sum_{i \in S} \log(t_i + s)\right) - s, \qquad s = 1\,\mathrm{s} \]
     <p class="meta">
       Unsolved and crashed runs penalised as 3 600 s for arithmetic mean only; missing excluded.
     </p>
