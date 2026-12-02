@@ -42,7 +42,7 @@ BENCHMARK      = "milp/striplib"
 GEOMEAN_SHIFT  = 1.0          # seconds; standard benchmark shift
 
 # Methods that perform column generation and have comparable bp_iterations.
-CG_METHODS = {"gcg", "coluna", "idol-bap-bare", "idol-bap-recommended"}
+CG_METHODS = {"gcg", "coluna", "idol-bap-recommended"}
 
 # cplex lp_iterations are LP simplex iterations (whole MIP solve), not CG
 # master iterations — semantically incomparable to bp_iterations of CG methods.

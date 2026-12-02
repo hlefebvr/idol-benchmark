@@ -606,15 +606,6 @@ for iid in smoke[:5]:
                     --mem-limit "$MEM_MB" --seed "$SEED" --output "$out_file" \
                     2>/dev/null || ok=$?
                 ;;
-            idol-bap-bare)
-                if [[ -z "$IDOL_BAP_RUNNER_BIN" || ! -x "$IDOL_BAP_RUNNER_BIN" ]]; then
-                    printf "  %-30s  SKIP (idol_bap_runner not found)\n" "$method / $instance_id"
-                    return
-                fi
-                if [[ ! -f "$dec" ]]; then
-                    printf "  %-30s  SKIP (no .dec)\n" "$method / $instance_id"
-                    return
-                fi
             idol-bap-recommended)
                 if [[ -z "$IDOL_BAP_RUNNER_BIN" || ! -x "$IDOL_BAP_RUNNER_BIN" ]]; then
                     printf "  %-30s  SKIP (idol_bap_runner not found)\n" "$method / $instance_id"
