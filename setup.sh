@@ -203,7 +203,7 @@ else
     echo "Checking reference tools (build only if missing) ..."
 fi
 
-ssh "$HPC_HOST" bash -s <<- ENDHPC
+ssh -o ServerAliveInterval=60 -o ServerAliveCountMax=120 "$HPC_HOST" bash -s <<- ENDHPC
 	set -euo pipefail
 	REMOTE_ROOT='$REMOTE_ROOT'
 	CPLEX_STUDIO_DIR='$CPLEX_STUDIO_DIR'
@@ -350,16 +350,20 @@ ssh "$HPC_HOST" bash -s <<- ENDHPC
 	# CPLEX.jl needs CPLEX_STUDIO_BINARIES (the cplex/bin directory),
 	# not CPLEX_STUDIO_DIR (the Studio root).
 	CPLEX_BINS="\$CPLEX_STUDIO_DIR/cplex/bin/x86-64_linux"
-	if [[ "\$REBUILD" == "1" ]] || [[ ! -f "\$COLUNA_PROJECT/Manifest.toml" ]]; then
+	# Check if Coluna is already importable — skip reinstall if so.
+	# (Manifest.toml is not committed; checking importability is more reliable.)
+	_coluna_ok=\$(JULIA_DEPOT_PATH="\$JULIA_DEPOT" "\$JULIA" --project="\$COLUNA_PROJECT" \
+	    -e 'using Coluna; print(pkgversion(Coluna))' 2>/dev/null || true)
+	if [[ "\$REBUILD" == "1" ]] || [[ -z "\$_coluna_ok" ]]; then
 	    echo "  Installing Coluna.jl (may take a few minutes) ..."
 	    JULIA_DEPOT_PATH="\$JULIA_DEPOT" CPLEX_STUDIO_BINARIES="\$CPLEX_BINS" \
 	    "\$JULIA" --project="\$COLUNA_PROJECT" -e "
 	        import Pkg; Pkg.instantiate(); Pkg.build(\"CPLEX\")
 	        using Coluna, BlockDecomposition, CPLEX, JuMP
 	        println(\"  Coluna \", pkgversion(Coluna), \" OK\")
-	    " 2>&1 | grep -v '^\s*$' | tail -10
+	    " 2>&1 | grep -v '^\s*\$' | tail -10
 	else
-	    echo "  Coluna already instantiated — skipping."
+	    echo "  Coluna \$_coluna_ok OK (already installed — skipping)"
 	fi
 	ENDHPC
 
@@ -367,7 +371,7 @@ ssh "$HPC_HOST" bash -s <<- ENDHPC
 echo ""
 echo "Building idol @ $IDOL_SHORT ..."
 
-ssh "$HPC_HOST" bash -s <<- ENDHPC
+ssh -o ServerAliveInterval=60 -o ServerAliveCountMax=120 "$HPC_HOST" bash -s <<- ENDHPC
 	set -euo pipefail
 	REMOTE_ROOT='$REMOTE_ROOT'
 	CPLEX_STUDIO_DIR='$CPLEX_STUDIO_DIR'
@@ -424,15 +428,38 @@ ssh "$HPC_HOST" bash -s <<- ENDHPC
 	          -DCMAKE_BUILD_TYPE=Release \
 	          -DBUILD_EXAMPLES=OFF -DBUILD_TESTS=OFF \
 	          > "\$IDOL_BUILD/cmake.log" 2>&1
-	    cmake --build "\$IDOL_BUILD" --target idol -j\$(nproc) \
-	          >> "\$IDOL_BUILD/cmake.log" 2>&1
+	    # Write a build script then run it detached — avoids complex quoting in heredoc.
+	    _script="\$IDOL_BUILD/.build.sh"
+	    _done="\$IDOL_BUILD/.build_done"
+	    _fail="\$IDOL_BUILD/.build_failed"
+	    rm -f "\$_done" "\$_fail" "\$_script"
+	    cat > "\$_script" << 'BUILDSCRIPT'
+#!/bin/bash
+BUILD="__IDOL_BUILD__"
+cmake --build "\$BUILD" --target idol -j\$(nproc) >> "\$BUILD/cmake.log" 2>&1 \
+  && touch "\$BUILD/.build_done" \
+  || touch "\$BUILD/.build_failed"
+BUILDSCRIPT
+	    sed -i "s|__IDOL_BUILD__|\$IDOL_BUILD|g" "\$_script"
+	    chmod +x "\$_script"
+	    nohup "\$_script" > /dev/null 2>&1 &
+	    echo "  cmake --build started (pid \$!, log: \$IDOL_BUILD/cmake.log)"
+	    echo "  Polling every 30 s ..."
+	    while [[ ! -f "\$_done" && ! -f "\$_fail" ]]; do
+	        sleep 30
+	        echo "    ... still building ..."
+	    done
+	    if [[ -f "\$_fail" ]]; then
+	        echo "ERROR: libidol.a build failed — see \$IDOL_BUILD/cmake.log" >&2
+	        exit 1
+	    fi
 	    echo "\$IDOL_SHA" > "\$IDOL_BUILD/.built_sha"
 	    echo "  libidol.a OK (CGL=\$IDOL_WANT_CGL)."
 	else
 	    echo "  libidol.a already built for \$IDOL_SHORT with CGL=\$IDOL_WANT_CGL — skipping."
 	fi
 
-	# Build idol_bap_runner — always rebuild if binary is missing.
+	# Build idol_bap_runner — rebuild if binary is missing.
 	if [[ ! -x "\$IDOL_BAP_BIN" ]]; then
 	    echo "  Building idol_bap_runner ..."
 	    rm -rf "\$IDOL_BAP_BUILD"
@@ -444,8 +471,32 @@ ssh "$HPC_HOST" bash -s <<- ENDHPC
 	          \$([[ -n "\$COIN_OR_DIR" ]] && echo "-DCOIN_OR_DIR=\$COIN_OR_DIR") \
 	          -DCMAKE_BUILD_TYPE=Release \
 	          > "\$IDOL_BAP_BUILD/cmake.log" 2>&1
-	    cmake --build "\$IDOL_BAP_BUILD" >> "\$IDOL_BAP_BUILD/cmake.log" 2>&1
-	    cp "\$IDOL_BAP_BUILD/idol_bap_runner" "\$IDOL_BAP_BIN"
+	    _rdone="\$IDOL_BAP_BUILD/.build_done"
+	    _rfail="\$IDOL_BAP_BUILD/.build_failed"
+	    _rscript="\$IDOL_BAP_BUILD/.build.sh"
+	    rm -f "\$_rdone" "\$_rfail" "\$_rscript"
+	    cat > "\$_rscript" << 'RUNNERSCRIPT'
+#!/bin/bash
+BUILD="__RUNNER_BUILD__"
+BIN="__RUNNER_BIN__"
+cmake --build "\$BUILD" >> "\$BUILD/cmake.log" 2>&1 \
+  && cp "\$BUILD/idol_bap_runner" "\$BIN" \
+  && touch "\$BUILD/.build_done" \
+  || touch "\$BUILD/.build_failed"
+RUNNERSCRIPT
+	    sed -i "s|__RUNNER_BUILD__|\$IDOL_BAP_BUILD|g; s|__RUNNER_BIN__|\$IDOL_BAP_BIN|g" "\$_rscript"
+	    chmod +x "\$_rscript"
+	    nohup "\$_rscript" > /dev/null 2>&1 &
+	    echo "  cmake --build started (pid \$!, log: \$IDOL_BAP_BUILD/cmake.log)"
+	    echo "  Polling every 30 s ..."
+	    while [[ ! -f "\$_rdone" && ! -f "\$_rfail" ]]; do
+	        sleep 30
+	        echo "    ... still building ..."
+	    done
+	    if [[ -f "\$_rfail" ]]; then
+	        echo "ERROR: idol_bap_runner build failed — see \$IDOL_BAP_BUILD/cmake.log" >&2
+	        exit 1
+	    fi
 	    echo "  idol_bap_runner OK: \$IDOL_BAP_BIN"
 	else
 	    echo "  idol_bap_runner already built for \$IDOL_SHORT — skipping."
@@ -463,7 +514,7 @@ echo "  Instances staged."
 # ── Collect solver version strings ───────────────────────────────────────────
 echo ""
 echo "Recording solver versions ..."
-SOLVER_VERSIONS=$(ssh "$HPC_HOST" bash -s <<- ENDHPC
+SOLVER_VERSIONS=$(ssh -o ServerAliveInterval=60 -o ServerAliveCountMax=120 "$HPC_HOST" bash -s <<- ENDHPC
 	set -euo pipefail
 	REMOTE_ROOT='$REMOTE_ROOT'
 	GCG_INSTALL_PREFIX='$GCG_INSTALL_PREFIX'

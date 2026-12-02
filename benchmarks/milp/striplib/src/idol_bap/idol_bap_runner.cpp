@@ -1,17 +1,9 @@
 /**
  * idol branch-and-price adapter for the MILP/Striplib benchmark.
  *
- * Two configurations selected via --config:
- *
- *   bare:
- *     idol::Presets::BranchAndPriceBare — MostInfeasible / BestBound, no stabilisation.
- *     master LP: Cplex::ContinuousRelaxation, 1 thread, no logs
- *     pricing:   Cplex (MIP), 1 thread, no logs
- *     Frozen; never change without documentation and a new config_digest.
- *
- *   recommended:
- *     idol::Presets::BranchAndPrice — same base + Wentges(.4) stabilisation.
- *     Effective configuration recorded per revision in campaign_meta.json.
+ * Configuration: --config recommended
+ *   idol::Presets::BranchAndPrice — MostInfeasible/BestBound + Wentges(.4).
+ *   Effective configuration recorded per revision in campaign_meta.json.
  *
  * File reading uses idol::Cplex::read_from_file (CPLEX C API, loaded dynamically
  * via dlopen) + DantzigWolfe::read_decomposition.  No Gurobi/GLPK/HiGHS needed.
@@ -32,7 +24,6 @@
 #include <idol/mixed-integer/optimizers/branch-and-bound/nodes/NodeWithCGInfo.h>
 #include <idol/mixed-integer/optimizers/dantzig-wolfe/Optimizers_DantzigWolfeDecomposition.h>
 #include <idol/mixed-integer/optimizers/presets/BranchAndPrice.h>
-#include <idol/mixed-integer/optimizers/presets/BranchAndPriceBare.h>
 
 #include <chrono>
 #include <cmath>
@@ -195,18 +186,16 @@ struct Result {
 
 static Result run_idol_bap(const std::string& lp_file,
                            const std::string& dec_file,
-                           bool use_wentges,
+                           bool /*use_wentges*/,
                            bool verbose = false) {
     Result r;
-    r.method_id = use_wentges ? "idol-bap-recommended" : "idol-bap-bare";
+    r.method_id = "idol-bap-recommended";
 #ifdef IDOL_USE_CGL
     const char* cut_label = ", CGL cuts (Cover+FlowCover+ZeroHalf+MIR+ResidualCap)";
 #else
     const char* cut_label = "";
 #endif
-    r.config_label = use_wentges
-        ? std::string("BranchAndPrice: MostInfeasible/BestBound + Wentges(.4) + IntegerMaster(freq=10,depth=30,tlim=30s)") + cut_label + ", Cplex LP/MIP, 1 thread"
-        : std::string("BranchAndPrice: MostInfeasible/BestBound, no stabilization") + cut_label + ", Cplex LP/MIP, 1 thread";
+    r.config_label = std::string("BranchAndPrice: MostInfeasible/BestBound + Wentges(.4) + IntegerMaster(freq=10,depth=30,tlim=30s)") + cut_label + ", Cplex LP/MIP, 1 thread";
 
     if (!Cplex::is_available()) {
         r.notes = "CPLEX dynamic library not found (set IDOL_CPLEX_PATH or CPLEX_STUDIO_DIR)";
@@ -239,23 +228,13 @@ static Result run_idol_bap(const std::string& lp_file,
                                  .with_logs(verbose)
                                  .with_thread_limit((unsigned int)THREADS);
 
-        if (use_wentges) {
-            auto alg = Presets::BranchAndPrice(decomp, master, pricing)
-                           .with_logs(verbose)
-                           .with_time_limit(TIME_LIMIT_S)
-                           .with_tol_mip_relative_gap(REL_GAP)
-                           .with_tol_mip_absolute_gap(0.0)
-                           .with_thread_limit((unsigned int)THREADS);
-            model.use(alg);
-        } else {
-            auto alg = Presets::BranchAndPriceBare(decomp, master, pricing)
-                           .with_logs(verbose)
-                           .with_time_limit(TIME_LIMIT_S)
-                           .with_tol_mip_relative_gap(REL_GAP)
-                           .with_tol_mip_absolute_gap(0.0)
-                           .with_thread_limit((unsigned int)THREADS);
-            model.use(alg);
-        }
+        auto alg = Presets::BranchAndPrice(decomp, master, pricing)
+                       .with_logs(verbose)
+                       .with_time_limit(TIME_LIMIT_S)
+                       .with_tol_mip_relative_gap(REL_GAP)
+                       .with_tol_mip_absolute_gap(0.0)
+                       .with_thread_limit((unsigned int)THREADS);
+        model.use(alg);
 
         model.optimize();
 
@@ -328,7 +307,7 @@ static Result run_idol_bap(const std::string& lp_file,
 
 static void usage(const char* prog) {
     std::cerr << "Usage: " << prog
-              << " <lp_file> <dec_file> --config <bare|recommended>"
+              << " <lp_file> <dec_file> --config recommended"
               << " [--output <file>]"
               << " [--time-limit <s>] [--threads <n>]"
               << " [--rel-gap <f>]\n"
@@ -365,17 +344,16 @@ int main(int argc, char* argv[]) {
     if (lp_file.empty())   { std::cerr << "No LP file specified.\n";  usage(argv[0]); return 2; }
     if (dec_file.empty())  { std::cerr << "No .dec file specified.\n"; usage(argv[0]); return 2; }
     if (config_str.empty()){ std::cerr << "No --config specified.\n";  usage(argv[0]); return 2; }
-    if (config_str != "bare" && config_str != "recommended") {
-        std::cerr << "Unknown config '" << config_str << "': use bare or recommended.\n";
+    if (config_str != "recommended") {
+        std::cerr << "Unknown config '" << config_str << "': only 'recommended' is supported.\n";
         return 2;
     }
 
-    const bool use_wentges = (config_str == "recommended");
     if (verbose && out_path == "-") {
         std::cerr << "Warning: --verbose with output to stdout mixes logs into JSON. "
                      "Use --output <file> when enabling verbose.\n";
     }
-    Result r = run_idol_bap(lp_file, dec_file, use_wentges, verbose);
+    Result r = run_idol_bap(lp_file, dec_file, true, verbose);
 
     std::string json = r.to_json(lp_file, dec_file);
     if (out_path == "-") {
