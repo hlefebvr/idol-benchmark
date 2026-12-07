@@ -8,9 +8,9 @@
     "idol-bap-recommended"
   ],
   "type": "idol",
-  "import_timestamp": "2026-12-07T11:06:45.254260Z",
+  "import_timestamp": "2026-12-07T11:10:24.354861Z",
   "complete": false,
   "n_planned": 145,
-  "n_found": 12,
-  "n_missing": 133
+  "n_found": 15,
+  "n_missing": 130
 }

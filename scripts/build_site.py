@@ -481,7 +481,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
             """
             if "@" in mid:
                 sha = mid.split("@", 1)[1]
-                qualifier = "ongoing" if sha in _ongoing_shas else "previous"
+                qualifier = "bb-refacto" if sha in _ongoing_shas else "previous"
                 return f"idol B&P — {qualifier} ({sha})"
             return f"idol B&P — current ({_current_sha})"
 
