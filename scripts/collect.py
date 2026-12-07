@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: UP007  (keep Optional for Python 3.9 compat)
 """
 collect.py — normalize staged results and archive compact statistics.
 
@@ -54,6 +55,7 @@ import json
 import sys
 from dataclasses import asdict
 from pathlib import Path
+from typing import Optional
 
 # Allow running from repo root without install.
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -162,7 +164,7 @@ def _normalize_termination(raw: dict) -> str:
     return termination
 
 
-def _normalize_bound(val) -> float | None:
+def _normalize_bound(val) -> Optional[float]:
     if val is None:
         return None
     if abs(val) >= _INF_SENTINEL:
@@ -300,7 +302,7 @@ def collect_campaign(
     results_base: Path,
     ready_state: dict,
     dry_run: bool,
-) -> tuple[list[ResultRow], dict, dict] | None:
+) -> Optional[tuple[list[ResultRow], dict, dict]]:
     """
     Process one campaign directory.
 
