@@ -617,6 +617,13 @@ ssh "$HPC_HOST" \
     "python3 -c \"import json; json.load(open('$REMOTE_ROOT/ready_state.json')); print('  ready_state.json valid.')\"" \
     || { echo "ERROR: ready_state.json is invalid JSON" >&2; exit 1; }
 
+# Copy into ready_campaigns/ so that multiple ./setup.sh runs accumulate
+# and a single ./submit.sh can submit them all in one go.
+ssh "$HPC_HOST" \
+    "mkdir -p '$REMOTE_ROOT/ready_campaigns' && \
+     cp '$REMOTE_ROOT/ready_state.json' '$REMOTE_ROOT/ready_campaigns/${IDOL_SHORT}.json' && \
+     echo '  Registered in ready_campaigns/${IDOL_SHORT}.json'"
+
 # ── Done ──────────────────────────────────────────────────────────────────────
 echo ""
 echo "=== Setup complete ==="
@@ -624,4 +631,7 @@ echo "  idol SHA:  $IDOL_SHA"
 echo "  idol tag:  ${IDOL_TAG:-<none>}"
 echo "  ready:     $HPC_HOST:$REMOTE_ROOT/ready_state.json"
 echo ""
-echo "Next: ./submit.sh [--campaign-id <id>]"
+echo "Registered campaigns:"
+ssh "$HPC_HOST" "ls '$REMOTE_ROOT/ready_campaigns/' 2>/dev/null | sed 's/^/  /'"
+echo ""
+echo "Next: ./submit.sh   (submits all registered campaigns)"

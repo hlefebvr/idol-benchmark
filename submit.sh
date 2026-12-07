@@ -420,32 +420,92 @@ WRAPPER_EOF
         fi
     }
 
-    # ── Create idol campaign directory and metadata ───────────────────────────
-    if [[ "$DRY_RUN" -eq 0 ]]; then
-        mkdir -p "$IDOL_CAMPAIGN_DIR/slurm_scripts"
-        echo "$GENERATION_ID" > "$IDOL_CAMPAIGN_DIR/generation.txt"
-        python3 -c "
+    # ── submit_one_idol_campaign: submit jobs for a single ready_state ──────────
+    # Arguments: path to ready_state JSON file (local path, already loaded via
+    # the _rs helper, but we re-read it here to support multi-campaign loops).
+    submit_one_idol_campaign() {
+        local rs_file="$1"
+        local c_sha   c_tag   c_short   c_bap_bin   c_bap_sha256
+        local c_campaign_id  c_campaign_dir  c_gen_id
+
+        c_sha=$(python3 -c "import json; print(json.load(open('$rs_file')).get('idol_sha',''))")
+        c_tag=$(python3 -c "import json; print(json.load(open('$rs_file')).get('idol_tag','') or '')")
+        c_short="${c_sha:0:12}"
+        c_bap_bin=$(python3 -c "import json; print(json.load(open('$rs_file'))['binaries']['idol_bap_runner'])")
+        c_bap_sha256=$(sha256sum "$c_bap_bin" 2>/dev/null | awk '{print $1}' || echo "")
+
+        c_campaign_id="bap_${c_short}_${c_bap_sha256:0:8}"
+        [[ -n "$CAMPAIGN_ID_OVERRIDE" ]] && c_campaign_id="$CAMPAIGN_ID_OVERRIDE"
+        c_campaign_dir="$RESULTS_ROOT/idol/$c_campaign_id"
+        c_gen_id="$(date +%Y%m%d_%H%M%S)"
+
+        echo ""
+        echo "Idol campaign: $c_campaign_id  (SHA $c_short)"
+
+        # Guard: refuse to overwrite an active campaign
+        if [[ "$FORCE" -eq 0 ]] && [[ -d "$c_campaign_dir" ]]; then
+            # Check for running SLURM jobs
+            local active
+            active=$(squeue --me --noheader -o '%j' 2>/dev/null \
+                | grep "^bm_${c_campaign_id}_" | head -1 || true)
+            if [[ -n "$active" ]]; then
+                echo "  ERROR: Campaign $c_campaign_id has active SLURM jobs." >&2
+                echo "  Cancel them first or pass --force to replace." >&2
+                return 1
+            fi
+            echo "  WARNING: Replacing existing campaign $c_campaign_id (no active jobs)."
+        fi
+
+        if [[ "$DRY_RUN" -eq 0 ]]; then
+            rm -rf "$c_campaign_dir"
+            mkdir -p "$c_campaign_dir/slurm_scripts"
+            echo "$c_gen_id" > "$c_campaign_dir/generation.txt"
+            python3 -c "
 import json, datetime
 meta = {
-    'campaign_id':   '$IDOL_CAMPAIGN_ID',
-    'generation_id': '$GENERATION_ID',
-    'idol_sha':      '$IDOL_SHA',
-    'idol_tag':      '$IDOL_TAG',
+    'campaign_id':   '$c_campaign_id',
+    'generation_id': '$c_gen_id',
+    'idol_sha':      '$c_sha',
+    'idol_tag':      '$c_tag',
     'submitted_at':  datetime.datetime.utcnow().isoformat() + 'Z',
     'methods':       ['idol-bap-recommended'],
     'type':          'idol',
 }
-with open('$IDOL_CAMPAIGN_DIR/campaign_meta.json', 'w') as f:
+with open('$c_campaign_dir/campaign_meta.json', 'w') as f:
     json.dump(meta, f, indent=2)
     f.write('\n')
 "
+        fi
+
+        for method in $IDOL_METHODS; do
+            # Temporarily override the runner binary for this campaign's SHA
+            IDOL_BAP_RUNNER_BIN="$c_bap_bin"
+            submit_method "$method" "$c_campaign_dir" "$c_gen_id" \
+                "$c_campaign_id" "$c_sha" "$c_tag"
+        done
+    }
+
+    # ── Discover and submit all registered campaigns ─────────────────────────
+    # ready_campaigns/ holds one JSON per prepared SHA (written by setup.sh).
+    # Fall back to the single ready_state.json when the directory is absent.
+    READY_CAMPAIGNS_DIR="$(dirname "$READY_STATE")/ready_campaigns"
+    if [[ -d "$READY_CAMPAIGNS_DIR" ]] && \
+       [[ -n "$(ls "$READY_CAMPAIGNS_DIR"/*.json 2>/dev/null)" ]]; then
+        mapfile -t CAMPAIGN_RS_FILES < <(ls "$READY_CAMPAIGNS_DIR"/*.json | sort)
+        echo ""
+        echo "Multi-campaign mode: ${#CAMPAIGN_RS_FILES[@]} campaign(s) queued:"
+        for f in "${CAMPAIGN_RS_FILES[@]}"; do
+            sha=$(python3 -c "import json; print(json.load(open('$f')).get('idol_sha','')[:12])")
+            echo "  $sha  ($f)"
+        done
+    else
+        CAMPAIGN_RS_FILES=("$READY_STATE")
     fi
 
     echo ""
-    echo "Submitting idol B&P methods ..."
-    for method in $IDOL_METHODS; do
-        submit_method "$method" "$IDOL_CAMPAIGN_DIR" "$GENERATION_ID" \
-            "$IDOL_CAMPAIGN_ID" "$IDOL_SHA" "$IDOL_TAG"
+    echo "Submitting idol B&P campaigns ..."
+    for rs_file in "${CAMPAIGN_RS_FILES[@]}"; do
+        submit_one_idol_campaign "$rs_file"
     done
 
     # ── Reference methods (--include-refs) ────────────────────────────────────
