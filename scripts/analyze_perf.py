@@ -455,22 +455,23 @@ def main() -> None:
             r.method_id = f"{r.method_id}@{label}"
         return rows
 
-    # Version ECDF shows exactly one comparison campaign: the immediately preceding
-    # complete run (previous_id when available, else baseline_id). Baseline is a
-    # permanent anchor used only in the release evolution chart — including it here
-    # would add a third version when previous != baseline, giving 6 curves instead of 4.
-    # Releases (tagged versions) are also excluded from the version ECDF; they appear
-    # in the release evolution chart instead.
+    # Version ECDF: primary curve = latest_id (solid). Comparison curves (dashed):
+    # - All other ongoing/incomplete campaigns (so running campaigns appear side-by-side).
+    # - The immediately preceding complete run as a historical anchor.
     comparison_ids: list[str] = []
+
+    # Other ongoing campaigns (all incomplete except the primary).
+    for cid in getattr(index, "ongoing_ids", []):
+        if cid != latest_id and cid not in comparison_ids:
+            comparison_ids.append(cid)
+
+    # Historical anchor: last complete run.
     if ongoing and index.latest_id and index.latest_id != latest_id:
-        # Ongoing campaign shown as primary: last complete is the one comparison.
-        comparison_ids.append(index.latest_id)
+        if index.latest_id not in comparison_ids:
+            comparison_ids.append(index.latest_id)
     else:
-        # Complete campaign shown as primary: compare against the previous run only.
-        prev = index.previous_id
-        if not prev:
-            prev = index.baseline_id   # fall back to baseline if no previous yet
-        if prev and prev != latest_id:
+        prev = index.previous_id or index.baseline_id
+        if prev and prev != latest_id and prev not in comparison_ids:
             comparison_ids.append(prev)
 
     comparison_rows: list[ResultRow] = []
@@ -630,6 +631,12 @@ def main() -> None:
         "idol_tag":          latest_meta.get("idol_tag"),
         "refs_campaign_id":  refs_id,
         "ongoing":           ongoing,
+        "ongoing_campaigns": [
+            {"id": c["id"], "idol_revision": c.get("idol_revision", ""),
+             "idol_tag": c.get("idol_tag")}
+            for c in index.campaigns
+            if not c.get("complete") and c["id"] != latest_id
+        ],
         "n_found":           n_found,
         "n_planned":         denominator * n_methods,
         "n_methods":         n_methods,

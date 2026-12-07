@@ -467,11 +467,22 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
                 return f"idol B&P — current ({_current_sha})"
             return method_name(mid)
 
+        # Collect all comparison SHAs to distinguish ongoing from complete ones.
+        _ongoing_shas = set(
+            (c.get("idol_revision") or "")[:8]
+            for c in analysis.get("ongoing_campaigns", [])
+        )
+
         def version_method_name(mid: str) -> str:
-            """Version ECDF: 'idol B&P — current (sha)' / 'idol B&P — previous (sha)'."""
+            """Version ECDF labels.
+
+            current (no @): primary ongoing campaign.
+            @sha variants: other campaigns — 'ongoing' if still running, else 'previous'.
+            """
             if "@" in mid:
                 sha = mid.split("@", 1)[1]
-                return f"idol B&P — previous ({sha})"
+                qualifier = "ongoing" if sha in _ongoing_shas else "previous"
+                return f"idol B&P — {qualifier} ({sha})"
             return f"idol B&P — current ({_current_sha})"
 
         # ── Main ECDFs ────────────────────────────────────────────────────────

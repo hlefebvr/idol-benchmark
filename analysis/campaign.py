@@ -54,8 +54,10 @@ class CampaignIndex:
     # Reference campaigns (cplex, gcg, coluna) tracked separately
     refs_campaigns: list = field(default_factory=list)   # list of ref campaign dicts
     refs_latest_id: Optional[str] = None                 # most recently imported ref campaign
-    # Most recently imported idol campaign regardless of completeness (for live preview)
+    # Most recently submitted incomplete campaign (primary for live preview)
     ongoing_id: Optional[str] = None
+    # All currently incomplete campaigns, ordered by submission date (oldest first)
+    ongoing_ids: list = field(default_factory=list)
 
 
 EMPTY_INDEX = CampaignIndex(
@@ -115,16 +117,19 @@ def update_index(index: CampaignIndex, new_meta: CampaignMeta) -> CampaignIndex:
     # Use run_date (submission date from campaign_meta) to order incomplete campaigns
     # so that a force-complete re-import of an older campaign never hides a newer one.
     if index.campaigns:
-        incomplete = [c for c in index.campaigns if not c.get("complete")]
+        incomplete = sorted(
+            [c for c in index.campaigns if not c.get("complete")],
+            key=lambda c: c.get("run_date", "") or c.get("import_timestamp", ""),
+        )
         if incomplete:
-            # Newest incomplete campaign (by submission date) is the ongoing one.
-            index.ongoing_id = max(
-                incomplete,
-                key=lambda c: c.get("run_date", "") or c.get("import_timestamp", ""),
-            )["id"]
+            # Newest incomplete campaign is the primary ongoing one.
+            index.ongoing_id = incomplete[-1]["id"]
+            # Expose ALL incomplete campaign IDs for multi-campaign version comparison.
+            index.ongoing_ids = [c["id"] for c in incomplete]
         else:
             # All complete: ongoing = latest (no banner shown).
             index.ongoing_id = index.latest_id
+            index.ongoing_ids = []
 
     # Tag releases: if the campaign carries a tag, register it.
     if new_meta.idol_tag and new_meta.complete:
