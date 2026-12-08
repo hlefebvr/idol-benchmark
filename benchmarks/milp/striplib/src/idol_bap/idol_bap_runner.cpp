@@ -24,6 +24,7 @@
 #include <idol/mixed-integer/optimizers/branch-and-bound/nodes/NodeWithCGInfo.h>
 #include <idol/mixed-integer/optimizers/dantzig-wolfe/Optimizers_DantzigWolfeDecomposition.h>
 #include <idol/mixed-integer/optimizers/presets/BranchAndPrice.h>
+#include <idol/mixed-integer/optimizers/callbacks/heuristics/OriginalMIP.h>
 
 #include <chrono>
 #include <cmath>
@@ -195,7 +196,7 @@ static Result run_idol_bap(const std::string& lp_file,
 #else
     const char* cut_label = "";
 #endif
-    r.config_label = std::string("BranchAndPrice: MostInfeasible/BestBound + OneRowBoundTightening + StandardScaling + Wentges(.4) + IntegerMaster(freq=10,depth=30,tlim=30s)") + cut_label + ", Cplex LP/MIP, 1 thread";
+    r.config_label = std::string("BranchAndPrice: MostInfeasible/BestBound + OneRowBoundTightening + StandardScaling + Wentges(.4) + IntegerMaster(freq=10,depth=30,tlim=30s) + OriginalMIP(root<=120s)") + cut_label + ", Cplex LP/MIP, 1 thread";
 
     if (!Cplex::is_available()) {
         r.notes = "CPLEX dynamic library not found (set IDOL_CPLEX_PATH or CPLEX_STUDIO_DIR)";
@@ -233,7 +234,8 @@ static Result run_idol_bap(const std::string& lp_file,
                        .with_time_limit(TIME_LIMIT_S)
                        .with_tol_mip_relative_gap(REL_GAP)
                        .with_tol_mip_absolute_gap(0.0)
-                       .with_thread_limit((unsigned int)THREADS);
+                       .with_thread_limit((unsigned int)THREADS)
+                       .add_callback(Heuristics::OriginalMIP<NodeWithCGInfo>(pricing, 120.));
         model.use(alg);
 
         model.optimize();
@@ -279,6 +281,7 @@ static Result run_idol_bap(const std::string& lp_file,
             const Optimizers::BranchAndBound<NodeWithCGInfo>*>(&model.optimizer());
         if (bab) {
             r.nodes = (long)bab->n_created_nodes();
+            if (!bab->has_relaxation()) return r;
             // CG iteration count lives on the DW optimizer, accessed via the
             // relaxation model (the node sub-problem) of the B&B.
             const auto* dw = dynamic_cast<
