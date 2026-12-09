@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-09T13:06:40.768781Z",
+  "generated_at": "2026-12-09T14:51:12.292151Z",
   "campaign_id": "bap_47c14ec0_b4a24cd2",
   "idol_sha": "47c14ec0",
   "idol_tag": null,
@@ -12422,7 +12422,7 @@
       "campaign_id": "bap_56e013dc6f5d",
       "idol_sha": "56e013dc6f5d",
       "idol_tag": null,
-      "import_timestamp": "2026-12-09T13:06:40.561663Z",
+      "import_timestamp": "2026-12-09T14:51:11.995246Z",
       "methods": {
         "idol-bap-recommended": {
           "n_solved": 34,
@@ -12434,7 +12434,7 @@
       "campaign_id": "bap_bde0974036f6_fa909f04",
       "idol_sha": "bde0974036f68ff3114bd34cc01d6057a7bcf1bb",
       "idol_tag": null,
-      "import_timestamp": "2026-12-09T13:06:40.600831Z",
+      "import_timestamp": "2026-12-09T14:51:12.078683Z",
       "methods": {
         "idol-bap-recommended": {
           "n_solved": 20,
@@ -12446,7 +12446,7 @@
       "campaign_id": "bap_75807f2b321e_e163cc4b",
       "idol_sha": "75807f2b321ed05bda7b942ecf9244c77b7c3abe",
       "idol_tag": null,
-      "import_timestamp": "2026-12-09T13:06:40.574965Z",
+      "import_timestamp": "2026-12-09T14:51:12.019818Z",
       "methods": {
         "idol-bap-recommended": {
           "n_solved": 53,
@@ -12458,7 +12458,7 @@
       "campaign_id": "bap_9d87b968_2bb246aa",
       "idol_sha": "9d87b968",
       "idol_tag": null,
-      "import_timestamp": "2026-12-09T13:06:40.593618Z",
+      "import_timestamp": "2026-12-09T14:51:12.065871Z",
       "methods": {
         "idol-bap-recommended": {
           "n_solved": 50,
@@ -12470,7 +12470,7 @@
       "campaign_id": "bap_44ecc52c_9b11abcf",
       "idol_sha": "44ecc52c",
       "idol_tag": null,
-      "import_timestamp": "2026-12-09T13:06:40.532100Z",
+      "import_timestamp": "2026-12-09T14:51:11.949273Z",
       "methods": {
         "idol-bap-recommended": {
           "n_solved": 49,
@@ -12482,7 +12482,7 @@
       "campaign_id": "bap_47c14ec0_b4a24cd2",
       "idol_sha": "47c14ec0",
       "idol_tag": null,
-      "import_timestamp": "2026-12-09T13:06:40.541495Z",
+      "import_timestamp": "2026-12-09T14:51:11.972152Z",
       "methods": {
         "idol-bap-recommended": {
           "n_solved": 60,
@@ -12494,7 +12494,7 @@
       "campaign_id": "bap_99efbd8e_4dc5f07e",
       "idol_sha": "99efbd8e",
       "idol_tag": null,
-      "import_timestamp": "2026-12-09T13:06:40.584132Z",
+      "import_timestamp": "2026-12-09T14:51:12.042181Z",
       "methods": {
         "idol-bap-recommended": {
           "n_solved": 48,

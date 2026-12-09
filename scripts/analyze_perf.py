@@ -482,10 +482,25 @@ def main() -> None:
             print(f"  + comparison campaign {cid} (@{label}): {len(rows)} rows")
             comparison_rows.extend(rows)
 
-    # Load reference rows (may be absent).
-    ref_rows: list[ResultRow] = []
-    if refs_id:
-        ref_rows = load_campaign(results_base, "refs", refs_id)
+    # Load reference rows — merge ALL ref campaigns, newest per method wins.
+    # This allows a Coluna-only re-run to coexist with the original CPLEX/GCG
+    # campaign without overwriting it.
+    ref_rows_by_method: dict[str, list[ResultRow]] = {}
+    all_ref_campaigns = sorted(
+        index.refs_campaigns,
+        key=lambda c: c.get("submitted_at") or c.get("import_timestamp") or "",
+    )  # oldest first so newest overwrites
+    for rc in all_ref_campaigns:
+        rc_rows = load_campaign(results_base, "refs", rc["id"])
+        # Group by method and overwrite older entries
+        for r in rc_rows:
+            ref_rows_by_method.setdefault(r.method_id, [])
+            ref_rows_by_method[r.method_id] = []
+        for r in rc_rows:
+            ref_rows_by_method[r.method_id].append(r)
+    ref_rows: list[ResultRow] = [r for rows in ref_rows_by_method.values() for r in rows]
+    if not ref_rows and refs_id:
+        ref_rows = load_campaign(results_base, "refs", refs_id)  # fallback
 
     # Main dataset: latest idol methods + reference methods (no version overlays).
     # This is what appears on the primary ECDF (5 methods max).

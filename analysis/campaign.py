@@ -159,16 +159,25 @@ def update_index(index: CampaignIndex, new_meta: CampaignMeta) -> CampaignIndex:
 
 
 def update_refs(index: CampaignIndex, ref_meta: dict) -> CampaignIndex:
-    """Register or replace a reference campaign entry and update refs_latest_id."""
+    """Register or replace a reference campaign entry and update refs_latest_id.
+
+    refs_latest_id points to the most recently submitted campaign that covers
+    CPLEX (the primary reference). Coluna-only campaigns are registered but
+    do not replace refs_latest_id so the CPLEX/GCG anchor is preserved.
+    """
     existing_ids = {c["id"] for c in index.refs_campaigns}
     if ref_meta["id"] in existing_ids:
         index.refs_campaigns = [c for c in index.refs_campaigns
                                  if c["id"] != ref_meta["id"]]
     index.refs_campaigns.append(ref_meta)
-    # Latest = most recently imported (by import_timestamp)
-    if index.refs_campaigns:
+
+    # Prefer a campaign that includes cplex as refs_latest_id anchor.
+    cplex_campaigns = [c for c in index.refs_campaigns
+                       if "cplex" in c.get("methods", [])]
+    anchor_pool = cplex_campaigns if cplex_campaigns else index.refs_campaigns
+    if anchor_pool:
         index.refs_latest_id = max(
-            index.refs_campaigns,
-            key=lambda c: c.get("import_timestamp", ""),
+            anchor_pool,
+            key=lambda c: c.get("submitted_at") or c.get("import_timestamp") or "",
         )["id"]
     return index

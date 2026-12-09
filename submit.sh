@@ -35,18 +35,20 @@ REPO="$(cd "$(dirname "$0")" && pwd)"
 MODE="hpc"
 CAMPAIGN_ID_OVERRIDE=""
 INCLUDE_REFS=0
+INCLUDE_COLUNA=0
 DRY_RUN=0
 FORCE=0
 READY_STATE_OVERRIDE=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --local)         MODE="local" ;;
-        --include-refs)  INCLUDE_REFS=1 ;;
-        --dry-run)       DRY_RUN=1 ;;
-        --force)         FORCE=1 ;;
-        --campaign-id)   CAMPAIGN_ID_OVERRIDE="$2"; shift ;;
-        --ready-state)   READY_STATE_OVERRIDE="$2"; shift ;;
+        --local)           MODE="local" ;;
+        --include-refs)    INCLUDE_REFS=1 ;;
+        --include-coluna)  INCLUDE_COLUNA=1 ;;
+        --dry-run)         DRY_RUN=1 ;;
+        --force)           FORCE=1 ;;
+        --campaign-id)     CAMPAIGN_ID_OVERRIDE="$2"; shift ;;
+        --ready-state)     READY_STATE_OVERRIDE="$2"; shift ;;
         -h|--help)
             head -n 25 "$0" | grep '^#' | sed 's/^# \{0,1\}//'
             exit 0 ;;
@@ -554,6 +556,40 @@ with open('$REF_CAMPAIGN_DIR/campaign_meta.json', 'w') as f:
                     "$REF_CAMPAIGN_ID" "" ""
             done
         fi
+    fi
+
+    # ── Coluna-only re-run (--include-coluna) ────────────────────────────────
+    if [[ "$INCLUDE_COLUNA" -eq 1 ]]; then
+        echo ""
+        # Coluna is stored as a separate sub-campaign inside refs/ so it can be
+        # replaced independently without touching CPLEX/GCG results.
+        COLUNA_BASE="$RESULTS_ROOT/refs"
+        COLUNA_CAMPAIGN_ID="refs_coluna_$(date +%Y%m%d_%H%M%S)"
+        COLUNA_CAMPAIGN_DIR="$COLUNA_BASE/$COLUNA_CAMPAIGN_ID"
+        COLUNA_GEN_ID="$(date +%Y%m%d_%H%M%S)"
+        echo "Coluna campaign: $COLUNA_CAMPAIGN_DIR"
+
+        if [[ "$DRY_RUN" -eq 0 ]]; then
+            mkdir -p "$COLUNA_CAMPAIGN_DIR/slurm_scripts"
+            echo "$COLUNA_GEN_ID" > "$COLUNA_CAMPAIGN_DIR/generation.txt"
+            python3 -c "
+import json, datetime
+meta = {
+    'campaign_id':   '$COLUNA_CAMPAIGN_ID',
+    'generation_id': '$COLUNA_GEN_ID',
+    'submitted_at':  datetime.datetime.utcnow().isoformat() + 'Z',
+    'methods':       ['coluna'],
+    'type':          'refs',
+}
+with open('$COLUNA_CAMPAIGN_DIR/campaign_meta.json', 'w') as f:
+    json.dump(meta, f, indent=2)
+    f.write('\n')
+"
+        fi
+
+        echo "Submitting Coluna (warm-up pre-solve enabled in adapter) ..."
+        submit_method "coluna" "$COLUNA_CAMPAIGN_DIR" "$COLUNA_GEN_ID" \
+            "$COLUNA_CAMPAIGN_ID" "" ""
     fi
 
     # ── Completion summary ────────────────────────────────────────────────────
