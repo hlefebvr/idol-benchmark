@@ -116,6 +116,7 @@ h1,h2,h3,h4,h5,h6{font-weight:200}
 .steps ol{padding-left:20px;line-height:2.2}
 .row{display:flex;gap:16px;flex-wrap:wrap}.col{flex:1;min-width:280px}
 .js-plotly-plot{width:100%!important}
+.corr-tab-panel{display:none}.corr-tab-panel.active{display:block}
 .meth-table{width:100%;border-collapse:collapse;font-size:0.84em}
 .meth-table th{background:#1E293B;color:#F8FAFC;padding:9px 11px;text-align:left;font-weight:500;font-size:0.82em}
 .meth-table td{padding:9px 11px;border-bottom:1px solid #F1F5F9;vertical-align:top;line-height:1.5}
@@ -151,11 +152,11 @@ h1,h2,h3,h4,h5,h6{font-weight:200}
 {% if has_data %}
 <nav class="subnav">
   <a href="#overview">Overview</a>
-  <a href="#methods">Methods</a>
   <a href="#performance">Performance</a>
   {% if has_version_comparison %}<a href="#versions">Versions</a>{% endif %}
   <a href="#correctness">Correctness</a>
   <a href="#instances">Instances</a>
+  <a href="#methods">Methods</a>
   <a href="#downloads">Downloads</a>
 </nav>
 {% endif %}
@@ -197,18 +198,16 @@ h1,h2,h3,h4,h5,h6{font-weight:200}
     <div class="section-title">MILP / Striplib &mdash; Branch-and-Price Benchmark</div>
     <div class="overview-hero">
       <div class="hero-stat">
-        <div class="label">SHA</div>
+        <div class="label">Commit</div>
         <div class="value" style="font-size:1.1em;font-family:monospace">
           <a href="https://github.com/hlefebvr/idol/commit/{{ idol_sha }}" target="_blank">{{ idol_sha[:12] if idol_sha else "&mdash;" }}</a>
         </div>
       </div>
       {% if idol_tag %}<div class="hero-stat"><div class="label">Release</div><div class="value" style="color:#2F42FF">{{ idol_tag }}</div></div>{% endif %}
+      <div class="hero-stat"><div class="label">Campaign date</div><div class="value">{{ campaign_date or "&mdash;" }}</div></div>
       <div class="hero-stat"><div class="label">Instances (N)</div><div class="value">{{ denominator }}</div></div>
-      <div class="hero-stat"><div class="label">Time limit</div><div class="value">3 600 s</div></div>
-      <div class="hero-stat"><div class="label">Memory limit</div><div class="value">10 GB</div></div>
-      <div class="hero-stat"><div class="label">Threads</div><div class="value">1</div></div>
       <div class="hero-stat"><div class="label">Errors (idol)</div><div class="value {{ 'err' if n_errors > 0 else 'ok' }}">{{ n_errors }}</div></div>
-      <div class="hero-stat"><div class="label">Contradictions</div><div class="value {{ 'err' if n_contradictions > 0 else 'ok' }}">{{ n_contradictions }}</div></div>
+      <div class="hero-stat"><div class="label">Contradictions (idol)</div><div class="value {{ 'err' if idol_n_contradictions > 0 else 'ok' }}">{{ idol_n_contradictions }}</div></div>
     </div>
     <div class="meta">
       <strong>Campaign:</strong> <code>{{ campaign_id }}</code>
@@ -233,226 +232,63 @@ h1,h2,h3,h4,h5,h6{font-weight:200}
     <div style="overflow-x:auto">
     <table class="sum-table">
       <thead><tr>
-        <th>Method</th>
-        <th title="Optimal + infeasible proven">Solved</th>
-        <th>% Solved</th>
-        <th title="Feasible incumbent found, not proven optimal">Feasible (not opt.)</th>
-        <th title="Solver error or crash">Errors</th>
-        <th title="Shifted geometric mean (shift=1s); failures penalised as 3600s">SGM (s)</th>
+        <th>Method</th><th>Planned</th><th>Found</th><th>Missing</th>
+        <th>Optimal</th><th>Infeas.</th><th>Feasible</th>
+        <th>Timeout</th><th title="Memory limit (SLURM cgroup or OOM kill)">Memory</th><th>Error</th>
+        <th>% solved</th><th title="Penalized arithmetic mean (timeout/error→3600s)">Mean (s)</th>
+        <th title="Shifted geometric mean (shift=1s); same penalization">SGM (s)</th>
       </tr></thead>
       <tbody>
       {% for r in all_rows %}
         <tr>
           <td><span class="method-dot" style="background:{{ r.color }}"></span>{{ r.method }}</td>
-          <td><strong>{{ r.n_solved }}</strong></td>
-          <td class="pct {% if r.pct_solved >= 70 %}pct-high{% elif r.pct_solved >= 30 %}pct-mid{% else %}pct-low{% endif %}">{{ r.pct_solved }}%</td>
-          <td>{{ r.n_feasible }}</td>
+          <td>{{ r.n_planned }}</td><td>{{ r.n_found }}</td>
+          <td>{% if r.n_missing > 0 %}<span class="badge badge-warn">{{ r.n_missing }}</span>{% else %}0{% endif %}</td>
+          <td>{{ r.n_optimal }}</td><td>{{ r.n_infeasible }}</td><td>{{ r.n_feasible }}</td>
+          <td>{{ r.n_timeout }}</td>
+          <td>{% set mem = r.n_memlimit + r.n_oom %}{% if mem > 0 %}<span class="badge badge-warn">{{ mem }}</span>{% else %}0{% endif %}</td>
           <td>{% if r.n_error > 0 %}<span class="badge badge-err">{{ r.n_error }}</span>{% else %}0{% endif %}</td>
-          <td>{{ r.shifted_geomean }}</td>
+          <td class="pct {% if r.pct_solved >= 70 %}pct-high{% elif r.pct_solved >= 30 %}pct-mid{% else %}pct-low{% endif %}">{{ r.pct_solved }}%</td>
+          <td>{{ r.penalized_mean }}</td><td>{{ r.shifted_geomean }}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
     </div>
-    <span class="detail-toggle" onclick="toggleFullStats(this)">&#9658; Show full statistics</span>
-    <div id="full-stats-wrap">
-      <div style="overflow-x:auto;margin-top:14px">
-      <table class="sum-table">
-        <thead><tr>
-          <th>Method</th><th>Planned</th><th>Found</th><th>Missing</th>
-          <th>Optimal</th><th>Infeas.</th><th>Feasible</th>
-          <th>Timeout</th><th>Mem lim</th><th>OOM</th><th>Error</th>
-          <th>% solved</th><th>Mean (s)</th><th>SGM (s)</th>
-        </tr></thead>
-        <tbody>
-        {% for r in all_rows %}
-          <tr>
-            <td><span class="method-dot" style="background:{{ r.color }}"></span>{{ r.method }}</td>
-            <td>{{ r.n_planned }}</td><td>{{ r.n_found }}</td>
-            <td>{% if r.n_missing > 0 %}<span class="badge badge-warn">{{ r.n_missing }}</span>{% else %}0{% endif %}</td>
-            <td>{{ r.n_optimal }}</td><td>{{ r.n_infeasible }}</td><td>{{ r.n_feasible }}</td>
-            <td>{{ r.n_timeout }}</td><td>{{ r.n_memlimit }}</td>
-            <td>{% if r.n_oom > 0 %}<span class="badge badge-err">{{ r.n_oom }}</span>{% else %}0{% endif %}</td>
-            <td>{% if r.n_error > 0 %}<span class="badge badge-err">{{ r.n_error }}</span>{% else %}0{% endif %}</td>
-            <td class="pct {% if r.pct_solved >= 70 %}pct-high{% elif r.pct_solved >= 30 %}pct-mid{% else %}pct-low{% endif %}">{{ r.pct_solved }}%</td>
-            <td>{{ r.penalized_mean }}</td><td>{{ r.shifted_geomean }}</td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-      </div>
-      <div class="meta" style="margin-top:8px">
-        Penalized mean and SGM: timeout/error/unknown &rarr; 3600 s; missing excluded. SGM shift = 1 s.
-      </div>
+    <div class="meta" style="margin-top:8px">
+      Penalized mean and SGM: timeout/error/unknown &rarr; 3600 s; missing excluded. SGM shift = 1 s.
     </div>
-  </div>
-</div>
-
-<div class="section" id="methods">
-  <div class="card">
-    <div class="section-title">Methods, Software &amp; Methodology</div>
-    <div class="meta">
-      All methods solve the same set of MILP instances. External reference results ({{ cplex_version }},
-      GCG, Coluna) are run once and reused across idol revisions while scientifically compatible.
-      Mathematical contradictions are reported against {{ cplex_version }} as the reference.
-    </div>
-
-    <div style="overflow-x:auto">
-    <table class="meth-table">
-      <thead><tr>
-        <th style="width:160px">Method</th>
-        <th style="width:160px">Version / Commit</th>
-        <th style="width:170px">MIP framework</th>
-        <th style="width:170px">LP / pricing solver</th>
-        <th style="width:90px">CGL cuts</th>
-        <th>Algorithm &amp; configuration</th>
-      </tr></thead>
-      <tbody>
-        <tr>
-          <td><strong>{{ cplex_version }} (direct)</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
-          <td><span class="ver-pill">{{ cplex_version }}</span></td>
-          <td>{{ cplex_version }}</td>
-          <td>{{ cplex_version }}</td>
-          <td><span class="check-no">N/A</span></td>
-          <td>Solves the original MILP without decomposition. No branch-and-price. Used as the correctness reference.</td>
-        </tr>
-        <tr>
-          <td><strong>GCG</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
-          <td><span class="ver-pill">{% if solver_versions.get('gcg') %}{{ solver_versions.gcg.split('[')[0].strip() }}{% else %}GCG 3.6.2{% endif %}</span></td>
-          <td>SCIP (via GCG)</td>
-          <td><strong>{{ cplex_version }}</strong><br><span style="font-size:0.78em;color:#64748B">GCG built with <code>-DLPS=cpx</code></span></td>
-          <td><span class="check-no">No</span><br><span style="font-size:0.78em;color:#64748B">GCG uses SCIP's cut loop</span></td>
-          <td>Branch-and-price using the provided Dantzig-Wolfe decomposition. SCIP handles branching and node selection; {{ cplex_version }} solves all LP relaxations (master and pricing sub-problems).</td>
-        </tr>
-        <tr>
-          <td><strong>Coluna.jl</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
-          <td><span class="ver-pill">{% if solver_versions.get('coluna') %}Coluna {{ solver_versions.coluna }}{% else %}Coluna 0.8.2{% endif %}</span> / <span class="ver-pill">{% if solver_versions.get('julia') %}{{ solver_versions.julia }}{% else %}Julia 1.10{% endif %}</span></td>
-          <td>Coluna.jl</td>
-          <td><strong>{{ cplex_version }}</strong></td>
-          <td><span class="check-no">No</span></td>
-          <td>Branch-and-price using the provided decomposition. {{ cplex_version }} solves master LP and pricing MIP sub-problems. Branching via Coluna's default rule (most-fractional). Note: Coluna 0.8.2 has an incomplete branching implementation; some instances fail with an internal error.</td>
-        </tr>
-        <tr>
-          <td><strong>idol B&amp;P</strong><br><span style="font-size:0.80em;color:#64748B">Monitored</span></td>
-          <td>
-            <span class="ver-pill">
-              <a href="https://github.com/hlefebvr/idol/commit/{{ idol_sha }}" target="_blank" style="color:#3730A3">
-                {{ idol_sha[:12] if idol_sha else "—" }}
-              </a>
-            </span>
-            {% if idol_tag %}<br><span class="ver-pill" style="background:#DCFCE7;color:#166534">{{ idol_tag }}</span>{% endif %}
-          </td>
-          <td>idol (C++)</td>
-          <td><strong>{{ cplex_version }}</strong><br><span style="font-size:0.78em;color:#64748B">Master LP (continuous relaxation) + pricing MIP</span></td>
-          <td><span class="check-yes">Yes &#10003;</span><br><span style="font-size:0.78em;color:#64748B">Cover, FlowCover, ZeroHalf, MIR, ResidualCap</span></td>
-          <td>
-            Branch-and-price using the provided Dantzig-Wolfe decomposition.
-            <strong>Preset:</strong> <code>Presets::BranchAndPrice</code> (codex branch) —
-            MostInfeasible branching, BestBound node selection,
-            Wentges dual-price smoothing (&rho;&thinsp;=&thinsp;0.4),
-            CGL cutting planes at every node,
-            IntegerMaster primal heuristic (frequency&thinsp;=&thinsp;10, max depth&thinsp;=&thinsp;30, time cap&thinsp;=&thinsp;30&thinsp;s).
-            {% if config_labels.get('idol-bap-recommended') %}
-            <br><span style="font-size:0.80em;color:#64748B;font-family:ui-monospace,monospace">{{ config_labels['idol-bap-recommended'] }}</span>
-            {% endif %}
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    </div>
-
-    <div class="meta" style="margin-top:14px">
-      <strong>LP/MIP inner solver (idol, GCG, Coluna):</strong> {{ cplex_version }}
-      (linked as <code>libcplex{{ solver_versions.get('cplex','') }}.so</code>)
-      &nbsp;|&nbsp;
-      <strong>Threads:</strong> 1 &nbsp;|&nbsp;
-      <strong>Seed:</strong> 0 &nbsp;|&nbsp;
-      <strong>Time limit:</strong> 3 600 s &nbsp;|&nbsp;
-      <strong>Memory limit:</strong> 10 GB &nbsp;|&nbsp;
-      <strong>Rel. gap tolerance:</strong> 1&thinsp;&times;&thinsp;10&sup4;
-    </div>
-
-    <div class="subsection-title">Purpose &amp; Independence</div>
-    <p class="meta" style="line-height:1.7">
-      idol-benchmark independently monitors the computational performance of <a href="https://github.com/hlefebvr/idol">idol</a> across revisions.
-      It does not develop idol, nor rank external solvers as general-purpose tools.
-      External references are included for scientific context only.
-      The instance manifest is fixed and pinned with SHA-256 checksums; instances are not cherry-picked based on solver performance.
-      <strong>Current manifest: {{ denominator }} instances.</strong>
-    </p>
-
-    <div class="subsection-title">ECDF Definition</div>
-    <p class="meta" style="line-height:1.7">
-      For a fixed instance set \(I\) of \(N\) planned instances and method \(m\):
-    </p>
-    \[ F_m(x) \;=\; \frac{1}{N} \sum_{i \in I} \mathbf{1}\bigl[\,m \text{ solved } i \;\wedge\; \mathrm{resource}(i,m) \le x\,\bigr] \]
-    <p class="meta" style="line-height:1.7">
-      A <strong>solved event</strong> = proven optimality or proven infeasibility within tolerance.
-      Feasible-but-not-optimal, timeouts, crashes and missing results do <strong>not</strong> count.
-      The denominator is always \(N = |I|\), independently of method or metric availability.
-      ECDFs are exact step functions; curves remain flat at the time cap.
-    </p>
-
-    <div class="subsection-title">Shifted Geometric Mean (SGM)</div>
-    \[ \mathrm{SGM}(S,\, s) \;=\; \exp\!\left(\frac{1}{|S|} \sum_{i \in S} \log(t_i + s)\right) - s, \qquad s = 1\,\mathrm{s} \]
-    <p class="meta">
-      Unsolved and crashed runs penalised as 3 600 s for arithmetic mean only; missing excluded.
-    </p>
-
-    <div class="subsection-title">Historical Retention</div>
-    <p class="meta" style="line-height:1.7">
-      Campaigns are ordered by submission date.
-      <em>Baseline</em> = first complete campaign (permanent).
-      <em>Previous</em> = last complete campaign before the current one.
-      <em>Latest</em> = most recent complete campaign.
-      Tagged releases are recorded permanently.
-      Incomplete campaigns are clearly labeled and excluded from definitive comparisons.
-      External reference results are run once and reused while scientifically compatible.
-    </p>
   </div>
 </div>
 
 <div class="section" id="performance">
   <div class="card">
     <div class="section-title">Empirical Cumulative Distribution Functions (ECDFs)</div>
-    <div class="meta">
-      Exact step ECDFs. Denominator N = {{ denominator }} (all planned instances).
-      Only proven-optimal and proven-infeasible rows count as solved events;
-      timeouts and errors are <em>never</em> counted as solved at the time cap.
-    </div>
     <div class="tab-bar">
       <button class="tab-btn active" onclick="switchEcdfTab('time',this)">Wall Time</button>
       <button class="tab-btn" onclick="switchEcdfTab('nodes',this)">B&amp;B Nodes</button>
-      <button class="tab-btn" onclick="switchEcdfTab('bp',this)">B&amp;P Iterations</button>
       <button class="tab-btn" onclick="switchEcdfTab('memory',this)">Memory</button>
     </div>
     <div id="ecdf-tab-time" class="tab-panel active">
       <div class="plot-wrap">{{ divs.ecdf_time | safe }}</div>
-      <div class="caption">Wall time covers the full solve pipeline, not queue time.</div>
     </div>
     <div id="ecdf-tab-nodes" class="tab-panel">
       <div class="plot-wrap">{{ divs.ecdf_nodes | safe }}</div>
-      <div class="caption">B&amp;B nodes explored. Metric coverage shown in hover text.</div>
-    </div>
-    <div id="ecdf-tab-bp" class="tab-panel">
-      <div class="plot-wrap">{{ divs.ecdf_bp | safe }}</div>
-      <div class="caption">B&amp;P master iterations (column-generation methods only).{% if ecdf_bp_excluded %} Excluded: {% for mid, reason in ecdf_bp_excluded.items() %}<strong>{{ method_name(mid) }}</strong> &mdash; {{ reason }}; {% endfor %}{% endif %}</div>
+      <div class="caption">Restricted to instances solved by {{ cplex_version }}, GCG and idol.</div>
     </div>
     <div id="ecdf-tab-memory" class="tab-panel">
       <div class="plot-wrap">{{ divs.ecdf_memory | safe }}</div>
-      <div class="caption">Peak RSS (MiB) covering the full process tree.</div>
     </div>
   </div>
 
   <div class="card">
     <div class="subsection-title">Final Gap Distribution</div>
-    <div class="meta">Relative gap = |primal &minus; dual| / max(|primal|, |dual|, 1). Optimal and infeasible instances shown separately in hover.</div>
+    <p class="meta">Relative gap \(= |p - d| \,/\, \max(|p|,\,|d|,\,1)\) where \(p\) is the best primal and \(d\) the best dual bound.</p>
     <div class="plot-wrap">{{ divs.gap | safe }}</div>
   </div>
 
   <div class="card">
     <div class="subsection-title">Paired Wall-Time Scatter</div>
-    <div class="meta">Each point is one instance. Axes: wall time (s). Diagonal = equal performance. Unsolved at time cap (3600 s). Missing excluded.</div>
     {% if scatter_pairs %}
     <div class="scatter-controls">
       <label for="scatter-sel">Method pair:</label>
@@ -469,20 +305,13 @@ h1,h2,h3,h4,h5,h6{font-weight:200}
 <div class="section" id="versions">
   <div class="card">
     <div class="section-title">idol Version Comparison</div>
-    <div class="meta">
-      Compares idol B&amp;P methods across campaigns.
-      <strong>Solid</strong> = current campaign; <strong>dashed</strong> = previous (labelled with short SHA).
-      Reference solvers excluded. Denominator N = {{ denominator }}.
-    </div>
     <div class="tab-bar">
       <button class="tab-btn active" onclick="switchVersionTab('vtime',this)">Wall Time</button>
       <button class="tab-btn" onclick="switchVersionTab('vnodes',this)">B&amp;B Nodes</button>
-      <button class="tab-btn" onclick="switchVersionTab('vbp',this)">B&amp;P Iterations</button>
       <button class="tab-btn" onclick="switchVersionTab('vmemory',this)">Memory</button>
     </div>
     <div id="version-tab-vtime" class="version-tab-panel active"><div class="plot-wrap">{{ divs.version_ecdf_time | safe }}</div></div>
     <div id="version-tab-vnodes" class="version-tab-panel"><div class="plot-wrap">{{ divs.version_ecdf_nodes | safe }}</div></div>
-    <div id="version-tab-vbp" class="version-tab-panel"><div class="plot-wrap">{{ divs.version_ecdf_bp | safe }}</div></div>
     <div id="version-tab-vmemory" class="version-tab-panel"><div class="plot-wrap">{{ divs.version_ecdf_memory | safe }}</div></div>
   </div>
 </div>
@@ -491,79 +320,48 @@ h1,h2,h3,h4,h5,h6{font-weight:200}
 <div class="section" id="correctness">
   <div class="card">
     <div class="section-title">Correctness Monitoring</div>
-    <div class="meta">
-      Comparisons are made against <strong>{{ cplex_version }} (direct)</strong> as the reference solver.
-      A contradiction does not establish which solver is incorrect &mdash; both results are reported for review.
+    <p class="meta">Mathematical contradictions vs {{ cplex_version }} (direct). A contradiction does not establish which solver is wrong.</p>
+
+    <!-- Solver tabs -->
+    <div class="tab-bar">
+      {% for tab in solver_tabs %}
+      <button class="tab-btn {% if loop.first %}active{% endif %}"
+              onclick="switchCorrTab('corr-{{ tab.method_id }}',this)">
+        {{ tab.label }}
+        {% if tab.n > 0 %}<span class="badge badge-err" style="margin-left:6px;font-size:0.75em">{{ tab.n }}</span>
+        {% else %}<span class="badge badge-ok" style="margin-left:6px;font-size:0.75em">0</span>{% endif %}
+      </button>
+      {% endfor %}
     </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
-      <div class="hero-stat" style="flex:0 1 auto;padding:10px 16px">
-        <div class="label">Contradictions</div>
-        <div class="value {{ 'err' if n_contradictions > 0 else 'ok' }}">{{ n_contradictions }}</div>
-      </div>
-      {% if failures and failures.get('by_termination') %}
-      <div class="hero-stat" style="flex:0 1 auto;padding:10px 16px">
-        <div class="label">Crashes</div>
-        <div class="value {{ 'err' if failures.by_termination.get('crash',0) > 0 else 'ok' }}">{{ failures.by_termination.get('crash', 0) }}</div>
-      </div>
-      <div class="hero-stat" style="flex:0 1 auto;padding:10px 16px">
-        <div class="label">Timeouts</div>
-        <div class="value">{{ failures.by_termination.get('time_limit', 0) }}</div>
+
+    {% for tab in solver_tabs %}
+    <div id="corr-{{ tab.method_id }}" class="corr-tab-panel {% if loop.first %}active{% endif %}">
+      {% if tab.n == 0 %}
+      <div class="badge badge-ok" style="font-size:0.9em;padding:5px 14px">&#10003; No contradictions between {{ tab.label }} and {{ cplex_version }}.</div>
+      {% else %}
+      <div style="overflow-x:auto">
+      <table class="contrad-table">
+        <thead><tr><th>Instance</th><th>Type</th><th>Details</th></tr></thead>
+        <tbody>
+        {% for c in tab.contradictions %}
+          <tr>
+            <td><code>{{ c.instance_id }}</code></td>
+            <td><span class="type-badge type-{{ c.type }}">{{ c.type.replace('_',' ') }}</span></td>
+            <td style="max-width:500px;font-size:0.82em">{{ c.details }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
       </div>
       {% endif %}
     </div>
-
-    <div class="subsection-title">Mathematical Contradictions</div>
-    {% if n_contradictions == 0 %}
-    <div class="badge badge-ok" style="font-size:0.9em;padding:5px 14px">&#10003; No cross-method mathematical contradictions detected.</div>
-    {% else %}
-    <div class="badge badge-err" style="font-size:0.9em;padding:5px 14px;margin-bottom:12px">{{ n_contradictions }} contradiction{{ "s" if n_contradictions != 1 else "" }} detected</div>
-    <div style="overflow-x:auto">
-    <table class="contrad-table">
-      <thead><tr><th>Instance</th><th>Type</th><th>Details</th></tr></thead>
-      <tbody>
-      {% for c in contradictions %}
-        <tr>
-          <td><code>{{ c.instance_id }}</code></td>
-          <td><span class="type-badge type-{{ c.type }}">{{ c.type }}</span></td>
-          <td style="max-width:500px">{{ c.details }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    </div>
-    {% endif %}
-
-    {% if perf_changes %}
-    <div class="subsection-title" style="margin-top:24px">Performance Changes vs Historical Revisions</div>
-    {% for pc in perf_changes %}
-    <div style="margin-bottom:12px">
-      <strong>{{ pc.comparison }}:</strong>
-      {% if pc.n_regressions > 0 %}<span class="badge badge-err">{{ pc.n_regressions }} regression{{ "s" if pc.n_regressions != 1 else "" }}</span>{% endif %}
-      {% if pc.n_improvements > 0 %}<span class="badge badge-ok">+{{ pc.n_improvements }} improvement{{ "s" if pc.n_improvements != 1 else "" }}</span>{% endif %}
-      {% if pc.n_regressions == 0 and pc.n_improvements == 0 %}<span class="badge badge-info">no change</span>{% endif %}
-      {% for mid, m in pc.per_method.items() %}{% if m.delta != 0 %}<span class="badge {{ 'badge-ok' if m.delta > 0 else 'badge-err' }}">{{ method_name(mid) }}: {{ '+' if m.delta > 0 else '' }}{{ m.delta }}</span>{% endif %}{% endfor %}
-    </div>
     {% endfor %}
-    {% endif %}
-
-    {% if failures and failures.get('by_termination') %}
-    <div class="subsection-title" style="margin-top:24px">Termination Breakdown (latest campaign)</div>
-    <table class="fail-table" style="max-width:420px">
-      <thead><tr><th>Termination</th><th>Count</th></tr></thead>
-      <tbody>
-      {% for term, cnt in failures.by_termination.items() | sort(attribute='1', reverse=True) %}
-        <tr><td>{{ term }}</td><td>{{ cnt }}</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    {% endif %}
   </div>
 </div>
 
 <div class="section" id="instances">
   <div class="card">
     <div class="section-title">Instance Results</div>
-    <div class="meta">Click column headers to sort. Filter by text, status, method or family.</div>
     <div class="tbl-controls">
       <input id="tbl-filter" type="search" placeholder="Search instance ID&hellip;">
       <select id="tbl-family"><option value="">All families</option></select>
@@ -573,7 +371,7 @@ h1,h2,h3,h4,h5,h6{font-weight:200}
       </select>
       <select id="tbl-method">
         <option value="">All methods</option>
-        {% for m in unique_methods %}<option value="{{ m }}">{{ method_name(m) }}</option>{% endfor %}
+        {% for m in unique_methods %}<option value="{{ m }}" {% if 'idol-bap' in m %}selected{% endif %}>{{ method_name(m) }}</option>{% endfor %}
       </select>
       <a class="dl-btn" href="#" onclick="downloadTableCSV();return false">&#11015; CSV</a>
     </div>
@@ -587,8 +385,8 @@ h1,h2,h3,h4,h5,h6{font-weight:200}
         <th data-col="wall_time_s">Time (s)</th>
         <th data-col="nodes">Nodes</th>
         <th data-col="gap">Gap</th>
-        <th data-col="best_lb" title="Best proven lower bound">Best LB</th>
-        <th data-col="best_ub" title="Best primal incumbent">Best UB</th>
+        <th data-col="best_lb">Best LB</th>
+        <th data-col="best_ub">Best UB</th>
         <th data-col="notes">Notes</th>
       </tr></thead>
       <tbody id="tbl-body"></tbody>
@@ -602,24 +400,85 @@ h1,h2,h3,h4,h5,h6{font-weight:200}
   </div>
 </div>
 
+<div class="section" id="methods">
+  <div class="card">
+    <div class="section-title">Methods, Software &amp; Methodology</div>
+
+    <div style="overflow-x:auto">
+    <table class="meth-table">
+      <thead><tr>
+        <th style="width:160px">Method</th>
+        <th style="width:160px">Version / Commit</th>
+        <th style="width:170px">MIP framework</th>
+        <th style="width:150px">Pricing solver</th>
+        <th style="width:90px">Cuts</th>
+        <th>Algorithm &amp; configuration</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>{{ cplex_version }} (direct)</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
+          <td><span class="ver-pill">{{ cplex_version }}</span></td>
+          <td>{{ cplex_version }}</td>
+          <td><span class="check-no">N/A</span></td>
+          <td>{{ cplex_version }}</td>
+          <td>Solves the original MILP without decomposition. No branch-and-price. Used as the correctness reference.</td>
+        </tr>
+        <tr>
+          <td><strong>GCG</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
+          <td><span class="ver-pill">{% if solver_versions.get('gcg') %}{{ solver_versions.gcg.split('[')[0].strip() }}{% else %}GCG 3.6.2{% endif %}</span></td>
+          <td>SCIP (via GCG)</td>
+          <td><strong>{{ cplex_version }}</strong><br><span style="font-size:0.78em;color:#64748B">built with <code>-DLPS=cpx</code></span></td>
+          <td>SCIP</td>
+          <td>Branch-and-price using the provided Dantzig-Wolfe decomposition. SCIP handles branching and node selection; {{ cplex_version }} solves all LP relaxations.</td>
+        </tr>
+        <tr>
+          <td><strong>Coluna.jl</strong><br><span style="font-size:0.80em;color:#64748B">Reference</span></td>
+          <td><span class="ver-pill">{% if solver_versions.get('coluna') %}Coluna {{ solver_versions.coluna }}{% else %}Coluna 0.8.2{% endif %}</span> / <span class="ver-pill">{% if solver_versions.get('julia') %}{{ solver_versions.julia }}{% else %}Julia 1.10{% endif %}</span></td>
+          <td>Coluna.jl</td>
+          <td><strong>{{ cplex_version }}</strong></td>
+          <td>None<sup><a href="#fn-coluna" style="color:#64748B">1</a></sup></td>
+          <td>Branch-and-price using the provided Dantzig-Wolfe decomposition. {{ cplex_version }} solves master LP and pricing MIP sub-problems.</td>
+        </tr>
+        <tr>
+          <td><strong>idol B&amp;P</strong><br><span style="font-size:0.80em;color:#64748B">Monitored</span></td>
+          <td>
+            <span class="ver-pill">
+              <a href="https://github.com/hlefebvr/idol/commit/{{ idol_sha }}" target="_blank" style="color:#3730A3">{{ idol_sha[:12] if idol_sha else "—" }}</a>
+            </span>
+            {% if idol_tag %}<br><span class="ver-pill" style="background:#DCFCE7;color:#166534">{{ idol_tag }}</span>{% endif %}
+          </td>
+          <td>idol (C++)</td>
+          <td><strong>{{ cplex_version }}</strong><br><span style="font-size:0.78em;color:#64748B">master LP + pricing MIP</span></td>
+          <td>CGL<br><span style="font-size:0.78em;color:#64748B">Cover, FlowCover,<br>ZeroHalf, MIR,<br>ResidualCap</span></td>
+          <td>Branch-and-price using the provided Dantzig-Wolfe decomposition, solved by idol's branch-and-price preset.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p class="meta" style="margin-top:14px" id="fn-coluna">
+      For idol, GCG and Coluna, {{ cplex_version }} is linked as <code>libcplex{{ solver_versions.get('cplex','') }}.so</code>.<br>
+      <sup>1</sup> Coluna 0.8.2 has an incomplete branching implementation; some instances fail with an internal error.
+    </p>
+
+    <div class="subsection-title">ECDF Definition</div>
+    \[ F_m(x) \;=\; \frac{1}{N} \sum_{i \in I} \mathbf{1}\bigl[\,m \text{ solved } i \;\wedge\; \mathrm{resource}(i,m) \le x\,\bigr] \]
+    <p class="meta">A <strong>solved event</strong> = proven optimality or proven infeasibility. Feasible-but-not-optimal, timeouts, crashes and missing results do <strong>not</strong> count. ECDFs are exact step functions.</p>
+
+    <div class="subsection-title">Shifted Geometric Mean (SGM)</div>
+    \[ \mathrm{SGM}(S,\, s) \;=\; \exp\!\left(\frac{1}{|S|} \sum_{i \in S} \log(t_i + s)\right) - s, \qquad s = 1\,\mathrm{s} \]
+    <p class="meta">Unsolved and crashed runs penalised as 3 600 s; missing excluded.</p>
+  </div>
+</div>
+
 <div class="section" id="downloads">
   <div class="card">
-    <div class="section-title">Downloads &amp; Metadata</div>
+    <div class="section-title">Downloads</div>
     <div class="dl-links" style="margin-bottom:16px">
       <a href="data/analysis_latest.json">analysis_latest.json</a>
       <a href="data/contradiction_report.json">contradiction_report.json</a>
     </div>
-    <div class="meta">
-      <strong>Benchmark:</strong> MILP / Striplib branch-and-price &nbsp;|&nbsp;
-      <strong>Methods:</strong>
-      {% for m in methods %}<span class="badge badge-info">{{ method_name(m) }}</span>{% endfor %}
-      <br>
-      <strong>Time limit:</strong> 3600 s &nbsp;|&nbsp;
-      <strong>Memory limit:</strong> 10 GB &nbsp;|&nbsp;
-      <strong>Threads:</strong> 1 &nbsp;|&nbsp;
-      <strong>Rel. gap tolerance:</strong> 1e-4
-    </div>
-    <div class="meta" style="margin-top:10px;font-size:0.78em">
+    <div class="meta" style="font-size:0.78em">
       Generated {{ generated_at }}.
       Source: <a href="https://github.com/hlefebvr/idol-benchmark">hlefebvr/idol-benchmark</a>.
     </div>
@@ -630,27 +489,29 @@ h1,h2,h3,h4,h5,h6{font-weight:200}
 </div>
 
 <script>
-function toggleFullStats(el){var w=document.getElementById('full-stats-wrap');if(!w)return;var o=w.style.display!=='none';w.style.display=o?'none':'block';el.textContent=o?'▶ Show full statistics':'▼ Hide full statistics';}
 function switchEcdfTab(id,btn){var r=document.getElementById('performance');if(!r)return;r.querySelectorAll('.tab-panel').forEach(function(e){e.classList.remove('active')});r.querySelectorAll('.tab-btn').forEach(function(e){e.classList.remove('active')});var p=document.getElementById('ecdf-tab-'+id);if(p){p.classList.add('active');p.querySelectorAll('.js-plotly-plot').forEach(function(pl){if(window.Plotly)Plotly.Plots.resize(pl)});}if(btn)btn.classList.add('active');}
 function switchVersionTab(id,btn){var r=document.getElementById('versions');if(!r)return;r.querySelectorAll('.version-tab-panel').forEach(function(e){e.classList.remove('active')});r.querySelectorAll('.tab-btn').forEach(function(e){e.classList.remove('active')});var p=document.getElementById('version-tab-'+id);if(p){p.classList.add('active');p.querySelectorAll('.js-plotly-plot').forEach(function(pl){if(window.Plotly)Plotly.Plots.resize(pl)});}if(btn)btn.classList.add('active');}
+function switchCorrTab(id,btn){var r=document.getElementById('correctness');if(!r)return;r.querySelectorAll('.corr-tab-panel').forEach(function(e){e.classList.remove('active')});r.querySelectorAll('.tab-btn').forEach(function(e){e.classList.remove('active')});var p=document.getElementById(id);if(p){p.classList.add('active');}if(btn)btn.classList.add('active');}
 function showScatterPair(id){document.querySelectorAll('.scatter-panel').forEach(function(e){e.style.display='none'});var p=document.getElementById('scatter-'+id);if(p){p.style.display='block';p.querySelectorAll('.js-plotly-plot').forEach(function(pl){if(window.Plotly)Plotly.Plots.resize(pl)});}}
 (function(){var sel=document.getElementById('scatter-sel');if(sel&&sel.options.length>0)showScatterPair(sel.options[0].value);})();
-(function(){var secs=['overview','methods','performance','versions','correctness','instances','downloads'];var links={};secs.forEach(function(id){var a=document.querySelector('.subnav a[href="#'+id+'"]');if(a)links[id]=a;});function update(){var sy=window.scrollY+120;var cur=secs[0];secs.forEach(function(id){var el=document.getElementById(id);if(el&&el.offsetTop<=sy)cur=id;});Object.keys(links).forEach(function(id){links[id].classList.toggle('active',id===cur);});}window.addEventListener('scroll',update,{passive:true});update();})();
+(function(){var secs=['overview','performance','versions','correctness','instances','methods','downloads'];var links={};secs.forEach(function(id){var a=document.querySelector('.subnav a[href="#'+id+'"]');if(a)links[id]=a;});function update(){var sy=window.scrollY+120;var cur=secs[0];secs.forEach(function(id){var el=document.getElementById(id);if(el&&el.offsetTop<=sy)cur=id;});Object.keys(links).forEach(function(id){links[id].classList.toggle('active',id===cur);});}window.addEventListener('scroll',update,{passive:true});update();})();
 (function(){
   var allRows={{ inst_json | safe }};
-  var PAGE_SIZE=50,page=0,filtered=allRows.slice(),sortCol=null,sortAsc=true;
+  var PAGE_SIZE=50,page=0,filtered=[],sortCol='_err_rank',sortAsc=true;
   var famSel=document.getElementById('tbl-family');
   if(famSel){var fams={};allRows.forEach(function(r){var p=r.instance_id.split('_');if(p.length>=2)fams[p[1]]=1;});Object.keys(fams).sort().forEach(function(f){var o=document.createElement('option');o.value=f;o.textContent=f;famSel.appendChild(o);});}
+  var ERR_RANK={error:0,unknown:1,feasible:2,infeasible:3,optimal:4,missing:5};
+  allRows.forEach(function(r){r._err_rank=ERR_RANK[r.status]!==undefined?ERR_RANK[r.status]:9;});
   var SBG={optimal:'st-optimal',infeasible:'st-infeasible',feasible:'st-feasible',unknown:'st-unknown',error:'st-error',missing:'st-missing'};
   function fmt(v,d){if(v==null)return'—';if(typeof v==='number')return d!==undefined?v.toFixed(d):String(v);return String(v);}
   function fmtB(v){if(v==null)return'—';if(!isFinite(v))return v>0?'+∞':'−∞';if(Math.abs(v)>=1e6)return v.toExponential(3);return v.toFixed(2);}
-  function applyFilter(){var t=document.getElementById('tbl-filter').value.toLowerCase();var s=document.getElementById('tbl-status').value;var m=document.getElementById('tbl-method').value;var f=famSel?famSel.value:'';filtered=allRows.filter(function(r){var fam=r.instance_id.split('_')[1]||'';return(t===''||r.instance_id.toLowerCase().indexOf(t)>=0)&&(s===''||r.status===s)&&(m===''||r.method_id===m)&&(f===''||fam===f);});page=0;render();}
-  function applySort(col){if(sortCol===col)sortAsc=!sortAsc;else{sortCol=col;sortAsc=true;}filtered.sort(function(a,b){var va=a[col],vb=b[col];if(va==null)va=sortAsc?Infinity:-Infinity;if(vb==null)vb=sortAsc?Infinity:-Infinity;if(va<vb)return sortAsc?-1:1;if(va>vb)return sortAsc?1:-1;return 0;});document.querySelectorAll('.inst-table th').forEach(function(th){th.classList.remove('sort-asc','sort-desc');});var th=document.querySelector('.inst-table th[data-col="'+col+'"]');if(th)th.classList.add(sortAsc?'sort-asc':'sort-desc');render();}
+  function applyFilter(){var t=document.getElementById('tbl-filter').value.toLowerCase();var s=document.getElementById('tbl-status').value;var m=document.getElementById('tbl-method').value;var f=famSel?famSel.value:'';filtered=allRows.filter(function(r){var fam=r.instance_id.split('_')[1]||'';return(t===''||r.instance_id.toLowerCase().indexOf(t)>=0)&&(s===''||r.status===s)&&(m===''||r.method_id===m)&&(f===''||fam===f);});page=0;applySort(sortCol,true);render();}
+  function applySort(col,keepDir){if(!keepDir){if(sortCol===col)sortAsc=!sortAsc;else{sortCol=col;sortAsc=true;}}filtered.sort(function(a,b){var va=a[col],vb=b[col];if(va==null)va=sortAsc?Infinity:-Infinity;if(vb==null)vb=sortAsc?Infinity:-Infinity;if(va<vb)return sortAsc?-1:1;if(va>vb)return sortAsc?1:-1;return 0;});document.querySelectorAll('.inst-table th').forEach(function(th){th.classList.remove('sort-asc','sort-desc');});var th=document.querySelector('.inst-table th[data-col="'+col+'"]');if(th)th.classList.add(sortAsc?'sort-asc':'sort-desc');render();}
   function render(){var start=page*PAGE_SIZE;var slice=filtered.slice(start,start+PAGE_SIZE);var tbody=document.getElementById('tbl-body');if(!tbody)return;tbody.innerHTML=slice.map(function(r){var cls=SBG[r.status]||'';return'<tr class="'+cls+'"><td><code style="font-size:0.9em">'+r.instance_id+'</code></td><td>'+r.method+'</td><td>'+r.status+'</td><td>'+r.termination+'</td><td style="text-align:right">'+fmt(r.wall_time_s,2)+'</td><td style="text-align:right">'+fmt(r.nodes)+'</td><td style="text-align:right">'+fmt(r.gap,4)+'</td><td style="text-align:right">'+fmtB(r.best_lb)+'</td><td style="text-align:right">'+fmtB(r.best_ub)+'</td><td style="font-size:0.80em;color:#64748B;max-width:240px">'+(r.notes||'')+'</td></tr>';}).join('');var end=Math.min(start+PAGE_SIZE,filtered.length);document.getElementById('tbl-info').textContent=filtered.length===0?'No rows':'Rows '+(start+1)+'–'+end+' of '+filtered.length;document.getElementById('tbl-prev').disabled=page===0;document.getElementById('tbl-next').disabled=end>=filtered.length;}
   window.changePage=function(dir){page+=dir;render();};
   ['tbl-filter','tbl-status','tbl-method','tbl-family'].forEach(function(id){var el=document.getElementById(id);if(el){el.addEventListener('input',applyFilter);el.addEventListener('change',applyFilter);}});
-  document.querySelectorAll('.inst-table th[data-col]').forEach(function(th){th.addEventListener('click',function(){applySort(this.dataset.col);});});
-  render();
+  document.querySelectorAll('.inst-table th[data-col]').forEach(function(th){th.addEventListener('click',function(){applySort(this.dataset.col,false);});});
+  applyFilter();
 })();
 function downloadTableCSV(){var allRows={{ inst_json | safe }};var t=document.getElementById('tbl-filter').value.toLowerCase();var s=document.getElementById('tbl-status').value;var m=document.getElementById('tbl-method').value;var rows=allRows.filter(function(r){return(t===''||r.instance_id.toLowerCase().indexOf(t)>=0)&&(s===''||r.status===s)&&(m===''||r.method_id===m);});var cols=['instance_id','method_id','status','termination','wall_time_s','nodes','gap','notes'];var csv=cols.join(',')+'\n'+rows.map(function(r){return cols.map(function(c){var v=r[c];if(v==null)return'';v=String(v);if(v.indexOf(',')>=0||v.indexOf('"')>=0||v.indexOf('\n')>=0)v='"'+v.replace(/"/g,'""')+'"';return v;}).join(',');}).join('\n');var blob=new Blob([csv],{type:'text/csv'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download='instance_results.csv';a.click();URL.revokeObjectURL(url);}
 </script>

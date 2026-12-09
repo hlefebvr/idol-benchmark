@@ -20,6 +20,7 @@ Usage:
 import argparse
 import datetime
 import json
+import math
 import shutil
 import sys
 from pathlib import Path
@@ -238,7 +239,7 @@ def ecdf_fig(ecdf_data: dict, title: str, default_log: bool = True,
 
 # ── Gap distribution violin ────────────────────────────────────────────────────
 
-def gap_violin_fig(gap_data: dict, name_fn=None) -> go.Figure:
+def gap_box_fig(gap_data: dict, name_fn=None) -> go.Figure:
     _name = name_fn if name_fn is not None else method_name
     fig = go.Figure()
     data = gap_data.get("data", {})
@@ -255,19 +256,18 @@ def gap_violin_fig(gap_data: dict, name_fn=None) -> go.Figure:
         if not gaps:
             continue
 
-        fig.add_trace(go.Violin(
+        fig.add_trace(go.Box(
             x=[name] * len(gaps),
             y=gaps,
             name=name,
+            marker_color=color,
             line_color=color,
             fillcolor=color,
-            opacity=0.55,
-            box_visible=True,
-            meanline_visible=False,
-            points="all" if len(gaps) <= 60 else "outliers",
+            opacity=0.65,
+            boxpoints="outliers",
             hovertemplate=(
                 f"<b>{name}</b><br>"
-                "Gap: %{y:.6g}<br>"
+                "Gap: %{y:.4g}<br>"
                 f"Optimal: {n_opt} | Infeasible: {n_inf} | No gap: {n_no}"
                 "<extra></extra>"
             ),
@@ -279,8 +279,7 @@ def gap_violin_fig(gap_data: dict, name_fn=None) -> go.Figure:
         xaxis=dict(title="Method", gridcolor="#f0f0f0"),
         yaxis=dict(title="Relative gap", type="linear", gridcolor="#f0f0f0"),
         showlegend=False,
-        updatemenus=_scale_buttons("yaxis", default_log=False),
-        violingap=0.25, violingroupgap=0.0,
+        boxgap=0.25, boxgroupgap=0.0,
         height=430,
     )
     return fig
@@ -303,7 +302,17 @@ def scatter_fig(sc: dict) -> go.Figure:
     na, nb = sc.get("_name_a") or method_name(ma), sc.get("_name_b") or method_name(mb)
     fig = go.Figure()
 
-    def _trace(subset, label, color, symbol, opacity=0.65):
+    # Colored background regions: green where x-method (na) is faster (y > x),
+    # red where y-method (nb) is faster (x > y).
+    eps = max(0.1, min([p["x"] for p in pts] + [p["y"] for p in pts] + [1]) * 0.5)
+    fig.add_shape(type="path",
+        path=f"M {eps},{eps} L {cap},{eps} L {cap},{cap} Z",
+        fillcolor="rgba(220,255,220,0.35)", line_width=0, layer="below")
+    fig.add_shape(type="path",
+        path=f"M {eps},{eps} L {eps},{cap} L {cap},{cap} Z",
+        fillcolor="rgba(255,220,220,0.35)", line_width=0, layer="below")
+
+    def _trace(subset, label, color, symbol, opacity=0.80):
         if not subset:
             return
         fig.add_trace(go.Scatter(
@@ -311,7 +320,8 @@ def scatter_fig(sc: dict) -> go.Figure:
             y=[p["y"] for p in subset],
             mode="markers",
             name=label,
-            marker=dict(size=6, color=color, symbol=symbol, opacity=opacity),
+            marker=dict(size=10, color=color, symbol=symbol, opacity=opacity,
+                        line=dict(width=1, color="white")),
             customdata=[[p["instance_id"], p["x_status"], p["y_status"]]
                         for p in subset],
             hovertemplate=(
@@ -328,18 +338,19 @@ def scatter_fig(sc: dict) -> go.Figure:
     _trace(nsolv,  "Neither solved",     "#aaa",    "x", opacity=0.4)
 
     # Diagonal reference line (y = x)
-    eps = 0.5
     fig.add_trace(go.Scatter(
         x=[eps, cap], y=[eps, cap],
-        mode="lines", line=dict(color="#ddd", dash="dash", width=1),
+        mode="lines", line=dict(color="#888", dash="dash", width=1),
         showlegend=False, hoverinfo="none",
     ))
 
     fig.update_layout(
         **_BASE_LAYOUT,
         title=dict(text=f"Paired Wall Time — {na} vs {nb}", font=dict(size=14)),
-        xaxis=dict(title=f"{na} (s)", type="log", gridcolor="#f0f0f0"),
-        yaxis=dict(title=f"{nb} (s)", type="log", gridcolor="#f0f0f0"),
+        xaxis=dict(title=f"{na} (s)", type="log", gridcolor="#f0f0f0",
+                   range=[math.log10(eps), math.log10(cap * 1.05)]),
+        yaxis=dict(title=f"{nb} (s)", type="log", gridcolor="#f0f0f0",
+                   range=[math.log10(eps), math.log10(cap * 1.05)]),
         updatemenus=_xy_scale_buttons(default_log=True),
         height=480,
     )
@@ -486,6 +497,14 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
             return f"idol B&P — current ({_current_sha})"
 
         # ── Main ECDFs ────────────────────────────────────────────────────────
+        _MEM_CAP_GB = 10.0
+
+        def _mem_to_gb(data: dict) -> dict:
+            d = copy.deepcopy(data)
+            for c in d.get("curves", {}).values():
+                c["x"] = [min(v / (1024 ** 3), _MEM_CAP_GB) for v in c.get("x", [])]
+            return d
+
         divs["ecdf_time"] = to_div(ecdf_fig(
             analysis.get("ecdf_time", {}),
             "ECDF — Wall Time", default_log=True,
@@ -495,22 +514,14 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
             analysis.get("ecdf_nodes", {}),
             "ECDF — B&B Nodes", default_log=True, name_fn=main_method_name,
         ))
-        divs["ecdf_bp"] = to_div(ecdf_fig(
-            analysis.get("ecdf_bp_iterations", {}),
-            "ECDF — B&P Master Iterations", default_log=True, name_fn=main_method_name,
-        ))
-        mem_data = analysis.get("ecdf_memory", {})
-        mem_copy = copy.deepcopy(mem_data)
-        for c in mem_copy.get("curves", {}).values():
-            c["x"] = [v / (1024 ** 2) for v in c.get("x", [])]
         divs["ecdf_memory"] = to_div(ecdf_fig(
-            mem_copy,
-            "ECDF — Peak Memory", default_log=False, x_unit="Peak memory (MiB)",
-            name_fn=main_method_name,
+            _mem_to_gb(analysis.get("ecdf_memory", {})),
+            "ECDF — Peak Memory", default_log=False, x_unit="Peak memory (GB)",
+            name_fn=main_method_name, x_cap=_MEM_CAP_GB,
         ))
 
-        divs["gap"] = to_div(gap_violin_fig(analysis.get("gap_distribution", {}),
-                                            name_fn=main_method_name))
+        divs["gap"] = to_div(gap_box_fig(analysis.get("gap_distribution", {}),
+                                         name_fn=main_method_name))
         divs["evolution"] = to_div(evolution_fig(analysis.get("release_evolution", [])))
 
         # ── Version-comparison ECDFs ──────────────────────────────────────────
@@ -524,21 +535,27 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
             "idol version comparison — B&B Nodes", default_log=True,
             name_fn=version_method_name,
         ))
-        divs["version_ecdf_bp"] = to_div(ecdf_fig(
-            analysis.get("version_ecdf_bp_iterations", {}),
-            "idol version comparison — B&P Master Iterations", default_log=True,
-            name_fn=version_method_name,
-        ))
-        mem_version = copy.deepcopy(analysis.get("version_ecdf_memory", {}))
-        for c in mem_version.get("curves", {}).values():
-            c["x"] = [v / (1024 ** 2) for v in c.get("x", [])]
         divs["version_ecdf_memory"] = to_div(ecdf_fig(
-            mem_version,
+            _mem_to_gb(analysis.get("version_ecdf_memory", {})),
             "idol version comparison — Peak Memory", default_log=False,
-            x_unit="Peak memory (MiB)", name_fn=version_method_name,
+            x_unit="Peak memory (GB)", name_fn=version_method_name,
+            x_cap=_MEM_CAP_GB,
         ))
 
-        for sc in analysis.get("paired_scatter_time", []):
+        # ── Scatter: sort so GCG vs idol-current comes first ─────────────────
+        _idol_base = "idol-bap-recommended"
+        raw_scatters = analysis.get("paired_scatter_time", [])
+
+        def _scatter_priority(sc: dict) -> int:
+            ma, mb = sc.get("method_a", ""), sc.get("method_b", "")
+            if ("gcg" in (ma, mb) and
+                    any(_idol_base in x for x in (ma, mb))):
+                return 0
+            return 1
+
+        raw_scatters = sorted(raw_scatters, key=_scatter_priority)
+
+        for sc in raw_scatters:
             ma, mb = sc["method_a"], sc["method_b"]
             pair_id = f"{ma}__vs__{mb}"
             na = main_method_name(ma)
@@ -664,7 +681,23 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
     tmpl = env.get_template("page.html")
 
     generated_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    ecdf_bp_excluded = analysis.get("ecdf_bp_iterations", {}).get("excluded_reason", {})
+    campaign_date = analysis.get("campaign_date", "")
+
+    # Build per-solver contradiction tabs (all vs CPLEX only)
+    _ref_method = "cplex"
+    _solver_tabs: list[dict] = []
+    for tab_mid in ["idol-bap-recommended", "gcg", "coluna"]:
+        tab_contradictions = [
+            c for c in report.get("contradictions", [])
+            if _ref_method in {c.get("method_a", ""), c.get("method_b", "")}
+            and tab_mid in {c.get("method_a", ""), c.get("method_b", "")}
+        ]
+        _solver_tabs.append({
+            "method_id": tab_mid,
+            "label": METHOD_NAMES.get(tab_mid, tab_mid),
+            "n": len(tab_contradictions),
+            "contradictions": tab_contradictions,
+        })
 
     ongoing   = analysis.get("ongoing", False)
     n_found   = analysis.get("n_found", 0)
@@ -685,6 +718,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
     shared_ctx = dict(
         has_data         = has_data,
         generated_at     = generated_at,
+        campaign_date    = campaign_date,
         campaign_id      = campaign_id,
         idol_sha         = analysis.get("idol_sha", ""),
         idol_tag         = analysis.get("idol_tag"),
@@ -696,13 +730,15 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         all_rows         = summary_rows,
         max_solved       = max_solved,
         n_errors         = n_errors,
+        idol_n_contradictions = sum(1 for c in report.get("contradictions", [])
+            if "idol-bap" in c.get("method_a","") or "idol-bap" in c.get("method_b","")),
         divs             = divs,
         scatter_pairs    = scatter_pairs,
-        ecdf_bp_excluded = ecdf_bp_excluded,
         contradictions   = contradictions,
         perf_changes     = perf_changes,
         failures         = failures,
         n_contradictions = len(contradictions),
+        solver_tabs      = _solver_tabs,
         inst_json        = inst_json,
         unique_statuses  = unique_statuses,
         unique_methods   = unique_methods,

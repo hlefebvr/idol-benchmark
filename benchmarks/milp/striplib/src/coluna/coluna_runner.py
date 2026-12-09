@@ -262,6 +262,20 @@ function solve(lp_file, time_limit, mem_mb, seed, rel_gap)
         "CPX_PARAM_WORKMEM"    => Float64(mem_mb),
     )
 
+    # Warm-up optimizer: 2-second pre-solve to let Julia JIT compile all
+    # Coluna/CPLEX code paths. The measured wall time below excludes this.
+    warmup_opt = optimizer_with_attributes(
+        Coluna.Optimizer,
+        "params" => Coluna.Params(
+            solver = Coluna.Algorithm.TreeSearchAlgorithm(
+                timelimit = 2.0,
+                opt_atol  = 0.0,
+                opt_rtol  = rel_gap,
+            )
+        ),
+        "default_optimizer" => cplex_opt,
+    )
+
     coluna_opt = optimizer_with_attributes(
         Coluna.Optimizer,
         "params" => Coluna.Params(
@@ -387,8 +401,17 @@ function solve(lp_file, time_limit, mem_mb, seed, rel_gap)
     obj_sense_raw = objective_sense(model)
     obj_sense_int = (obj_sense_raw == MOI.MAX_SENSE) ? -1 : 1
 
-    # Suppress Coluna's progress table (goes to stdout via println).
-    # Restore stdout before emitting our JSON.
+    # Warm-up: 2-second solve to trigger Julia JIT compilation of Coluna/CPLEX
+    # code paths. The measured wall_time below excludes this overhead.
+    # We use set_optimizer to swap to the warm-up configuration, optimize,
+    # then swap back for the real timed solve.
+    try
+        set_optimizer(model, warmup_opt)
+        redirect_stdout(devnull) do; optimize!(model); end
+        set_optimizer(model, coluna_opt)
+    catch; end  # warm-up failure is non-fatal; proceed with full solve
+
+    # Timed solve: wall_time measured from here excludes JIT overhead.
     t0 = time()
     redirect_stdout(devnull) do
         optimize!(model)

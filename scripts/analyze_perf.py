@@ -538,26 +538,46 @@ def main() -> None:
         "curves":      ecdf_for_metric(rows_by_method, "wall_time_s", denominator),
     }
 
+    # B&B nodes: restrict denominator to instances solved by CPLEX, GCG AND idol.
+    # This makes the comparison meaningful — coluna is excluded because its
+    # branching crashes prevent it from producing node counts on most instances.
+    _node_methods = {"cplex", "gcg", "idol-bap-recommended"}
+    _node_solved_by: dict[str, set[str]] = {m: set() for m in _node_methods}
+    for mid, rows in rows_by_method.items():
+        base_mid = mid.split("@")[0]
+        if base_mid in _node_methods:
+            for r in rows:
+                if r.status in SOLVED_STATUSES:
+                    _node_solved_by[base_mid].add(r.instance_id)
+    _node_common = set.intersection(*_node_solved_by.values()) if _node_solved_by else set()
+    _node_denom  = len(_node_common)
+
+    def ecdf_nodes_filtered(metric: str) -> dict:
+        curves: dict[str, dict] = {}
+        for mid, rows in sorted(rows_by_method.items()):
+            values = [
+                getattr(r, metric)
+                for r in rows
+                if r.instance_id in _node_common
+                and r.status in SOLVED_STATUSES
+                and getattr(r, metric) is not None
+            ]
+            n_solved = sum(1 for r in rows
+                          if r.instance_id in _node_common
+                          and r.status in SOLVED_STATUSES)
+            curves[mid] = {
+                **compute_ecdf(values, _node_denom),
+                "n_solved":           n_solved,
+                "n_metric_available": len(values),
+            }
+        return curves
+
     ecdf_nodes = {
         "unit":        "nodes",
         "xlabel":      "B&B nodes explored",
-        "denominator": denominator,
-        "note":        "solved events with available node count",
-        "curves":      ecdf_for_metric(rows_by_method, "nodes", denominator),
-    }
-
-    # B&P iterations: CG methods only.
-    ecdf_bp = {
-        "unit":             "iterations",
-        "xlabel":           "B&P master iterations",
-        "denominator":      denominator,
-        "note":             ("Column-generation methods only. "
-                             "GCG=pricing rounds; idol/Coluna=master LP iterations."),
-        "excluded_methods": sorted(BP_ITER_EXCLUDED),
-        "excluded_reason":  BP_ITER_EXCLUDED,
-        "curves":           ecdf_for_metric(
-                                rows_by_method, "bp_iterations", denominator,
-                                excluded_methods=set(BP_ITER_EXCLUDED)),
+        "denominator": _node_denom,
+        "note":        f"restricted to {_node_denom} instances solved by CPLEX, GCG and idol",
+        "curves":      ecdf_nodes_filtered("nodes"),
     }
 
     ecdf_memory = {
@@ -588,12 +608,6 @@ def main() -> None:
         "denominator": denominator,
         "note": "idol version comparison",
         "curves": ecdf_for_metric(version_rows_by_method, "nodes", denominator),
-    }
-    version_ecdf_bp = {
-        "unit": "iterations", "xlabel": "B&P master iterations",
-        "denominator": denominator,
-        "note": "idol version comparison; idol/Coluna=master LP iterations",
-        "curves": ecdf_for_metric(version_rows_by_method, "bp_iterations", denominator),
     }
     version_ecdf_memory = {
         "unit": "bytes", "xlabel": "Peak memory (bytes)",
@@ -629,6 +643,7 @@ def main() -> None:
         "campaign_id":       latest_id,
         "idol_sha":          latest_meta.get("idol_revision", ""),
         "idol_tag":          latest_meta.get("idol_tag"),
+        "campaign_date":     (latest_meta.get("submitted_at") or latest_meta.get("run_date") or "")[:10],
         "refs_campaign_id":  refs_id,
         "ongoing":           ongoing,
         "ongoing_campaigns": [
@@ -645,12 +660,10 @@ def main() -> None:
         "summary_table":     summary,
         "ecdf_time":         ecdf_time,
         "ecdf_nodes":        ecdf_nodes,
-        "ecdf_bp_iterations": ecdf_bp,
         "ecdf_memory":       ecdf_memory,
         "has_version_comparison": True,  # section always shown; dashed overlays appear when comparison_rows non-empty
         "version_ecdf_time":  version_ecdf_time,
         "version_ecdf_nodes": version_ecdf_nodes,
-        "version_ecdf_bp_iterations": version_ecdf_bp,
         "version_ecdf_memory": version_ecdf_memory,
         "gap_distribution":  gap_dist,
         "paired_scatter_time": paired,
@@ -672,7 +685,7 @@ def main() -> None:
               f"({s['pct_solved']:.1f}%)  {gm_str}")
     print()
     for ec_name, ec in [("time", ecdf_time), ("nodes", ecdf_nodes),
-                         ("bp_iter", ecdf_bp), ("memory", ecdf_memory)]:
+                         ("memory", ecdf_memory)]:
         covers = {m: c["n_metric_available"]
                   for m, c in ec["curves"].items()}
         print(f"  {ec_name} ECDF: "
