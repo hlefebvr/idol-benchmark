@@ -1,0 +1,29 @@
+{
+  "campaign_id": "bap_47c14ec0_b4a24cd2",
+  "campaign_type": "idol",
+  "generation_id": "20261208_214103",
+  "total_planned": 145,
+  "results_found": 145,
+  "missing": 0,
+  "complete": true,
+  "by_status": {
+    "optimal": 56,
+    "infeasible": 4,
+    "feasible": 55,
+    "unknown": 15,
+    "error": 15,
+    "missing": 0
+  },
+  "by_method": {
+    "idol-bap-recommended": {
+      "planned": 145,
+      "found": 145,
+      "missing": 0,
+      "optimal": 56,
+      "infeasible": 4,
+      "feasible": 55,
+      "unknown": 15,
+      "error": 15
+    }
+  }
+}

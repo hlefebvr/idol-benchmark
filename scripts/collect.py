@@ -544,6 +544,7 @@ def main():
                 manifest_digest=rs.get("manifest_digest", ""),
                 import_timestamp=import_ts,
                 run_date=submitted_at[:10] if submitted_at else "",
+                submitted_at=submitted_at,
                 complete=complete,
                 n_planned=n,
                 n_complete=found,

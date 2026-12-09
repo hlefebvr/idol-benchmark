@@ -32,6 +32,8 @@ class CampaignMeta:
     solver_versions: dict            # {"cplex": "22.1.1", "gcg": "4.0.0", …}
     machine_info: dict               # {"hostname": …, "cpu_model": …, "os": …}
     slurm_info: dict                 # {"partition": …, "job_array_id": …}
+    # Full ISO submission timestamp — seconds precision, stable across re-imports.
+    submitted_at: str = ""
     # Reference campaign ID reused for external methods (gcg, coluna), or null
     # if those methods were re-run in this campaign.
     external_reference_id: Optional[str] = None
@@ -95,13 +97,17 @@ def update_index(index: CampaignIndex, new_meta: CampaignMeta) -> CampaignIndex:
         index.campaigns = [c for c in index.campaigns if c["id"] != new_meta.id]
     index.campaigns.append(asdict(new_meta))
 
-    # Sort complete campaigns by submission date (run_date) for role assignment.
-    # run_date reflects when ./submit.sh was run, so it's stable across re-imports.
-    # import_timestamp changes on every collect run, making it unreliable as a sort key.
-    # Tie-break with import_timestamp for campaigns submitted on the same day.
+    # Sort complete campaigns by submission date for role assignment.
+    # Primary key: submitted_at (full ISO timestamp from campaign_meta.json) —
+    # stable across re-imports and precise to the second.
+    # Fallback to run_date (date only) then import_timestamp for older entries.
+    def _submission_key(c: dict) -> tuple:
+        submitted = c.get("submitted_at") or ""
+        return (submitted or c.get("run_date") or "", c.get("import_timestamp") or "")
+
     complete = sorted(
         [c for c in index.campaigns if c["complete"]],
-        key=lambda c: (c.get("run_date") or "", c.get("import_timestamp") or ""),
+        key=_submission_key,
     )
 
     # Baseline is the first complete campaign ever; never reassigned.

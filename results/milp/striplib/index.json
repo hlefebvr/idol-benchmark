@@ -10,7 +10,7 @@
       "requested_ref": "",
       "benchmark_sha": "",
       "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
-      "import_timestamp": "2026-12-08T21:35:56.632587Z",
+      "import_timestamp": "2026-12-09T07:59:33.125190Z",
       "run_date": "2026-12-07",
       "complete": true,
       "n_planned": 145,
@@ -21,13 +21,40 @@
         "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
         "julia": "julia version 1.10.5",
         "coluna": "0.8.2",
-        "idol_sha": "99efbd8e"
+        "idol_sha": "47c14ec0"
       },
       "machine_info": {},
       "slurm_info": {},
+      "submitted_at": "2026-12-07T11:02:48.601187Z",
+      "external_reference_id": null,
+      "roles": []
+    },
+    {
+      "id": "bap_47c14ec0_b4a24cd2",
+      "idol_revision": "47c14ec0",
+      "idol_tag": null,
+      "requested_ref": "",
+      "benchmark_sha": "",
+      "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
+      "import_timestamp": "2026-12-09T07:59:33.148397Z",
+      "run_date": "2026-12-08",
+      "complete": true,
+      "n_planned": 145,
+      "n_complete": 145,
+      "n_solved": 60,
+      "solver_versions": {
+        "cplex": "2220",
+        "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
+        "julia": "julia version 1.10.5",
+        "coluna": "0.8.2",
+        "idol_sha": "47c14ec0"
+      },
+      "machine_info": {},
+      "slurm_info": {},
+      "submitted_at": "2026-12-08T21:41:03.587885Z",
       "external_reference_id": null,
       "roles": [
-        "previous"
+        "latest"
       ]
     },
     {
@@ -37,7 +64,7 @@
       "requested_ref": "",
       "benchmark_sha": "",
       "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
-      "import_timestamp": "2026-12-08T21:35:56.641825Z",
+      "import_timestamp": "2026-12-09T07:59:33.169785Z",
       "run_date": "2026-11-28",
       "complete": true,
       "n_planned": 145,
@@ -48,10 +75,11 @@
         "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
         "julia": "julia version 1.10.5",
         "coluna": "0.8.2",
-        "idol_sha": "99efbd8e"
+        "idol_sha": "47c14ec0"
       },
       "machine_info": {},
       "slurm_info": {},
+      "submitted_at": "2026-11-28T05:09:22.771093Z",
       "external_reference_id": null,
       "roles": [
         "baseline"
@@ -64,7 +92,7 @@
       "requested_ref": "",
       "benchmark_sha": "",
       "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
-      "import_timestamp": "2026-12-08T21:35:56.651027Z",
+      "import_timestamp": "2026-12-09T07:59:33.191858Z",
       "run_date": "2026-11-30",
       "complete": true,
       "n_planned": 145,
@@ -75,10 +103,11 @@
         "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
         "julia": "julia version 1.10.5",
         "coluna": "0.8.2",
-        "idol_sha": "99efbd8e"
+        "idol_sha": "47c14ec0"
       },
       "machine_info": {},
       "slurm_info": {},
+      "submitted_at": "2026-11-30T16:18:16.700111Z",
       "external_reference_id": null,
       "roles": []
     },
@@ -89,8 +118,8 @@
       "requested_ref": "",
       "benchmark_sha": "",
       "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
-      "import_timestamp": "2026-12-08T21:35:56.660204Z",
-      "run_date": "2026-12-07",
+      "import_timestamp": "2026-12-09T07:59:33.213144Z",
+      "run_date": "2026-12-08",
       "complete": true,
       "n_planned": 145,
       "n_complete": 145,
@@ -100,13 +129,14 @@
         "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
         "julia": "julia version 1.10.5",
         "coluna": "0.8.2",
-        "idol_sha": "99efbd8e"
+        "idol_sha": "47c14ec0"
       },
       "machine_info": {},
       "slurm_info": {},
+      "submitted_at": "2026-12-08T21:37:31.009286Z",
       "external_reference_id": null,
       "roles": [
-        "latest"
+        "previous"
       ]
     },
     {
@@ -116,7 +146,7 @@
       "requested_ref": "",
       "benchmark_sha": "",
       "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
-      "import_timestamp": "2026-12-08T21:35:56.669382Z",
+      "import_timestamp": "2026-12-09T07:59:33.243593Z",
       "run_date": "2026-12-02",
       "complete": true,
       "n_planned": 145,
@@ -127,10 +157,11 @@
         "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
         "julia": "julia version 1.10.5",
         "coluna": "0.8.2",
-        "idol_sha": "99efbd8e"
+        "idol_sha": "47c14ec0"
       },
       "machine_info": {},
       "slurm_info": {},
+      "submitted_at": "2026-12-02T14:42:22.546356Z",
       "external_reference_id": null,
       "roles": []
     },
@@ -141,7 +172,7 @@
       "requested_ref": "",
       "benchmark_sha": "",
       "manifest_digest": "852ba35e6b0fea196dd9d8fe805a724464273cf5ab8daee034b6749e7412fdfe",
-      "import_timestamp": "2026-12-08T21:35:56.676207Z",
+      "import_timestamp": "2026-12-09T07:59:33.260797Z",
       "run_date": "2026-11-28",
       "complete": true,
       "n_planned": 145,
@@ -152,22 +183,23 @@
         "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
         "julia": "julia version 1.10.5",
         "coluna": "0.8.2",
-        "idol_sha": "99efbd8e"
+        "idol_sha": "47c14ec0"
       },
       "machine_info": {},
       "slurm_info": {},
+      "submitted_at": "2026-11-28T15:56:52.288715Z",
       "external_reference_id": null,
       "roles": []
     }
   ],
   "baseline_id": "bap_56e013dc6f5d",
-  "previous_id": "bap_44ecc52c_9b11abcf",
-  "latest_id": "bap_99efbd8e_4dc5f07e",
+  "previous_id": "bap_99efbd8e_4dc5f07e",
+  "latest_id": "bap_47c14ec0_b4a24cd2",
   "releases": {},
   "refs_campaigns": [
     {
       "id": "refs_20261127_161713",
-      "import_timestamp": "2026-12-08T21:35:56.703341Z",
+      "import_timestamp": "2026-12-09T07:59:33.328675Z",
       "submitted_at": "2026-11-27T15:17:13.673059Z",
       "methods": [
         "cplex",
@@ -182,11 +214,11 @@
         "gcg": "GCG version 3.6.2 [GitHash: NoGitInfo]",
         "julia": "julia version 1.10.5",
         "coluna": "0.8.2",
-        "idol_sha": "99efbd8e"
+        "idol_sha": "47c14ec0"
       }
     }
   ],
   "refs_latest_id": "refs_20261127_161713",
-  "ongoing_id": "bap_99efbd8e_4dc5f07e",
+  "ongoing_id": "bap_47c14ec0_b4a24cd2",
   "ongoing_ids": []
 }

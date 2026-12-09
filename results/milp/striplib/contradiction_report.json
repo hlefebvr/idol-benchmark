@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T21:35:56.760947Z",
-  "latest_campaign_id": "bap_99efbd8e_4dc5f07e",
-  "latest_idol_sha": "99efbd8e",
+  "generated_at": "2026-12-09T07:59:33.387035Z",
+  "latest_campaign_id": "bap_47c14ec0_b4a24cd2",
+  "latest_idol_sha": "47c14ec0",
   "latest_idol_tag": null,
   "refs_campaign_id": "refs_20261127_161713",
   "comparisons_against": [
@@ -14,8 +14,8 @@
     },
     {
       "role": "previous",
-      "campaign_id": "bap_44ecc52c_9b11abcf",
-      "idol_sha": "44ecc52c",
+      "campaign_id": "bap_99efbd8e_4dc5f07e",
+      "idol_sha": "99efbd8e",
       "idol_tag": null
     }
   ],
@@ -401,9 +401,9 @@
           "instance_id": "striplib_gap_e10200_1.txt",
           "method_id": "idol-bap-recommended",
           "old_status": "optimal",
-          "new_status": "unknown",
+          "new_status": "feasible",
           "old_time_s": 2729.813188016,
-          "new_time_s": 3600.313560618
+          "new_time_s": 3600.061387118
         }
       ],
       "improvements": [
@@ -413,7 +413,7 @@
           "old_status": "unknown",
           "new_status": "optimal",
           "old_time_s": 3600.796874745,
-          "new_time_s": 1151.431595825
+          "new_time_s": 1209.277717298
         },
         {
           "instance_id": "striplib_bpp_N1C2W1_G.BPP",
@@ -421,7 +421,7 @@
           "old_status": "unknown",
           "new_status": "optimal",
           "old_time_s": 3600.419464157,
-          "new_time_s": 49.904946135
+          "new_time_s": 166.470053599
         },
         {
           "instance_id": "striplib_clp_BR2_41",
@@ -429,7 +429,7 @@
           "old_status": "error",
           "new_status": "optimal",
           "old_time_s": 0.296237684,
-          "new_time_s": 0.979579576
+          "new_time_s": 0.74787027
         },
         {
           "instance_id": "striplib_clp_BR3_12",
@@ -437,7 +437,15 @@
           "old_status": "error",
           "new_status": "optimal",
           "old_time_s": 0.339750772,
-          "new_time_s": 1.306463671
+          "new_time_s": 0.99368017
+        },
+        {
+          "instance_id": "striplib_cpmp_p2350-1.txt",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "infeasible",
+          "old_time_s": 0.009403884,
+          "new_time_s": 0.019388525
         },
         {
           "instance_id": "striplib_cuttingstock_TEST0049-02",
@@ -445,7 +453,15 @@
           "old_status": "unknown",
           "new_status": "optimal",
           "old_time_s": 3605.050543899,
-          "new_time_s": 2806.4564917
+          "new_time_s": 2949.818985612
+        },
+        {
+          "instance_id": "striplib_cuttingstock_TEST0056-15",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 0.013812579,
+          "new_time_s": 14.084119178
         },
         {
           "instance_id": "striplib_kps_prob1_050_040_060_025_035_09",
@@ -453,7 +469,7 @@
           "old_status": "unknown",
           "new_status": "optimal",
           "old_time_s": 3600.696503519,
-          "new_time_s": 0.846265466
+          "new_time_s": 0.856686786
         },
         {
           "instance_id": "striplib_kps_prob3_050_090_110_005_015_04",
@@ -461,7 +477,7 @@
           "old_status": "feasible",
           "new_status": "optimal",
           "old_time_s": 3605.291902793,
-          "new_time_s": 2.255347818
+          "new_time_s": 2.171681702
         },
         {
           "instance_id": "striplib_kps_prob3_100_090_110_035_045_06",
@@ -469,7 +485,39 @@
           "old_status": "feasible",
           "new_status": "optimal",
           "old_time_s": 3604.793888855,
-          "new_time_s": 10.45199782
+          "new_time_s": 11.992437119
+        },
+        {
+          "instance_id": "striplib_nrp_medium_late02_p",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3603.015224735,
+          "new_time_s": 1102.418627648
+        },
+        {
+          "instance_id": "striplib_nrp_sprint06",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3602.18605593,
+          "new_time_s": 416.356288402
+        },
+        {
+          "instance_id": "striplib_nrp_sprint_hint01",
+          "method_id": "idol-bap-recommended",
+          "old_status": "error",
+          "new_status": "optimal",
+          "old_time_s": 2067.534426455,
+          "new_time_s": 845.014491127
+        },
+        {
+          "instance_id": "striplib_nrp_sprint_late03_p",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.289865131,
+          "new_time_s": 668.141097536
         },
         {
           "instance_id": "striplib_pcp_n90p9t2s3",
@@ -477,7 +525,47 @@
           "old_status": "unknown",
           "new_status": "optimal",
           "old_time_s": 3600.829745939,
-          "new_time_s": 1181.44451004
+          "new_time_s": 1308.58595571
+        },
+        {
+          "instance_id": "striplib_pcp_nsf_p0.8_s2",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3603.21308051,
+          "new_time_s": 1711.568679702
+        },
+        {
+          "instance_id": "striplib_pcp_ring_n10p0.9s3",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3602.218343513,
+          "new_time_s": 475.474935201
+        },
+        {
+          "instance_id": "striplib_relaxed-clique_3-club_covering_lesmis",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.842134543,
+          "new_time_s": 202.40817197
+        },
+        {
+          "instance_id": "striplib_rlp_jobs.N30.E60.W5.R1-3.W5-12.1.1h",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.356361456,
+          "new_time_s": 111.63231593
+        },
+        {
+          "instance_id": "striplib_rlp_jobs.N50.E70.W6.R1-3.W5-12.1.20m5b",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.517137961,
+          "new_time_s": 227.902726003
         },
         {
           "instance_id": "striplib_scheduling_NU_3_1000_05_4",
@@ -485,7 +573,7 @@
           "old_status": "unknown",
           "new_status": "optimal",
           "old_time_s": 3601.537057908,
-          "new_time_s": 120.423136487
+          "new_time_s": 131.73465199
         },
         {
           "instance_id": "striplib_scheduling_U_3_0050_05_1",
@@ -493,7 +581,7 @@
           "old_status": "unknown",
           "new_status": "optimal",
           "old_time_s": 3605.47362423,
-          "new_time_s": 17.842997026
+          "new_time_s": 17.199394014
         },
         {
           "instance_id": "striplib_scheduling_U_3_0500_05_9",
@@ -501,7 +589,7 @@
           "old_status": "unknown",
           "new_status": "optimal",
           "old_time_s": 3601.792564781,
-          "new_time_s": 28.218278533
+          "new_time_s": 26.911111333
         },
         {
           "instance_id": "striplib_tup_umps10_0_3",
@@ -509,7 +597,15 @@
           "old_status": "unknown",
           "new_status": "infeasible",
           "old_time_s": 697.24606058,
-          "new_time_s": 1251.498965241
+          "new_time_s": 1684.335824166
+        },
+        {
+          "instance_id": "striplib_tup_umps16_8_2",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "infeasible",
+          "old_time_s": 3600.19366937,
+          "new_time_s": 319.150771511
         },
         {
           "instance_id": "striplib_umcfp_Bl08",
@@ -517,7 +613,7 @@
           "old_status": "unknown",
           "new_status": "optimal",
           "old_time_s": 3600.233401823,
-          "new_time_s": 8.764221838
+          "new_time_s": 9.038319479
         },
         {
           "instance_id": "striplib_umcfp_Bs01",
@@ -525,73 +621,128 @@
           "old_status": "unknown",
           "new_status": "optimal",
           "old_time_s": 3601.614349786,
-          "new_time_s": 7.359702081
+          "new_time_s": 6.663142869
         }
       ],
       "n_regressions": 1,
-      "n_improvements": 15,
+      "n_improvements": 27,
       "per_method": {
         "idol-bap-recommended": {
           "old_solved": 34,
-          "new_solved": 48,
-          "delta": 14,
+          "new_solved": 60,
+          "delta": 26,
           "n_shared": 145
         }
       }
     },
     {
-      "comparison": "vs_previous_bap_44ecc52c",
-      "regressions": [
+      "comparison": "vs_previous_bap_99efbd8e",
+      "regressions": [],
+      "improvements": [
         {
-          "instance_id": "striplib_cuttingstock_TEST0065-01",
+          "instance_id": "striplib_cpmp_p2350-1.txt",
           "method_id": "idol-bap-recommended",
-          "old_status": "optimal",
-          "new_status": "feasible",
-          "old_time_s": 174.775286682,
-          "new_time_s": 3605.740731004
+          "old_status": "error",
+          "new_status": "infeasible",
+          "old_time_s": 0.272,
+          "new_time_s": 0.019388525
         },
         {
-          "instance_id": "striplib_hlp_tr10_c_p4_a05",
+          "instance_id": "striplib_cuttingstock_TEST0056-15",
           "method_id": "idol-bap-recommended",
-          "old_status": "optimal",
-          "new_status": "unknown",
-          "old_time_s": 0.146716174,
-          "new_time_s": 0.133266934
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 0.062427082,
+          "new_time_s": 14.084119178
+        },
+        {
+          "instance_id": "striplib_nrp_medium_late02_p",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.843186072,
+          "new_time_s": 1102.418627648
+        },
+        {
+          "instance_id": "striplib_nrp_sprint06",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.498473402,
+          "new_time_s": 416.356288402
+        },
+        {
+          "instance_id": "striplib_nrp_sprint_hint01",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.251296316,
+          "new_time_s": 845.014491127
+        },
+        {
+          "instance_id": "striplib_nrp_sprint_late03_p",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.490777792,
+          "new_time_s": 668.141097536
+        },
+        {
+          "instance_id": "striplib_pcp_nsf_p0.8_s2",
+          "method_id": "idol-bap-recommended",
+          "old_status": "feasible",
+          "new_status": "optimal",
+          "old_time_s": 3611.83815356,
+          "new_time_s": 1711.568679702
+        },
+        {
+          "instance_id": "striplib_pcp_ring_n10p0.9s3",
+          "method_id": "idol-bap-recommended",
+          "old_status": "feasible",
+          "new_status": "optimal",
+          "old_time_s": 3602.208640874,
+          "new_time_s": 475.474935201
+        },
+        {
+          "instance_id": "striplib_relaxed-clique_3-club_covering_lesmis",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3681.60065037,
+          "new_time_s": 202.40817197
+        },
+        {
+          "instance_id": "striplib_rlp_jobs.N30.E60.W5.R1-3.W5-12.1.1h",
+          "method_id": "idol-bap-recommended",
+          "old_status": "feasible",
+          "new_status": "optimal",
+          "old_time_s": 3600.321746901,
+          "new_time_s": 111.63231593
+        },
+        {
+          "instance_id": "striplib_rlp_jobs.N50.E70.W6.R1-3.W5-12.1.20m5b",
+          "method_id": "idol-bap-recommended",
+          "old_status": "unknown",
+          "new_status": "optimal",
+          "old_time_s": 3600.309246084,
+          "new_time_s": 227.902726003
         },
         {
           "instance_id": "striplib_tup_umps16_8_2",
           "method_id": "idol-bap-recommended",
-          "old_status": "infeasible",
-          "new_status": "unknown",
-          "old_time_s": 200.654161952,
-          "new_time_s": 3600.345745041
-        }
-      ],
-      "improvements": [
-        {
-          "instance_id": "striplib_cuttingstock_TEST0049-02",
-          "method_id": "idol-bap-recommended",
-          "old_status": "unknown",
-          "new_status": "optimal",
-          "old_time_s": 3603.064504286,
-          "new_time_s": 2806.4564917
-        },
-        {
-          "instance_id": "striplib_tup_umps10_0_3",
-          "method_id": "idol-bap-recommended",
           "old_status": "unknown",
           "new_status": "infeasible",
-          "old_time_s": 707.649129105,
-          "new_time_s": 1251.498965241
+          "old_time_s": 3600.345745041,
+          "new_time_s": 319.150771511
         }
       ],
-      "n_regressions": 3,
-      "n_improvements": 2,
+      "n_regressions": 0,
+      "n_improvements": 12,
       "per_method": {
         "idol-bap-recommended": {
-          "old_solved": 49,
-          "new_solved": 48,
-          "delta": -1,
+          "old_solved": 48,
+          "new_solved": 60,
+          "delta": 12,
           "n_shared": 145
         }
       }
@@ -599,20 +750,20 @@
   ],
   "failures": {
     "by_termination": {
-      "normal": 48,
-      "time_limit": 65,
-      "numerical": 18,
-      "crash": 14
+      "normal": 60,
+      "time_limit": 55,
+      "crash": 15,
+      "numerical": 15
     },
     "errors_by_method": {
       "idol-bap-recommended": {
-        "crash": 14
+        "crash": 15
       }
     }
   },
   "summary": {
     "total_planned": 145,
-    "solved": 48,
+    "solved": 60,
     "missing": 0,
     "n_contradictions": 33,
     "contradiction_types": {
@@ -624,11 +775,11 @@
     "performance": {
       "vs_baseline_bap_56e013dc": {
         "regressions": 1,
-        "improvements": 15
+        "improvements": 27
       },
-      "vs_previous_bap_44ecc52c": {
-        "regressions": 3,
-        "improvements": 2
+      "vs_previous_bap_99efbd8e": {
+        "regressions": 0,
+        "improvements": 12
       }
     }
   }
