@@ -262,20 +262,6 @@ function solve(lp_file, time_limit, mem_mb, seed, rel_gap)
         "CPX_PARAM_WORKMEM"    => Float64(mem_mb),
     )
 
-    # Warm-up optimizer: 2-second pre-solve to let Julia JIT compile all
-    # Coluna/CPLEX code paths. The measured wall time below excludes this.
-    warmup_opt = optimizer_with_attributes(
-        Coluna.Optimizer,
-        "params" => Coluna.Params(
-            solver = Coluna.Algorithm.TreeSearchAlgorithm(
-                timelimit = 2.0,
-                opt_atol  = 0.0,
-                opt_rtol  = rel_gap,
-            )
-        ),
-        "default_optimizer" => cplex_opt,
-    )
-
     coluna_opt = optimizer_with_attributes(
         Coluna.Optimizer,
         "params" => Coluna.Params(
@@ -401,17 +387,7 @@ function solve(lp_file, time_limit, mem_mb, seed, rel_gap)
     obj_sense_raw = objective_sense(model)
     obj_sense_int = (obj_sense_raw == MOI.MAX_SENSE) ? -1 : 1
 
-    # Warm-up: 2-second solve to trigger Julia JIT compilation of Coluna/CPLEX
-    # code paths. The measured wall_time below excludes this overhead.
-    # We use set_optimizer to swap to the warm-up configuration, optimize,
-    # then swap back for the real timed solve.
-    try
-        set_optimizer(model, warmup_opt)
-        redirect_stdout(devnull) do; optimize!(model); end
-        set_optimizer(model, coluna_opt)
-    catch; end  # warm-up failure is non-fatal; proceed with full solve
-
-    # Timed solve: wall_time measured from here excludes JIT overhead.
+    # Timed solve.
     t0 = time()
     redirect_stdout(devnull) do
         optimize!(model)
@@ -518,7 +494,7 @@ def generate_script(lp_file: str, nblocks: int,
             f'begin\n'
             f'    local _f = open(raw"{var_csv}")\n'
             f'    local _d = Dict{{String,Int}}()\n'
-            f'    for ln in eachline(_f); k,v = split(ln, ",", limit=2); '
+            f'    for ln in eachline(_f); k,v = split(ln, "\\t", limit=2); '
             f'_d[k] = parse(Int, strip(v)); end\n'
             f'    close(_f); _d\n'
             f'end'
@@ -533,7 +509,7 @@ def generate_script(lp_file: str, nblocks: int,
             f'begin\n'
             f'    local _f = open(raw"{ctr_csv}")\n'
             f'    local _d = Dict{{String,Int}}()\n'
-            f'    for ln in eachline(_f); k,v = split(ln, ",", limit=2); '
+            f'    for ln in eachline(_f); k,v = split(ln, "\\t", limit=2); '
             f'_d[k] = parse(Int, strip(v)); end\n'
             f'    close(_f); _d\n'
             f'end'
@@ -659,7 +635,7 @@ def main():
             with tempfile.NamedTemporaryFile(
                     mode='w', suffix='.csv', delete=False) as fv:
                 for k, v in var_to_block.items():
-                    fv.write(f'{k},{v}\n')
+                    fv.write(f'{k}\t{v}\n')
                 var_csv = fv.name
                 _csv_files.append(var_csv)
         if len(ctr_to_block) > _LARGE_DICT_THRESHOLD:
@@ -667,7 +643,7 @@ def main():
             with tempfile.NamedTemporaryFile(
                     mode='w', suffix='.csv', delete=False) as fc:
                 for k, v in ctr_to_block.items():
-                    fc.write(f'{k},{v}\n')
+                    fc.write(f'{k}\t{v}\n')
                 ctr_csv = fc.name
                 _csv_files.append(ctr_csv)
         try:
