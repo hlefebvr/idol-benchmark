@@ -224,6 +224,31 @@ global_logger(ConsoleLogger(stderr))   # keep stdout clean for JSON output
 using JuMP, BlockDecomposition, Coluna, CPLEX
 const MOI = JuMP.MOI
 
+# ── JIT warm-up ──────────────────────────────────────────────────────────────
+# Solve a minimal 1-variable, 1-block B&P problem to trigger Julia/Coluna/CPLEX
+# code-path compilation before the timed solve.  Uses a fresh independent model
+# so no state leaks into the benchmark.
+let
+    local _cpx = optimizer_with_attributes(
+        CPLEX.Optimizer, "CPX_PARAM_SCRIND" => 0, "CPX_PARAM_THREADS" => 1)
+    local _col = optimizer_with_attributes(
+        Coluna.Optimizer,
+        "params" => Coluna.Params(
+            solver = Coluna.Algorithm.TreeSearchAlgorithm(timelimit = 5.0)),
+        "default_optimizer" => _cpx)
+    @axis(_WarmBlocks, 1:1)
+    local _m = BlockModel(_col)
+    @variable(_m, 0 <= _x <= 1, Int)
+    @constraint(_m, _c, _x >= 0)
+    @objective(_m, Min, _x)
+    @dantzig_wolfe_decomposition(_m, _wd, _WarmBlocks)
+    local _sp = gettree(_m).root.subproblems[_WarmBlocks[1]].problem
+    BlockDecomposition.setannotation!(_m, _x, _sp)
+    BlockDecomposition.setannotation!(_m, _c, _sp)
+    redirect_stdout(devnull) do; optimize!(_m); end
+end
+# ─────────────────────────────────────────────────────────────────────────────
+
 # Axis type: literal count required by BlockDecomposition @axis macro.
 @axis(RuntimeBlocks, 1:{nblocks})
 

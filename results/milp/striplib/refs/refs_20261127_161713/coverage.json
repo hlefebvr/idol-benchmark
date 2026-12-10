@@ -3,27 +3,27 @@
   "campaign_type": "refs",
   "generation_id": "20261127_161713",
   "total_planned": 435,
-  "results_found": 435,
-  "missing": 0,
-  "complete": true,
+  "results_found": 290,
+  "missing": 145,
+  "complete": false,
   "by_status": {
-    "optimal": 204,
-    "infeasible": 25,
+    "optimal": 176,
+    "infeasible": 8,
     "feasible": 51,
     "unknown": 36,
-    "error": 119,
-    "missing": 0
+    "error": 19,
+    "missing": 145
   },
   "by_method": {
     "coluna": {
       "planned": 145,
-      "found": 145,
-      "missing": 0,
-      "optimal": 28,
-      "infeasible": 17,
+      "found": 0,
+      "missing": 145,
+      "optimal": 0,
+      "infeasible": 0,
       "feasible": 0,
       "unknown": 0,
-      "error": 100
+      "error": 0
     },
     "cplex": {
       "planned": 145,

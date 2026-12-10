@@ -6,24 +6,6 @@
   "results_found": 145,
   "missing": 0,
   "complete": true,
-  "by_status": {
-    "optimal": 16,
-    "infeasible": 7,
-    "feasible": 0,
-    "unknown": 0,
-    "error": 122,
-    "missing": 0
-  },
-  "by_method": {
-    "coluna": {
-      "planned": 145,
-      "found": 145,
-      "missing": 0,
-      "optimal": 16,
-      "infeasible": 7,
-      "feasible": 0,
-      "unknown": 0,
-      "error": 122
-    }
-  }
+  "by_status": {},
+  "by_method": {}
 }

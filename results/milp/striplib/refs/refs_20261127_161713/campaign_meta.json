@@ -8,9 +8,9 @@
     "coluna"
   ],
   "type": "refs",
-  "import_timestamp": "2026-12-10T14:52:41.295918Z",
-  "complete": true,
+  "import_timestamp": "2026-12-10T14:54:07.273640Z",
+  "complete": false,
   "n_planned": 435,
-  "n_found": 435,
-  "n_missing": 0
+  "n_found": 290,
+  "n_missing": 145
 }
