@@ -1,0 +1,14 @@
+{
+  "campaign_id": "refs_coluna_20261209_150008",
+  "generation_id": "20261209_150008",
+  "submitted_at": "2026-12-09T15:00:08.383905Z",
+  "methods": [
+    "coluna"
+  ],
+  "type": "refs",
+  "import_timestamp": "2026-12-10T08:58:41.232099Z",
+  "complete": true,
+  "n_planned": 145,
+  "n_found": 145,
+  "n_missing": 0
+}

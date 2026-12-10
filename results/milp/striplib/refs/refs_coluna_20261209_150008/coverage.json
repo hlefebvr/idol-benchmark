@@ -1,0 +1,29 @@
+{
+  "campaign_id": "refs_coluna_20261209_150008",
+  "campaign_type": "refs",
+  "generation_id": "20261209_150008",
+  "total_planned": 145,
+  "results_found": 145,
+  "missing": 0,
+  "complete": true,
+  "by_status": {
+    "optimal": 16,
+    "infeasible": 7,
+    "feasible": 0,
+    "unknown": 0,
+    "error": 122,
+    "missing": 0
+  },
+  "by_method": {
+    "coluna": {
+      "planned": 145,
+      "found": 145,
+      "missing": 0,
+      "optimal": 16,
+      "infeasible": 7,
+      "feasible": 0,
+      "unknown": 0,
+      "error": 122
+    }
+  }
+}
