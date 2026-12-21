@@ -28,9 +28,13 @@ Regenerating it (`scripts/flambard_manifest.py`) changes the cohort.
 The exact commands are built by `analysis/flambard.py` (`idol_command`,
 `flambard_command`) and shown on the website. fltp passes idol the dual
 bounds `dual_bounds.txt` of idol-instances (c_max, the bound of `Q_Dual`);
-ndp uses idol's feasibility separation with `--violation-norm linf`: the
-largest violation is minimized, so the duals are normalized by their l1 norm,
-the closest to `P_Dual` (requires idol PR #45). `--zero-one-polytope` asserts that the integer-budget sets are
+ndp uses idol's feasibility separation as `P_Dual`: `--violation-norm linf
+--elastic-rows linking` minimizes the largest violation of the capacity rows
+only (the rows with first-stage variables), so the arc duals sum to at most
+one; `--bound-provider 1` bounds the flow-conservation duals by one, the big-M
+of `P_Dual` (valid: shortest-path distances from the source under the arc
+duals). Relaxing every row instead (the default) also normalizes the
+potentials, a different and much slower separation problem. `--zero-one-polytope` asserts that the integer-budget sets are
 totally unimodular (CMR is not needed).
 
 The authors' code is changed only by `author_code/cplex.patch`, which adds
