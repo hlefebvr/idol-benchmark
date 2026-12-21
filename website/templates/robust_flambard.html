@@ -39,14 +39,14 @@ table.t tr:hover td{background:#F8FAFC}
 .tab-btn{padding:7px 16px;border:none;border-bottom:2px solid transparent;background:transparent;color:#64748B;cursor:pointer;font-size:0.86em;font-family:inherit;font-weight:500;margin-bottom:-1px}
 .tab-btn.active{color:#2F42FF;border-bottom-color:#2F42FF}
 .tab-panel{display:none}.tab-panel.active{display:block}
-.row{display:flex;gap:16px;flex-wrap:wrap}.col{flex:1;min-width:420px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:16px}.col{min-width:0}
 .controls{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
 .controls input,.controls select{padding:6px 10px;border:1px solid #CBD5E1;border-radius:5px;font-size:0.84em;background:#F8FAFC;font-family:inherit}
 #cases th{cursor:pointer;user-select:none}
 #cases td.optimal,#cases td.infeasible{background:#F0FDF4}#cases td.feasible{background:#FEFCE8}
 #cases td.unknown,#cases td.error{background:#FFF5F5}#cases td.missing,#cases td.pending{color:#94A3B8}
 .small{font-size:0.78em;color:#64748B}
-@media(max-width:768px){.col{min-width:100%}.container{padding:16px 12px}}
+@media(max-width:768px){.container{padding:16px 12px}}
 </style>
 </head>
 <body>
