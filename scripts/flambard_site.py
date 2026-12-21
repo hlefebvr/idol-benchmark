@@ -16,11 +16,10 @@ import shutil
 import sys
 from pathlib import Path
 
-import plotly.graph_objects as go
-import plotly.io as pio
-
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from analysis import flambard  # noqa: E402
+from robust_figures import div  # noqa: E402
+import robust_figures  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 MANIFEST = REPO / "benchmarks/robust/flambard/manifest.csv"
@@ -31,9 +30,6 @@ PROBLEMS = [("all", "Both problems"), ("fltp", "Facility location (fltp)"),
             ("ndp", "Network design (ndp)")]
 PROBLEM_NAMES = {"fltp": "Facility location with uncertain demands and disruptions",
                  "ndp": "Network design with arc disruptions and uncertain demands"}
-LAYOUT = dict(template="plotly_white", height=420, margin=dict(l=60, r=20, t=40, b=50),
-              font=dict(family="Fira Sans, system-ui, sans-serif", size=12),
-              legend=dict(orientation="h", y=-0.2))
 
 NUMERIC = ["objective", "bound", "time_s", "wall_time_s", "master_solves", "scenarios_added",
            "exact_separations", "cuts", "recourse_solves", "master_time_s", "separation_time_s"]
@@ -59,53 +55,27 @@ def pick(campaigns, kind):
     return (complete or of_kind or [None])[-1]
 
 
-def div(fig):
-    return pio.to_html(fig, full_html=False, include_plotlyjs=False, default_width="100%",
-                       config={"displaylogo": False, "responsive": True})
+def display():
+    return {m: (flambard.METHODS[m]["label"], COLORS[m], DASH[m]) for m in flambard.METHODS}
 
 
-def ecdf_figure(rows_by_method, n_cases, value, title, x_title, log_x=True, x_max=None):
-    fig = go.Figure()
-    for method, rows in rows_by_method.items():
-        xs = sorted(v for v in (value(r) for r in rows if flambard.is_solved(r)) if v is not None)
-        ys = [(i + 1) / n_cases for i in range(len(xs))]
-        fig.add_trace(go.Scatter(
-            x=xs, y=ys, mode="lines", line=dict(shape="hv", color=COLORS[method], dash=DASH[method]),
-            name="%s (%d/%d)" % (flambard.METHODS[method]["label"], len(xs), n_cases),
-            hovertemplate="%{x:.4g}<br>%{y:.1%} of cases<extra>" + flambard.METHODS[method]["label"] + "</extra>"))
-    fig.update_layout(title=title, xaxis_title=x_title, yaxis_title="fraction of cases",
-                      yaxis=dict(range=[0, 1.02], tickformat=".0%"), **LAYOUT)
-    if log_x:
-        fig.update_xaxes(type="log")
-    if x_max:
-        fig.update_xaxes(range=[math.log10(0.01), math.log10(x_max)] if log_x else [0, x_max])
-    return fig
+def ecdf_figure(rows_by_method, n_cases, value, title, x_title, x_max=None):
+    return robust_figures.ecdf_figure(rows_by_method, display(), n_cases, value, flambard.is_solved,
+                                      title, x_title, x_max)
 
 
 def gap_figure(rows_by_method, n_cases):
-    """ECDF of the final relative gap over all cases with both bounds; solved cases have gap 0."""
-    fig = go.Figure()
-    for method, rows in rows_by_method.items():
-        gaps = sorted(g for g in (0.0 if flambard.is_solved(r) else flambard.relative_gap(r) for r in rows)
-                      if g is not None)
-        fig.add_trace(go.Scatter(
-            x=[max(g, 1e-7) for g in gaps], y=[(i + 1) / n_cases for i in range(len(gaps))],
-            mode="lines", line=dict(shape="hv", color=COLORS[method], dash=DASH[method]),
-            name="%s (%d with bounds)" % (flambard.METHODS[method]["label"], len(gaps)),
-            hovertemplate="gap ≤ %{x:.2e}<br>%{y:.1%} of cases<extra>" + flambard.METHODS[method]["label"] + "</extra>"))
-    fig.update_layout(title="Final relative gap", xaxis_title="(upper − lower bound) / max(|upper|, 1), solved = 0 (shown at 1e-7)",
-                      yaxis_title="fraction of cases", yaxis=dict(range=[0, 1.02], tickformat=".0%"), **LAYOUT)
-    fig.update_xaxes(type="log")
-    return fig
+    return robust_figures.gap_figure(rows_by_method, display(), n_cases, flambard.is_solved,
+                                     flambard.relative_gap)
 
 
 def scatter_figure(rows, idol_method, author_method, cases):
     """Solve times of an idol method against its counterpart; unsolved at the time limit."""
     by_key = {(r["case_id"], r["method_id"]): r for r in rows}
-    fig = go.Figure()
     limit = flambard.TIME_LIMIT_S
+    groups = {}
     for problem, symbol in (("fltp", "circle"), ("ndp", "diamond")):
-        xs, ys, texts = [], [], []
+        points = []
         for case in cases:
             if case["problem"] != problem:
                 continue
@@ -113,21 +83,13 @@ def scatter_figure(rows, idol_method, author_method, cases):
             b = by_key.get((case["case_id"], idol_method))
             if not a or not b or a["status"] in ("missing", "pending") or b["status"] in ("missing", "pending"):
                 continue
-            xs.append(a["time_s"] if flambard.is_solved(a) and a["time_s"] else limit)
-            ys.append(b["time_s"] if flambard.is_solved(b) and b["time_s"] else limit)
-            texts.append("%s<br>authors: %s<br>idol: %s" % (case["case_id"], a["status"], b["status"]))
-        fig.add_trace(go.Scatter(x=xs, y=ys, mode="markers", name=problem, text=texts,
-                                 marker=dict(symbol=symbol, size=7, opacity=0.7),
-                                 hovertemplate="%{text}<br>%{x:.3g} s vs %{y:.3g} s<extra></extra>"))
-    fig.add_trace(go.Scatter(x=[0.01, limit], y=[0.01, limit], mode="lines", showlegend=False,
-                             line=dict(color="#94A3B8", dash="dot"), hoverinfo="skip"))
-    fig.update_layout(title="%s vs %s" % (flambard.METHODS[idol_method]["label"],
-                                          flambard.METHODS[author_method]["label"]),
-                      xaxis_title="authors' code: time (s), unsolved at %d" % limit,
-                      yaxis_title="idol_cl: time (s), unsolved at %d" % limit, **LAYOUT)
-    fig.update_xaxes(type="log", range=[-2, math.log10(limit) + 0.1])
-    fig.update_yaxes(type="log", range=[-2, math.log10(limit) + 0.1])
-    return fig
+            points.append((a["time_s"] if flambard.is_solved(a) and a["time_s"] else limit,
+                           b["time_s"] if flambard.is_solved(b) and b["time_s"] else limit,
+                           "%s<br>authors: %s<br>idol: %s" % (case["case_id"], a["status"], b["status"])))
+        groups[problem] = (symbol, points)
+    return robust_figures.scatter_figure(
+        groups, "%s vs %s" % (flambard.METHODS[idol_method]["label"], flambard.METHODS[author_method]["label"]),
+        "authors' code: time (s), unsolved at %d" % limit, "idol_cl: time (s), unsolved at %d" % limit, limit)
 
 
 def shifted_geomean(times, shift=1.0):

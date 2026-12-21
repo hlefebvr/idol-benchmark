@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from analysis.schema import read_results_csv, Status, TIME_LIMIT_S
 sys.path.insert(0, str(Path(__file__).parent))
 import flambard_site  # noqa: E402
+import subramanyam_site  # noqa: E402
 
 BENCHMARK = "milp/striplib"
 
@@ -46,6 +47,9 @@ SECTIONS = [
     {"id": "robust", "title": "Robust", "page": "robust.html", "experiments": [
         {"id": "flambard", "title": "Validation against Flambard et al. (2026)", "page": "robust-flambard.html",
          "summary": "Two-stage facility location and network design: idol_cl against the authors' CCG and SICG."},
+        {"id": "subramanyam", "title": "Comparison with Subramanyam (2022)", "page": "robust-subramanyam.html",
+         "summary": "Facility location with disruptions and staff rostering: idol_cl against the author's CCG "
+                    "with KKT, dual and Lagrangian dual separation."},
     ]},
     {"id": "bilevel", "title": "Bilevel", "page": "bilevel.html", "experiments": []},
 ]
@@ -553,7 +557,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         ))
         divs["ecdf_memory"] = to_div(ecdf_fig(
             _mem_to_gb(analysis.get("ecdf_memory", {})),
-            "ECDF — Peak Memory", default_log=False, x_unit="Peak memory (GB)",
+            "ECDF — Peak Memory", default_log=True, x_unit="Peak memory (GB)",
             name_fn=main_method_name, x_cap=_MEM_CAP_GB,
         ))
 
@@ -574,7 +578,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
         ))
         divs["version_ecdf_memory"] = to_div(ecdf_fig(
             _mem_to_gb(analysis.get("version_ecdf_memory", {})),
-            "idol version comparison — Peak Memory", default_log=False,
+            "idol version comparison — Peak Memory", default_log=True,
             x_unit="Peak memory (GB)", name_fn=version_method_name,
             x_cap=_MEM_CAP_GB,
         ))
@@ -814,6 +818,8 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
                                        campaign_date) if has_data else "No results yet."),
         "robust-flambard.html": flambard_site.render(env, results_dir, site_dir, generated_at,
                                                      nav_context("robust", "flambard")),
+        "robust-subramanyam.html": subramanyam_site.render(env, results_dir, site_dir, generated_at,
+                                                           nav_context("robust", "subramanyam")),
     }
     write_section_pages(env, site_dir, generated_at, status)
 

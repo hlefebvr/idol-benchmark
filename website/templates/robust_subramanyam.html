@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>idol benchmark &mdash; Robust Optimization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="assets/plotly.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Fira Sans',system-ui,sans-serif;font-size:14px;background:#F5F7FB;color:#1E293B;line-height:1.6}
+a{color:#2F42FF;text-decoration:none}a:hover{text-decoration:underline}
+code,pre{font-family:ui-monospace,monospace}
+code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;color:#3730A3}
+pre.cmd{background:#0F172A;color:#E2E8F0;padding:12px 14px;border-radius:6px;font-size:0.78em;white-space:pre-wrap;word-break:break-all;margin:6px 0 12px}
+{% include "_nav_style.html" %}
+.subnav{background:rgba(255,255,255,0.95);border-bottom:1px solid #E2E8F0;padding:0 24px;display:flex;position:sticky;top:52px;z-index:200;overflow-x:auto}
+.subnav a{color:#64748B;padding:11px 14px;font-size:0.85em;border-bottom:2px solid transparent;white-space:nowrap}
+.subnav a:hover{color:#2F42FF;text-decoration:none;border-bottom-color:#C7D2FE}
+.container{max-width:1300px;margin:0 auto;padding:28px 20px}
+.section{margin-bottom:36px;scroll-margin-top:100px}
+h1{font-size:1.5em;font-weight:300;margin-bottom:6px}
+.section-title{font-size:1.1em;font-weight:300;border-bottom:1px solid #E2E8F0;padding-bottom:10px;margin-bottom:20px}
+.subsection-title{font-size:0.95em;font-weight:500;color:#334155;margin:20px 0 10px;padding-left:10px;border-left:3px solid #2F42FF}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:22px 24px;margin-bottom:20px}
+.meta{font-size:0.84em;color:#64748B;line-height:1.7}.meta strong{color:#475569}
+.caption{font-size:0.8em;color:#64748B;margin-top:8px;padding:6px 10px;background:#F8FAFC;border-left:3px solid #CBD5E1;border-radius:0 4px 4px 0}
+.banner{background:#FFFBEB;border:1px solid #F59E0B;border-radius:6px;padding:10px 16px;margin-bottom:18px;font-size:0.87em}
+.banner.info{background:#EEF2FF;border-color:#A5B4FC}
+.badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:0.78em;font-weight:600}
+.badge-ok{background:#DCFCE7;color:#166534}.badge-warn{background:#FEF9C3;color:#854D0E}.badge-err{background:#FEE2E2;color:#991B1B}
+table.t{width:100%;border-collapse:collapse;font-size:0.84em}
+table.t th{background:#1E293B;color:#F8FAFC;padding:8px 10px;text-align:left;font-weight:500;font-size:0.82em;white-space:nowrap}
+table.t td{padding:7px 10px;border-bottom:1px solid #F1F5F9;vertical-align:top}
+table.t tr:hover td{background:#F8FAFC}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.tab-bar{display:flex;flex-wrap:wrap;border-bottom:1px solid #E2E8F0;margin-bottom:14px}
+.tab-btn{padding:7px 16px;border:none;border-bottom:2px solid transparent;background:transparent;color:#64748B;cursor:pointer;font-size:0.86em;font-family:inherit;font-weight:500;margin-bottom:-1px}
+.tab-btn.active{color:#2F42FF;border-bottom-color:#2F42FF}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:16px}.col{min-width:0}
+.controls{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.controls input,.controls select{padding:6px 10px;border:1px solid #CBD5E1;border-radius:5px;font-size:0.84em;background:#F8FAFC;font-family:inherit}
+#cases th{cursor:pointer;user-select:none}
+#cases td.optimal,#cases td.infeasible{background:#F0FDF4}#cases td.feasible{background:#FEFCE8}
+#cases td.unknown,#cases td.error{background:#FFF5F5}#cases td.missing,#cases td.pending{color:#94A3B8}
+.small{font-size:0.78em;color:#64748B}
+@media(max-width:768px){.container{padding:16px 12px}}
+</style>
+</head>
+<body>
+{% include "_nav.html" %}
+<nav class="subnav">
+  <a href="#overview">Overview</a>
+  {% if has_data %}<a href="#performance">Performance</a><a href="#correctness">Correctness</a><a href="#instances">Instances</a>{% endif %}
+  <a href="#methods">Methods &amp; commands</a>
+  <a href="#protocol">Protocol</a>
+  <a href="#downloads">Downloads</a>
+</nav>
+<div class="container">
+
+<div class="section" id="overview">
+  <h1>Comparison with Subramanyam (2022)</h1>
+  <p class="meta" style="margin-bottom:16px">
+    idol_cl on <a href="https://henrilefebvre.com/idol-instances" target="_blank">idol-instances</a> against the author's code
+    (<a href="{{ protocol.author_repo }}" target="_blank">RobustOptLagrangianDual.jl</a> @ <code>{{ protocol.author_commit[:7] }}</code>, CPLEX dependency added) on the same instances:
+    {{ n_cases }} cases, {% for p, n in n_by_problem.items() %}{{ n }} {{ p }}{% if not loop.last %}, {% endif %}{% endfor %}.
+  </p>
+  {% if not has_data %}
+  <div class="banner info"><strong>No results yet.</strong> Cases, methods and commands below are frozen.</div>
+  {% else %}
+  {% for meta in [idol_meta, refs_meta] if meta and not meta.complete %}
+  <div class="banner"><strong>Campaign {{ meta.campaign_id }} ongoing</strong> &mdash;
+    {{ meta.n_found }}/{{ meta.n_planned }} results. Pending cases count as not solved.</div>
+  {% endfor %}
+  <div class="card"><div class="row">
+    <div class="col meta">
+      <strong>idol campaign</strong>:
+      {% if idol_meta %}<code>{{ idol_meta.campaign_id }}</code><br>
+      idol <code>{{ idol_meta.idol_sha }}</code>{% if idol_meta.idol_tag %} (tag {{ idol_meta.idol_tag }}){% endif %},
+      {{ idol_meta.versions.idol }}<br>
+      submitted {{ idol_meta.submitted_at }}; {{ idol_meta.n_found }}/{{ idol_meta.n_planned }} results
+      {% if idol_meta.complete %}<span class="badge badge-ok">complete</span>{% else %}<span class="badge badge-warn">ongoing</span>{% endif %}
+      {% else %}none{% endif %}
+    </div>
+    <div class="col meta">
+      <strong>Reference campaign (author's code)</strong>:
+      {% if refs_meta %}<code>{{ refs_meta.campaign_id }}</code><br>
+      commit <code>{{ refs_meta.author_commit[:7] }}</code>, patch sha256 <code>{{ (refs_meta.author_patch_sha256 or '')[:12] }}</code><br>
+      {{ refs_meta.versions.julia }}; {{ refs_meta.versions.julia_packages }}<br>
+      submitted {{ refs_meta.submitted_at }}; {{ refs_meta.n_found }}/{{ refs_meta.n_planned }} results
+      {% if refs_meta.complete %}<span class="badge badge-ok">complete</span>{% else %}<span class="badge badge-warn">ongoing</span>{% endif %}
+      {% else %}none{% endif %}
+    </div>
+  </div>
+  {% set m = idol_meta or refs_meta %}
+  <p class="meta" style="margin-top:10px">CPLEX {{ m.versions.cplex }} · {{ m.versions.compiler }} ·
+    {{ m.slurm.mem_mb }} MB, {{ m.slurm.cpus_per_task }} CPU per task (SLURM) · 1 thread · time limit {{ protocol.time_limit }} s</p>
+  </div>
+  {% endif %}
+</div>
+
+{% if has_data %}
+<div class="section" id="performance">
+  <div class="section-title">Performance</div>
+  <div class="tab-bar">{% for tab in tabs %}<button class="tab-btn{% if loop.first %} active{% endif %}" data-tab="{{ tab.id }}">{{ tab.title }}</button>{% endfor %}</div>
+  {% for tab in tabs %}
+  <div class="tab-panel{% if loop.first %} active{% endif %}" id="tab-{{ tab.id }}">
+    {% if tab.not_compared %}<div class="banner info">{{ tab.not_compared }}</div>{% endif %}
+    <div class="card">
+      <table class="t"><tr><th>Method</th><th>Solved</th><th>Unsolved at limit</th><th>Errors</th><th>Missing</th><th>Pending</th><th>Shifted geo. mean time (s)</th></tr>
+      {% for s in tab.summary %}<tr><td><span class="dot" style="background:{{ s.color }}"></span>{{ s.label }}</td>
+        <td><strong>{{ s.solved }}</strong>/{{ s.n }}</td><td>{{ s.unsolved }}</td><td>{{ s.error }}</td><td>{{ s.missing }}</td><td>{{ s.pending }}</td>
+        <td>{{ '%.2f' % s.sgm if s.sgm is not none else '–' }}</td></tr>{% endfor %}</table>
+      <p class="caption">Out of {{ tab.n_cases }} cases. Shifted geometric mean (1 s) with unsolved at {{ protocol.time_limit }} s.</p>
+    </div>
+    <div class="row">
+      <div class="col card">{{ tab.time | safe }}<p class="caption">Solve time reported by each code; Julia start-up and the author's warm-up solve excluded.</p></div>
+      <div class="col card">{{ tab.iterations | safe }}<p class="caption">Master problem solves, same definition in both codes, solved cases only. Coverage: {% for m, n in tab.coverage.items() %}{{ method_labels[m] }} {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}.</p></div>
+    </div>
+    <div class="card">{{ tab.gap | safe }}<p class="caption">Valid bounds only.</p></div>
+  </div>
+  {% endfor %}
+  {% if scatters %}
+  <div class="subsection-title">Case by case</div>
+  <div class="row">{% for s in scatters %}<div class="col card">{{ s | safe }}</div>{% endfor %}</div>
+  {% endif %}
+</div>
+
+<div class="section" id="correctness">
+  <div class="section-title">Correctness</div>
+  <div class="card">
+    <p class="meta" style="margin-bottom:10px">Both codes stop at a relative gap of {{ protocol.rel_gap }}: two optimal values agree when they differ by at most {{ protocol.agree_rel }}·max(|a|, |b|, 1).
+    A contradiction is reported when two optimal values disagree, when a lower bound exceeds another method's solution value by more than {{ protocol.bound_abs }} + {{ protocol.bound_rel }}·max(|a|, |b|), or when one method proves infeasibility while another has a solution. It does not tell which code is wrong.</p>
+    {% if contradictions %}
+    <table class="t"><tr><th>Case</th><th>Type</th><th>Methods</th><th>Detail</th></tr>
+    {% for c in contradictions %}<tr><td>{{ c.case_id }}</td><td><span class="badge badge-err">{{ c.kind }}</span></td><td>{{ method_labels[c.a] }} / {{ method_labels[c.b] }}</td><td>{{ c.text }}</td></tr>{% endfor %}</table>
+    {% else %}<span class="badge badge-ok">No contradiction</span> among the imported results.{% endif %}
+  </div>
+  <div class="card">
+    <div class="subsection-title" style="margin-top:0">Execution failures ({{ failures | length }})</div>
+    {% if failures %}<table class="t"><tr><th>Case</th><th>Method</th><th>Native status</th><th>Exit code</th><th>Notes</th></tr>
+    {% for r in failures %}<tr><td>{{ r.case_id }}</td><td>{{ method_labels[r.method_id] }}</td><td>{{ r.native_status }}</td><td>{{ r.exit_code }}</td><td>{{ r.notes }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="meta">None.</p>{% endif %}
+  </div>
+</div>
+
+<div class="section" id="instances">
+  <div class="section-title">Cases</div>
+  <div class="card">
+    <div class="controls">
+      <input id="filter" placeholder="Filter cases…">
+      <select id="problem"><option value="">All problems</option><option value="cflp">cflp</option><option value="srp">srp</option></select>
+      <select id="status"><option value="">Any status</option><option value="unsolved">Not solved by some method</option><option value="disagree">With a contradiction</option></select>
+      <span class="small" id="count"></span>
+    </div>
+    <div style="overflow-x:auto"><table class="t" id="cases"><thead><tr>
+      <th data-k="case">Case</th><th data-k="budget">k</th>
+      {% for m in method_ids %}<th data-k="{{ m }}">{{ method_labels[m] }}<br><span style="font-weight:300">time · objective · master solves</span></th>{% endfor %}
+    </tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+{% endif %}
+
+<div class="section" id="methods">
+  <div class="section-title">Methods and exact commands</div>
+  <div class="card">
+    <p class="meta" style="margin-bottom:12px">Every method is column-and-constraint generation; they differ by the separation problem.
+    LinearizedKKT and LinearizedDual are compared with idol's KKT-BigM and D-MILP using the author's big-M values
+    (<code>{{ protocol.bound_file }}</code> of idol-instances), LagrangianDual with idol's ALD, deferred penalty verification
+    (ALD/D-D, direct dualization of the continuous recourse, on cflp; ALD/D on srp).</p>
+    {% for m in methods %}
+    <div class="subsection-title"><span class="dot" style="background:{{ m.color }}"></span>{{ m.label }}{% if m.pair %} <span class="small">(compared with {{ m.pair }})</span>{% endif %}</div>
+    {% for problem, command in m.commands %}<div class="small">{{ problem }}{% if m.kind == 'author' %} — from the root of the patched checkout, <code>&lt;author_env&gt;</code> the environment of solve.jl{% endif %}</div><pre class="cmd">{{ command }}</pre>{% endfor %}
+    {% endfor %}
+    <p class="caption">Author's code: <a href="data/robust/subramanyam/cplex.patch">cplex.patch</a> only (CPLEX as a dependency; the code sets CPLEX itself: MIP gap 0, 1 thread), run by <a href="data/robust/subramanyam/solve.jl">solve.jl</a>: <code>run_ccg</code> after a warm-up solve.</p>
+  </div>
+</div>
+
+<div class="section" id="protocol">
+  <div class="section-title">Protocol</div>
+  <div class="card">
+    <table class="t">
+      <tr><td>Time limit</td><td>{{ protocol.time_limit }} s per run, each code's own measure; a run is killed {{ protocol.grace }} s after it.</td></tr>
+      <tr><td>Threads</td><td>{{ protocol.threads }} (idol <code>--thread-limit 1</code>; author's code: <code>set_num_threads(1)</code>)</td></tr>
+      <tr><td>Tolerances</td><td>relative gap {{ protocol.rel_gap }} and feasibility tolerance {{ protocol.feasibility }} for both codes (the author's defaults, <code>opt_tol</code> and <code>feas_tol</code>); idol gives its sub-solvers a tenth of them, the author's code solves its subproblems with CPLEX MIP gap 0</td></tr>
+      <tr><td>Solved</td><td>proven optimal or infeasible; a feasible solution at the time limit is not solved. The author's code is optimal when (ub − lb)/ub ≤ {{ protocol.rel_gap }}</td></tr>
+      <tr><td>Agreement</td><td>|a − b| ≤ {{ protocol.agree_rel }}·max(|a|, |b|, 1)</td></tr>
+    </table>
+    <div class="subsection-title">Recorded metrics</div>
+    <table class="t"><tr><th>Metric</th><th>Compared</th><th>Definition</th></tr>
+    {% for key, d in metric_definitions.items() %}<tr><td>{{ d[0] }}</td><td>{{ 'yes' if d[1] else 'no' }}</td><td>{{ d[2] }}</td></tr>{% endfor %}</table>
+    {% for p, name in problem_names.items() %}<p class="meta" style="margin-top:8px"><strong>{{ p }}</strong>: {{ name }}.</p>{% endfor %}
+  </div>
+  {% if campaigns %}
+  <div class="card"><div class="subsection-title" style="margin-top:0">Imported campaigns</div>
+    <table class="t"><tr><th>Type</th><th>Campaign</th><th>idol</th><th>Submitted</th><th>Results</th></tr>
+    {% for c in campaigns %}<tr><td>{{ c.type }}</td><td><code>{{ c.campaign_id }}</code></td><td>{{ (c.idol_sha or '')[:12] }} {{ c.idol_tag or '' }}</td><td>{{ c.submitted_at }}</td><td>{{ c.n_found }}/{{ c.n_planned }}{% if not c.complete %} (ongoing){% endif %}</td></tr>{% endfor %}</table></div>
+  {% endif %}
+</div>
+
+<div class="section" id="downloads">
+  <div class="section-title">Downloads</div>
+  <div class="card">{% for label, href in downloads %}<a href="{{ href }}">{{ label }}</a><br>{% endfor %}</div>
+  <p class="small">Generated {{ generated_at }}</p>
+</div>
+</div>
+
+<script>
+document.querySelectorAll('.tab-btn').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.tab-btn').forEach(function (x) { x.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function (x) { x.classList.remove('active'); });
+    b.classList.add('active');
+    var panel = document.getElementById('tab-' + b.dataset.tab);
+    panel.classList.add('active');
+    panel.querySelectorAll('.js-plotly-plot').forEach(function (p) { Plotly.Plots.resize(p); });
+  });
+});
+{% if has_data %}
+(function () {
+  var rows = {{ table_json | safe }};
+  var methods = {{ method_ids | tojson }};
+  var solved = function (c) { return c && (c.s === 'optimal' || c.s === 'infeasible'); };
+  var agree = function (a, b) { return Math.abs(a - b) <= {{ protocol.agree_rel }} * Math.max(Math.abs(a), Math.abs(b), 1); };
+  rows.forEach(function (r) {
+    var opt = methods.map(function (m) { return r[m]; }).filter(function (c) { return c && c.s === 'optimal' && c.o !== null; });
+    r.disagree = opt.some(function (a) { return opt.some(function (b) { return !agree(a.o, b.o); }); });
+    r.unsolved = methods.some(function (m) { return !(r[m] && r[m].s === 'na') && !solved(r[m]); });
+  });
+  var key = 'case', asc = true;
+  var fmt = function (x, d) { return x === null || x === undefined ? '–' : (+x).toPrecision(d); };
+  function value(r, k) {
+    if (k === 'case' || k === 'budget') return r[k];
+    var c = r[k]; return solved(c) && c.t !== null ? c.t : 1e9;
+  }
+  function draw() {
+    var f = document.getElementById('filter').value.toLowerCase();
+    var p = document.getElementById('problem').value, s = document.getElementById('status').value;
+    var shown = rows.filter(function (r) {
+      return (!f || r.case.toLowerCase().indexOf(f) >= 0) && (!p || r.problem === p)
+        && (!s || (s === 'unsolved' ? r.unsolved : r.disagree));
+    });
+    shown.sort(function (a, b) {
+      var x = value(a, key), y = value(b, key);
+      return (x < y ? -1 : x > y ? 1 : 0) * (asc ? 1 : -1);
+    });
+    document.getElementById('count').textContent = shown.length + ' / ' + rows.length + ' cases';
+    document.querySelector('#cases tbody').innerHTML = shown.map(function (r) {
+      return '<tr><td>' + r.case + '</td><td>' + r.budget + '</td>' + methods.map(function (m) {
+        var c = r[m];
+        if (!c) return '<td class="missing">–</td>';
+        if (c.s === 'na') return '<td class="missing">not run</td>';
+        return '<td class="' + c.s + '" title="' + c.n + '">' + c.s + '<br>' + fmt(c.t, 3) + ' s · ' + fmt(c.o, 10) + ' · ' + (c.it === null ? '–' : c.it) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+  }
+  document.querySelectorAll('#cases th').forEach(function (th) {
+    th.addEventListener('click', function () { asc = key === th.dataset.k ? !asc : true; key = th.dataset.k; draw(); });
+  });
+  ['filter', 'problem', 'status'].forEach(function (id) { document.getElementById(id).addEventListener('input', draw); });
+  draw();
+})();
+{% endif %}
+</script>
+</body>
+</html>

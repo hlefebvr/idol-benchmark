@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup.sh [--preset bap|flambard] <hash-or-tag> [--rebuild-refs]
+# setup.sh [--preset bap|flambard|subramanyam] <hash-or-tag> [--rebuild-refs]
 #
 # Prepares the HPC for a benchmark campaign at the specified idol revision.
 # Runs locally; SSH-es to HPC for all build steps.
@@ -41,6 +41,8 @@ REPO="$(cd "$(dirname "$0")" && pwd)"
 # --preset bap (default): MILP / Striplib branch-and-price, below.
 # --preset flambard: robust validation against Flambard et al. (2026), handled
 # by benchmarks/robust/flambard/setup.sh.
+# --preset subramanyam: robust comparison with Subramanyam (2022), handled
+# by benchmarks/robust/subramanyam/setup.sh.
 PRESET=bap
 ARGS=()
 while [[ $# -gt 0 ]]; do
@@ -54,7 +56,8 @@ set -- "${ARGS[@]+"${ARGS[@]}"}"
 case "$PRESET" in
     bap) ;;
     flambard) exec "$REPO/benchmarks/robust/flambard/setup.sh" "$@" ;;
-    *) echo "Unknown preset '$PRESET' (bap or flambard)." >&2; exit 2 ;;
+    subramanyam) exec "$REPO/benchmarks/robust/subramanyam/setup.sh" "$@" ;;
+    *) echo "Unknown preset '$PRESET' (bap, flambard or subramanyam)." >&2; exit 2 ;;
 esac
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
