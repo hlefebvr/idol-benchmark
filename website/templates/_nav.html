@@ -1,10 +1,9 @@
 <nav class="topnav">
   <div class="nav-brand"><a href="index.html">idol benchmark</a></div>
   <div class="nav-links">
-    <a href="index.html"{% if active == 'milp' %} class="active"{% endif %}>MILP</a>
-    <a href="robust.html"{% if active == 'robust' %} class="active"{% endif %}>Robust</a>
-    <a href="bilevel.html"{% if active == 'bilevel' %} class="active"{% endif %}>Bilevel</a>
-    <a href="https://github.com/hlefebvr/idol" target="_blank">idol &#8599;</a>
+    {% for s in sections %}<a href="{{ s.page }}"{% if active == s.id %} class="active"{% endif %}>{{ s.title }}</a>
+    {% endfor %}<a href="https://github.com/hlefebvr/idol" target="_blank">idol &#8599;</a>
     <a href="https://github.com/hlefebvr/idol-benchmark" target="_blank">GitHub &#8599;</a>
   </div>
 </nav>
+{% if experiment %}<div class="crumbs"><a href="{{ section.page }}">{{ section.title }}</a><span>&rsaquo;</span>{{ experiment.title }}</div>{% endif %}

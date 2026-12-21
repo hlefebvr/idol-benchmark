@@ -154,8 +154,8 @@ def summary(rows_by_method, n_cases):
     return table
 
 
-def render(env, results_root, site_dir, generated_at):
-    """Write site_dir/robust.html and its downloadable data."""
+def render(env, results_root, site_dir, generated_at, nav):
+    """Write site_dir/robust-flambard.html and its downloadable data; return a one-line status."""
     root = Path(results_root) / "robust" / "flambard"
     cases = flambard.read_manifest(MANIFEST)
     campaigns = [read_campaign(p.parent) for p in sorted(root.glob("*/*/campaign_meta.json"))]
@@ -232,8 +232,8 @@ def render(env, results_root, site_dir, generated_at):
         downloads.append(("%s/%s/results.csv" % (meta["type"], meta["campaign_id"]),
                           "data/robust/flambard/%s/%s/results.csv" % (meta["type"], meta["campaign_id"])))
 
-    html = env.get_template("robust.html").render(
-        active="robust", generated_at=generated_at,
+    html = env.get_template("robust_flambard.html").render(
+        **nav, generated_at=generated_at,
         has_data=bool(rows), idol_meta=idol_campaign[0] if idol_campaign else None,
         refs_meta=refs_campaign[0] if refs_campaign else None,
         campaigns=[m for m, _ in sorted(campaigns, key=lambda c: c[0].get("submitted_at") or "")],
@@ -251,6 +251,10 @@ def render(env, results_root, site_dir, generated_at):
                   "author_commit": flambard.AUTHOR_COMMIT, "author_repo": flambard.AUTHOR_REPO},
         problem_names=PROBLEM_NAMES,
     )
-    (Path(site_dir) / "robust.html").write_text(html, encoding="utf-8")
-    print("  robust.html: %d campaign(s), %d result rows, %d contradiction(s)"
+    (Path(site_dir) / "robust-flambard.html").write_text(html, encoding="utf-8")
+    print("  robust-flambard.html: %d campaign(s), %d result rows, %d contradiction(s)"
           % (len(campaigns), len(rows), len(contradictions)))
+    if not idol_campaign:
+        return "No results yet."
+    meta = idol_campaign[0]
+    return "idol %s, %s" % ((meta.get("idol_sha") or "")[:12], (meta.get("submitted_at") or "")[:10])

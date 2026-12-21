@@ -36,6 +36,41 @@ sys.path.insert(0, str(Path(__file__).parent))
 import flambard_site  # noqa: E402
 
 BENCHMARK = "milp/striplib"
+
+# Sections of the site and their experiments; each experiment is one page.
+SECTIONS = [
+    {"id": "milp", "title": "MILP", "page": "milp.html", "experiments": [
+        {"id": "branch-and-price", "title": "Branch-and-price", "page": "milp-branch-and-price.html",
+         "summary": "Striplib with one decomposition per instance: idol against CPLEX, GCG and Coluna.jl."},
+    ]},
+    {"id": "robust", "title": "Robust", "page": "robust.html", "experiments": [
+        {"id": "flambard", "title": "Validation against Flambard et al. (2026)", "page": "robust-flambard.html",
+         "summary": "Two-stage facility location and network design: idol_cl against the authors' CCG and SICG."},
+    ]},
+    {"id": "bilevel", "title": "Bilevel", "page": "bilevel.html", "experiments": []},
+]
+
+
+def nav_context(section_id: str, experiment_id: Optional[str] = None) -> dict:
+    """Template variables of the navigation bar and the breadcrumb."""
+    section = next(s for s in SECTIONS if s["id"] == section_id)
+    experiment = next((e for e in section["experiments"] if e["id"] == experiment_id), None)
+    return {"sections": SECTIONS, "active": section_id, "section": section, "experiment": experiment}
+
+
+def write_section_pages(env, site_dir: Path, generated_at: str, status: dict) -> None:
+    """index.html lists every section; each section page lists its experiments."""
+    for section in SECTIONS:
+        for experiment in section["experiments"]:
+            experiment["status"] = status.get(experiment["page"], "")
+    tmpl = env.get_template("section.html")
+    home = tmpl.render(sections=SECTIONS, active=None, experiment=None, shown=SECTIONS, title=None,
+                       lead="Correctness and performance of idol as it evolves.", generated_at=generated_at)
+    (site_dir / "index.html").write_text(home, encoding="utf-8")
+    for section in SECTIONS:
+        html = tmpl.render(**nav_context(section["id"]), shown=[section], title=section["title"],
+                           lead="%d experiment(s)." % len(section["experiments"]), generated_at=generated_at)
+        (site_dir / section["page"]).write_text(html, encoding="utf-8")
 REPO_ROOT = Path(__file__).parent.parent
 
 # Consistent color and display-name mapping for the five benchmark methods.
@@ -718,6 +753,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
 
 
     shared_ctx = dict(
+        **nav_context("milp", "branch-and-price"),
         has_data         = has_data,
         generated_at     = generated_at,
         campaign_date    = campaign_date,
@@ -759,7 +795,7 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
     html = tmpl.render(**shared_ctx)
 
     if dry_run:
-        print(f"[DRY RUN] Would write {site_dir}/index.html")
+        print(f"[DRY RUN] Would write {site_dir}/milp-branch-and-price.html")
         return
 
     # ── Write output ──────────────────────────────────────────────────────────
@@ -769,13 +805,17 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
     data_dir = site_dir / "data"
     data_dir.mkdir(exist_ok=True)
 
-    (site_dir / "index.html").write_text(html, encoding="utf-8")
+    (site_dir / "milp-branch-and-price.html").write_text(html, encoding="utf-8")
 
-    # ── Secondary pages ───────────────────────────────────────────────────────
-    flambard_site.render(env, results_dir, site_dir, generated_at)
-    tmpl_ph = env.get_template("placeholder.html")
-    ph_html = tmpl_ph.render(title="Bilevel Optimization", active="bilevel", generated_at=generated_at)
-    (site_dir / "bilevel.html").write_text(ph_html, encoding="utf-8")
+    # ── Other experiments and the section pages ───────────────────────────────
+    status = {
+        "milp-branch-and-price.html": ("idol %s%s, %s" % (analysis.get("idol_sha", "")[:12],
+                                       " (%s)" % analysis["idol_tag"] if analysis.get("idol_tag") else "",
+                                       campaign_date) if has_data else "No results yet."),
+        "robust-flambard.html": flambard_site.render(env, results_dir, site_dir, generated_at,
+                                                     nav_context("robust", "flambard")),
+    }
+    write_section_pages(env, site_dir, generated_at, status)
 
     # Bundle Plotly JS from the installed package, with CDN fallback stub.
     try:

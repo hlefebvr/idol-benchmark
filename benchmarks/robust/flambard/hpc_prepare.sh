@@ -34,7 +34,7 @@ if [[ "$REBUILD_REFS" == "1" || ! -f "$AUTHOR_DIR/.prepared" || "$(cat "$AUTHOR_
     cp "$SRC/benchmarks/robust/flambard/author_code/Project.toml" "$AUTHOR_DIR/Project.toml"
     echo "  Resolving and precompiling the Julia environment ..."
     (cd "$AUTHOR_DIR" && JULIA_DEPOT_PATH="$JULIA_DEPOT" CPLEX_STUDIO_BINARIES="$CPLEX_BINS" \
-        "$JULIA" --project=. -e 'import Pkg; Pkg.instantiate(); Pkg.build("CPLEX"); Pkg.precompile()' \
+        "$JULIA" --project=. -e 'import Pkg; Pkg.Registry.update(); Pkg.instantiate(); Pkg.build("CPLEX"); Pkg.precompile()' \
         > "$CHECKS/author_julia.log" 2>&1) || { echo "ERROR: Julia environment failed, see $CHECKS/author_julia.log" >&2; exit 1; }
     echo "$PATCH_SHA" > "$AUTHOR_DIR/.prepared"
 else

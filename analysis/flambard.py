@@ -107,7 +107,8 @@ def idol_command(method, case, inputs_root, idol_cl="idol_cl", json_output="resu
     if case["problem"] == "fltp":
         command += ["--complete-recourse", "--bound-provider", str(model_dir / "dual_bounds.txt")]
     else:
-        command += ["--separation-type", "feasibility"]
+        # Minimizing the largest violation normalizes the duals by their l1 norm, as P_Dual.
+        command += ["--separation-type", "feasibility", "--violation-norm", "linf"]
     if METHODS[method]["algorithm"] == "SICG":
         command += ["--pooled-separation", "on", "--cut-selection", "on",
                     "--pool-expansion", "on", "--mountain-climbing", "off"]

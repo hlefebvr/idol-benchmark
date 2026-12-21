@@ -61,21 +61,13 @@ table.t tr:hover td{background:#F8FAFC}
 <div class="container">
 
 <div class="section" id="overview">
-  <h1>Two-stage robust optimization &mdash; validation against Flambard et al. (2026)</h1>
+  <h1>Validation against Flambard et al. (2026)</h1>
   <p class="meta" style="margin-bottom:16px">
-    idol_cl is compared with the code of P. Flambard, A. N. Arslan and B. Detienne,
-    <em>A semi-infinite constraint generation algorithm for two-stage robust optimization problems</em>,
-    INFORMS Journal on Computing (2026), <a href="https://github.com/INFORMSJoC/2025.1491" target="_blank">INFORMSJoC/2025.1491</a>
-    at commit <code>{{ protocol.author_commit }}</code>, changed only to use CPLEX.
-    The authors' code solves its own data files; idol_cl solves the same cases from
-    <a href="https://henrilefebvre.com/idol-instances" target="_blank">idol-instances</a>.
-    {{ n_cases }} cases with integer budgets: {{ n_fltp }} facility location (fltp) and {{ n_ndp }} network design (ndp).
+    idol_cl on <a href="https://henrilefebvre.com/idol-instances" target="_blank">idol-instances</a> against the authors' code
+    (<a href="https://github.com/INFORMSJoC/2025.1491" target="_blank">INFORMSJoC/2025.1491</a> @ <code>{{ protocol.author_commit }}</code>, CPLEX patch only) on their data.
   </p>
   {% if not has_data %}
-  <div class="banner info"><strong>No campaign imported yet.</strong>
-    The cases, methods and exact commands below are frozen; results appear here after
-    <code>./setup.sh --preset flambard &lt;rev&gt;</code>, <code>./submit.sh --preset flambard --include-refs</code> on the HPC
-    and <code>./analyze.sh --preset flambard</code>.</div>
+  <div class="banner info"><strong>No results yet.</strong> Cases, methods and commands below are frozen.</div>
   {% else %}
   {% for meta in [idol_meta, refs_meta] if meta and not meta.complete %}
   <div class="banner"><strong>Campaign {{ meta.campaign_id }} ongoing</strong> &mdash;
@@ -119,13 +111,13 @@ table.t tr:hover td{background:#F8FAFC}
       {% for s in tab.summary %}<tr><td><span class="dot" style="background:{{ s.color }}"></span>{{ s.label }}</td>
         <td><strong>{{ s.solved }}</strong>/{{ s.n }}</td><td>{{ s.unsolved }}</td><td>{{ s.error }}</td><td>{{ s.missing }}</td><td>{{ s.pending }}</td><td>{{ s.warnings }}</td>
         <td>{{ '%.2f' % s.sgm if s.sgm is not none else '–' }}</td></tr>{% endfor %}</table>
-      <p class="caption">Denominator: the {{ tab.n_cases }} cases of the manifest. Shifted geometric mean (shift 1 s) over finished runs, with unsolved runs at {{ protocol.time_limit }} s; missing and pending runs are excluded from it. Numerical warnings are runs the authors' code reports as optimal "subject to numerical instabilities"; they count as solved.</p>
+      <p class="caption">Out of {{ tab.n_cases }} cases. Shifted geometric mean (1 s) with unsolved at {{ protocol.time_limit }} s.</p>
     </div>
     <div class="row">
-      <div class="col card">{{ tab.time | safe }}<p class="caption">Each code's own solve time; idol and the authors' code exclude start-up (for the authors, Julia compilation and their warm-up run). Unsolved runs never reach the curve.</p></div>
+      <div class="col card">{{ tab.time | safe }}<p class="caption">Solve time reported by each code, start-up excluded.</p></div>
       <div class="col card">{{ tab.iterations | safe }}<p class="caption">Master problem solves, same definition in both codes, solved cases only. Coverage: {% for m, n in tab.coverage.items() %}{{ method_labels[m] }} {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}.</p></div>
     </div>
-    <div class="card">{{ tab.gap | safe }}<p class="caption">Valid bounds only: a run without an upper or lower bound is not counted. All problems minimize.</p></div>
+    <div class="card">{{ tab.gap | safe }}<p class="caption">Valid bounds only.</p></div>
   </div>
   {% endfor %}
   {% if scatters %}
@@ -176,19 +168,14 @@ table.t tr:hover td{background:#F8FAFC}
 <div class="section" id="methods">
   <div class="section-title">Methods and exact commands</div>
   <div class="card">
-    <p class="meta" style="margin-bottom:12px">Each algorithm of the authors is compared with the closest idol_cl configuration:
-    column-and-constraint generation (CCG), and semi-infinite constraint generation with pool expansion and cut selection (SICG PE+CS).
-    Both codes separate with the dual of the recourse problem, linearized with binary uncertainty and bounded duals:
-    the authors' <code>Q_Dual</code> (fltp) and <code>P_Dual</code> (ndp), idol's <code>D-MILP</code>.
-    For fltp, the dual bounds of idol are given by <code>dual_bounds.txt</code> of idol-instances (the bound of the authors' <code>Q_Dual</code>);
-    for ndp, idol's feasibility separation bounds its duals by normalization.
-    The integer-budget uncertainty sets are totally unimodular, which <code>--zero-one-polytope</code> asserts.</p>
+    <p class="meta" style="margin-bottom:12px">Both codes separate with the dual of the recourse problem (MILP, binary uncertainty, bounded duals):
+    <code>Q_Dual</code>/<code>P_Dual</code> for the authors, <code>D-MILP</code> for idol.
+    fltp: dual bounds from <code>dual_bounds.txt</code>. ndp: feasibility separation, l&infin; violation (duals normalized as in <code>P_Dual</code>).</p>
     {% for m in methods %}
     <div class="subsection-title"><span class="dot" style="background:{{ m.color }}"></span>{{ m.label }}</div>
     {% for problem, command in m.commands %}<div class="small">{{ problem }}{% if m.kind == 'flambard' %} — from the root of the patched checkout{% endif %}</div><pre class="cmd">{{ command }}</pre>{% endfor %}
     {% endfor %}
-    <p class="caption">The authors' code gets no time beyond the budget to re-evaluate its incumbent at the time limit (<code>--time_limit_post 0</code>).
-    Its only change, <a href="data/robust/flambard/cplex.patch">cplex.patch</a>, adds CPLEX as a solver: 1 thread, seed, gaps and time limit, as the code already sets them for Gurobi and HiGHS. No model or algorithm is changed.</p>
+    <p class="caption">Authors' code: <a href="data/robust/flambard/cplex.patch">cplex.patch</a> only (CPLEX, 1 thread, seed, gaps, time limit); <code>--time_limit_post 0</code>.</p>
   </div>
 </div>
 
