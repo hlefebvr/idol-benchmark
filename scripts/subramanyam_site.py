@@ -2,8 +2,8 @@
 Robust page of the website: preset "subramanyam", comparison of idol_cl with
 the code of Subramanyam (2022). Called by build_site.py.
 
-Shown campaigns: the latest complete idol campaign (the latest ongoing one,
-labeled, when none is complete) and the latest reference campaign of the
+Shown campaigns: the latest idol campaign (labeled while ongoing: its pending
+cases are not solved) and the latest reference campaign of the
 author's code. Each problem has its own tab: every curve of a tab uses the
 frozen cases of that problem as denominator, and only the methods run on it.
 Unsolved, failed, missing and pending cases never reach a curve.
@@ -49,10 +49,9 @@ def read_campaign(directory):
 
 
 def pick(campaigns, kind):
-    """The latest complete campaign of a kind, else the latest one."""
+    """The latest campaign of a kind, complete or not (the page labels an ongoing one)."""
     of_kind = sorted((c for c in campaigns if c[0]["type"] == kind), key=lambda c: c[0].get("submitted_at") or "")
-    complete = [c for c in of_kind if c[0].get("complete")]
-    return (complete or of_kind or [None])[-1]
+    return (of_kind or [None])[-1]
 
 
 def shifted_geomean(times, shift=1.0):

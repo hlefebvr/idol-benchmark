@@ -2,8 +2,8 @@
 Robust page of the website: preset "flambard", validation of idol_cl against
 the code of Flambard, Arslan and Detienne (2026). Called by build_site.py.
 
-Shown campaigns: the latest complete idol campaign (the latest ongoing one,
-labeled, when none is complete) and the latest reference campaign of the
+Shown campaigns: the latest idol campaign (labeled while ongoing: its pending
+cases are not solved) and the latest reference campaign of the
 authors' code. Every curve uses the 650 frozen cases of the manifest, or
 those of one problem, as denominator: unsolved, failed, missing and pending
 cases never reach the curve.
@@ -48,11 +48,10 @@ def read_campaign(directory):
 
 
 def pick(campaigns, kind):
-    """The latest complete campaign of a kind, else the latest one."""
+    """The latest campaign of a kind, complete or not (the page labels an ongoing one)."""
     of_kind = [c for c in campaigns if c[0]["type"] == kind]
     of_kind.sort(key=lambda c: c[0].get("submitted_at") or "")
-    complete = [c for c in of_kind if c[0].get("complete")]
-    return (complete or of_kind or [None])[-1]
+    return (of_kind or [None])[-1]
 
 
 def display():
