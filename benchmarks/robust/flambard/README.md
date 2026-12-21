@@ -56,7 +56,7 @@ definition in both codes; the other counts are recorded, not compared.
 
 `setup.sh` stages a snapshot of this repository and the two collections in
 `<remote_root>/robust/flambard/`, prepares the authors' code once (clone,
-patch, Julia environment in the shared depot), builds idol_cl at the SHA,
+patch, Julia environment in its own depot `robust/flambard/julia_depot`), builds idol_cl at the SHA,
 solves the three smoke cases with the four methods for at most 60 s, and
 writes `ready/idol_<sha12>.json`. `submit.sh` submits one SLURM array of 650
 tasks per method: `idol/idol_<sha12>_<binary>/` is replaced at each

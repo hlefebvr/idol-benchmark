@@ -123,7 +123,7 @@ done
 echo "Preparing on the HPC login node ..."
 "${SSH[@]}" "FL_ROOT='$FL_ROOT' IDOL_SHA='$IDOL_SHA' IDOL_TAG='$IDOL_TAG' \
     CPLEX_STUDIO_DIR='$CPLEX_STUDIO_DIR' IDOL_CPLEX_PATH='$IDOL_CPLEX_PATH' JULIA='$JULIA' \
-    JULIA_DEPOT='$REMOTE_ROOT/julia_depot' RESULTS_ROOT='$RESULTS_ROOT' REBUILD_REFS='$REBUILD_REFS' \
+    JULIA_DEPOT='$REMOTE_ROOT/robust/flambard/julia_depot' RESULTS_ROOT='$RESULTS_ROOT' REBUILD_REFS='$REBUILD_REFS' \
     BENCHMARK_SHA='$BENCHMARK_SHA' SLURM_JSON='$SLURM_JSON' bash '$FL_ROOT/src/benchmarks/robust/flambard/hpc_prepare.sh'"
 
 echo ""
