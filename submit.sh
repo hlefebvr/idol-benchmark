@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# submit.sh [options]
+# submit.sh [--preset bap|flambard] [options]
 #
 # In HPC mode (default): run this script ON THE HPC LOGIN NODE after setup.sh.
 #   Reads ready_state.json, generates SLURM job arrays for each method, and
@@ -30,6 +30,26 @@
 
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")" && pwd)"
+
+# ── Preset ────────────────────────────────────────────────────────────────────
+# --preset bap (default): MILP / Striplib branch-and-price, below.
+# --preset flambard: robust validation against Flambard et al. (2026), handled
+# by benchmarks/robust/flambard/submit.sh.
+PRESET=bap
+ARGS=()
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --preset) PRESET="${2:-}"; shift 2 ;;
+        --preset=*) PRESET="${1#--preset=}"; shift ;;
+        *) ARGS+=("$1"); shift ;;
+    esac
+done
+set -- "${ARGS[@]+"${ARGS[@]}"}"
+case "$PRESET" in
+    bap) ;;
+    flambard) exec "$REPO/benchmarks/robust/flambard/submit.sh" "$@" ;;
+    *) echo "Unknown preset '$PRESET' (bap or flambard)." >&2; exit 2 ;;
+esac
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
 MODE="hpc"

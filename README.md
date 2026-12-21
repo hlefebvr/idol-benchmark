@@ -23,6 +23,10 @@ regressions as idol evolves.
 ./submit.sh --local
 ```
 
+Each script takes `--preset bap` (default: MILP / Striplib branch-and-price)
+or `--preset flambard` (two-stage robust optimization, validation against
+Flambard et al. 2026; see `benchmarks/robust/flambard/README.md`).
+
 Review `site/index.html` locally, then commit compact statistics and push to
 `main` to trigger the GitHub Actions deployment.
 
@@ -58,7 +62,7 @@ config/
   hpc.example.yaml     # sanitized HPC config template (hpc.yaml is gitignored)
 benchmarks/
   milp/striplib/       # manifest, method registry, adapter sources
-  robust/              # reserved
+  robust/flambard/     # robust preset: validation against Flambard et al. (2026)
   bilevel/             # reserved
 scripts/               # shared Python modules and solver adapters
 results/milp/striplib/ # compact versioned statistics (committed)

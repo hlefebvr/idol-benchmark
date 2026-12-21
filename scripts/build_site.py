@@ -32,6 +32,8 @@ import plotly.io as pio
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from analysis.schema import read_results_csv, Status, TIME_LIMIT_S
+sys.path.insert(0, str(Path(__file__).parent))
+import flambard_site  # noqa: E402
 
 BENCHMARK = "milp/striplib"
 REPO_ROOT = Path(__file__).parent.parent
@@ -770,11 +772,10 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
     (site_dir / "index.html").write_text(html, encoding="utf-8")
 
     # ── Secondary pages ───────────────────────────────────────────────────────
-    for name, title in [("robust", "Robust Optimization"),
-                        ("bilevel", "Bilevel Optimization")]:
-        tmpl_ph = env.get_template("placeholder.html")
-        ph_html = tmpl_ph.render(title=title, generated_at=generated_at)
-        (site_dir / f"{name}.html").write_text(ph_html, encoding="utf-8")
+    flambard_site.render(env, results_dir, site_dir, generated_at)
+    tmpl_ph = env.get_template("placeholder.html")
+    ph_html = tmpl_ph.render(title="Bilevel Optimization", active="bilevel", generated_at=generated_at)
+    (site_dir / "bilevel.html").write_text(ph_html, encoding="utf-8")
 
     # Bundle Plotly JS from the installed package, with CDN fallback stub.
     try:

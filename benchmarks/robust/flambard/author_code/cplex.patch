@@ -1,0 +1,68 @@
+diff --git a/src/commons.jl b/src/commons.jl
+index d87d9d1..8705db7 100644
+--- a/src/commons.jl
++++ b/src/commons.jl
+@@ -97,6 +97,8 @@ struct Method_param
+             solver_time_limit_n = "TimeLimit"
+         elseif solver_n == "HiGHS"
+             solver_time_limit_n = "time_limit"
++        elseif solver_n == "CPLEX"
++            solver_time_limit_n = "CPX_PARAM_TILIM"
+         end
+         new(solution_method_n::String, 
+             use_CG_n::Bool, use_CCG_n::Bool, use_SICG_n::Bool, 
+@@ -169,6 +171,16 @@ function create_model(meth::Method_param)
+         set_attribute(M, "mip_abs_gap", meth.absolute_tolerance)
+         set_attribute(M, "time_limit", max(0, meth.time_limit_meth - (time() - meth.start_time)))
+         return M
++    elseif meth.solver == "CPLEX"
++        M = Model(CPLEX.Optimizer)
++        set_attribute(M, "CPX_PARAM_RANDOMSEED", meth.seed)
++        set_attribute(M, "CPX_PARAM_SCRIND", 0)
++        set_attribute(M, "CPX_PARAM_THREADS", 1)
++        set_attribute(M, "CPX_PARAM_EPGAP", meth.relative_tolerance)
++        set_attribute(M, "CPX_PARAM_EPAGAP", meth.absolute_tolerance)
++        set_attribute(M, "CPX_PARAM_OPTIMALITYTARGET", 3)
++        set_attribute(M, "CPX_PARAM_TILIM", max(0, meth.time_limit_meth - (time() - meth.start_time)))
++        return M
+     end
+ end
+ function create_model()
+@@ -193,5 +205,15 @@ function create_model()
+         set_attribute(M, "mip_abs_gap", parsed_args["absolute_tolerance"])
+         set_attribute(M, "time_limit", parsed_args["time_limit_meth"])
+         return M
++    elseif parsed_args["solver"] == "CPLEX"
++        M = Model(CPLEX.Optimizer)
++        set_attribute(M, "CPX_PARAM_RANDOMSEED", parsed_args["seed"])
++        set_attribute(M, "CPX_PARAM_SCRIND", 0)
++        set_attribute(M, "CPX_PARAM_THREADS", 1)
++        set_attribute(M, "CPX_PARAM_EPGAP", parsed_args["relative_tolerance"])
++        set_attribute(M, "CPX_PARAM_EPAGAP", parsed_args["absolute_tolerance"])
++        set_attribute(M, "CPX_PARAM_OPTIMALITYTARGET", 3)
++        set_attribute(M, "CPX_PARAM_TILIM", parsed_args["time_limit_meth"])
++        return M
+     end
+ end
+\ No newline at end of file
+diff --git a/src/main.jl b/src/main.jl
+index efe11bb..d1bea76 100644
+--- a/src/main.jl
++++ b/src/main.jl
+@@ -19,6 +19,7 @@
+ 
+ using JuMP
+ using HiGHS
++using CPLEX
+ using ArgParse
+ using TimerOutputs
+ using DelimitedFiles
+@@ -98,7 +99,7 @@ argparse_settings = ArgParseSettings()
+         default = 0
+         required = false
+     "--solver"
+-        help = """ solver: [Gurobi | HiGHS] """
++        help = """ solver: [Gurobi | HiGHS | CPLEX] """
+         arg_type = String
+         default = "HiGHS"
+         required = false

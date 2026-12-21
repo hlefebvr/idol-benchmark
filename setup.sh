@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup.sh <hash-or-tag> [--rebuild-refs]
+# setup.sh [--preset bap|flambard] <hash-or-tag> [--rebuild-refs]
 #
 # Prepares the HPC for a benchmark campaign at the specified idol revision.
 # Runs locally; SSH-es to HPC for all build steps.
@@ -36,6 +36,26 @@
 
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")" && pwd)"
+
+# ── Preset ────────────────────────────────────────────────────────────────────
+# --preset bap (default): MILP / Striplib branch-and-price, below.
+# --preset flambard: robust validation against Flambard et al. (2026), handled
+# by benchmarks/robust/flambard/setup.sh.
+PRESET=bap
+ARGS=()
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --preset) PRESET="${2:-}"; shift 2 ;;
+        --preset=*) PRESET="${1#--preset=}"; shift ;;
+        *) ARGS+=("$1"); shift ;;
+    esac
+done
+set -- "${ARGS[@]+"${ARGS[@]}"}"
+case "$PRESET" in
+    bap) ;;
+    flambard) exec "$REPO/benchmarks/robust/flambard/setup.sh" "$@" ;;
+    *) echo "Unknown preset '$PRESET' (bap or flambard)." >&2; exit 2 ;;
+esac
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
 REBUILD_REFS=0

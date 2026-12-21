@@ -17,16 +17,7 @@ body{font-family:'Fira Sans',system-ui,sans-serif;font-size:14px;background:#F5F
 a{color:#2F42FF;text-decoration:none}a:hover{text-decoration:underline}
 code{background:#EEF2FF;padding:1px 6px;border-radius:4px;font-size:0.87em;font-family:ui-monospace,monospace;color:#3730A3}
 h1,h2,h3,h4,h5,h6{font-weight:200}
-/* Glass nav — matches idol docs */
-.topnav{background:rgba(255,255,255,0.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-        border-bottom:1px solid rgba(0,0,0,0.07);box-shadow:0 4px 20px rgba(0,0,0,0.04);
-        padding:0 24px;display:flex;align-items:center;min-height:52px;flex-wrap:wrap;position:sticky;top:0;z-index:300}
-.nav-brand{font-weight:500;font-size:1.1em;padding:14px 20px 14px 0;margin-right:4px;white-space:nowrap}
-.nav-brand a{color:#1E293B}.nav-brand a:hover{color:#2F42FF;text-decoration:none}
-.topnav .nav-links{display:flex;flex-wrap:wrap;flex:1}
-.topnav .nav-links a{color:#1E293B;padding:16px 12px;font-size:0.88em;font-weight:400;border-bottom:2px solid transparent;transition:color .15s}
-.topnav .nav-links a:hover{color:#2F42FF;text-decoration:none}
-.topnav .nav-links a.active{color:#2F42FF;border-bottom-color:#2F42FF}
+{% include "_nav_style.html" %}
 .subnav{background:rgba(255,255,255,0.95);border-bottom:1px solid #E2E8F0;padding:0 24px;display:flex;position:sticky;top:52px;z-index:200;overflow-x:auto}
 .subnav a{color:#64748B;padding:11px 14px;font-size:0.85em;font-weight:400;border-bottom:2px solid transparent;white-space:nowrap}
 .subnav a:hover{color:#2F42FF;text-decoration:none;border-bottom-color:#C7D2FE}
@@ -138,16 +129,7 @@ h1,h2,h3,h4,h5,h6{font-weight:200}
 </head>
 <body>
 
-<nav class="topnav">
-  <div class="nav-brand"><a href="index.html">idol benchmark</a></div>
-  <div class="nav-links">
-    <a href="index.html" class="active">MILP</a>
-    <a href="robust.html">Robust</a>
-    <a href="bilevel.html">Bilevel</a>
-    <a href="https://github.com/hlefebvr/idol" target="_blank">idol &#8599;</a>
-    <a href="https://github.com/hlefebvr/idol-benchmark" target="_blank">GitHub &#8599;</a>
-  </div>
-</nav>
+{% with active = "milp" %}{% include "_nav.html" %}{% endwith %}
 
 {% if has_data %}
 <nav class="subnav">

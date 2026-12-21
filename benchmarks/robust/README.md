@@ -1,4 +1,6 @@
-# Robust optimization benchmark — reserved
+# Robust optimization
 
-This directory is reserved for a future robust optimization benchmark campaign.
-No implementation exists yet. Do not add speculative framework code here.
+Presets of two-stage robust optimization, run through idol_cl:
+
+- `flambard` (`flambard/`): validation of idol against the code of Flambard,
+  Arslan and Detienne (2026), section 6.1.2 of the idol paper.

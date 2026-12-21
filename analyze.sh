@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# analyze.sh [--no-download] [--campaign-id <id>] [--dry-run]
+# analyze.sh [--preset bap|flambard] [--no-download] [--campaign-id <id>] [--dry-run]
 #
 # Default: download results from HPC, collect statistics and build the website.
 # --no-download: skip the HPC rsync; build entirely from locally retained data
@@ -21,6 +21,26 @@
 
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")" && pwd)"
+
+# ── Preset ────────────────────────────────────────────────────────────────────
+# --preset bap (default): MILP / Striplib branch-and-price, below.
+# --preset flambard: robust validation against Flambard et al. (2026), handled
+# by benchmarks/robust/flambard/analyze.sh.
+PRESET=bap
+ARGS=()
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --preset) PRESET="${2:-}"; shift 2 ;;
+        --preset=*) PRESET="${1#--preset=}"; shift ;;
+        *) ARGS+=("$1"); shift ;;
+    esac
+done
+set -- "${ARGS[@]+"${ARGS[@]}"}"
+case "$PRESET" in
+    bap) ;;
+    flambard) exec "$REPO/benchmarks/robust/flambard/analyze.sh" "$@" ;;
+    *) echo "Unknown preset '$PRESET' (bap or flambard)." >&2; exit 2 ;;
+esac
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
 NO_DOWNLOAD=0

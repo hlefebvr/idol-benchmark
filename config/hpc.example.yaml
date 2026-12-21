@@ -58,3 +58,9 @@ resource_profile:
   threads: 1
   seed: 0
   rel_gap: 1.0e-4
+
+robust:
+  # Local copy of https://henrilefebvre.com/idol-instances (preset flambard).
+  # setup.sh checks it against benchmarks/robust/flambard/manifest.csv and
+  # stages the two collections used on the HPC.
+  idol_instances: ~/path/to/idol-instances
