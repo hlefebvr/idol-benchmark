@@ -1,17 +1,17 @@
 {
-  "campaign_id": "bap_47c14ec0_b4a24cd2",
+  "campaign_id": "bap_18bf3bfc_8480774e",
   "campaign_type": "idol",
-  "generation_id": "20261208_214103",
+  "generation_id": "20261210_145628",
   "total_planned": 145,
   "results_found": 145,
   "missing": 0,
   "complete": true,
   "by_status": {
-    "optimal": 56,
+    "optimal": 47,
     "infeasible": 4,
-    "feasible": 55,
-    "unknown": 15,
-    "error": 15,
+    "feasible": 31,
+    "unknown": 47,
+    "error": 16,
     "missing": 0
   },
   "by_method": {
@@ -19,11 +19,11 @@
       "planned": 145,
       "found": 145,
       "missing": 0,
-      "optimal": 56,
+      "optimal": 47,
       "infeasible": 4,
-      "feasible": 55,
-      "unknown": 15,
-      "error": 15
+      "feasible": 31,
+      "unknown": 47,
+      "error": 16
     }
   }
 }
