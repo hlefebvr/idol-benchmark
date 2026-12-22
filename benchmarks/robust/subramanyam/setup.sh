@@ -2,7 +2,7 @@
 # ./setup.sh --preset subramanyam <hash-or-tag> [--rebuild-refs]
 #
 # Runs on the local machine. Prepares the HPC for the robust preset
-# "subramanyam" (comparison with Subramanyam 2022) at one idol revision.
+# "subramanyam" (validation against Subramanyam 2022) at one idol revision.
 # Success means ./submit.sh --preset subramanyam can run at once.
 #
 #   1. Resolve the exact idol SHA and tag.

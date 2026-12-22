@@ -1,0 +1,12 @@
+# Julia environment of the driver solve.jl. setup.sh copies it next to the
+# sources of the CCG code (compare_RobustOptLagrangianDual.jl at ab06f6e, with
+# the edits of cplex_switch.py) and adds them with Pkg.develop; the resolved versions
+# are recorded in the ready state.
+[deps]
+CPLEX = "a076750e-1247-5638-91d2-ce28b192dca0"
+JuMP = "4076af6c-e467-56ae-b986-b466b2749572"
+
+[compat]
+julia = "1.10"
+CPLEX = "1.2"
+JuMP = "1.33"

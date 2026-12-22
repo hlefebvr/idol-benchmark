@@ -1,4 +1,4 @@
-# Preset `subramanyam`: comparison with Subramanyam (2022)
+# Preset `subramanyam`: validation against Subramanyam (2022)
 
 idol_cl is compared with the code of A. Subramanyam, *A Lagrangian dual
 method for two-stage robust optimization with binary uncertainties*,

@@ -35,6 +35,7 @@ from analysis.schema import read_results_csv, Status, TIME_LIMIT_S
 sys.path.insert(0, str(Path(__file__).parent))
 import flambard_site  # noqa: E402
 import subramanyam_site  # noqa: E402
+import lefebvre_site  # noqa: E402
 
 BENCHMARK = "milp/striplib"
 
@@ -47,9 +48,12 @@ SECTIONS = [
     {"id": "robust", "title": "Robust", "page": "robust.html", "experiments": [
         {"id": "flambard", "title": "Validation against Flambard et al. (2026)", "page": "robust-flambard.html",
          "summary": "Two-stage facility location and network design: idol_cl against the authors' CCG and SICG."},
-        {"id": "subramanyam", "title": "Comparison with Subramanyam (2022)", "page": "robust-subramanyam.html",
+        {"id": "subramanyam", "title": "Validation against Subramanyam (2022)", "page": "robust-subramanyam.html",
          "summary": "Facility location with disruptions and staff rostering: idol_cl against the author's CCG "
                     "with KKT, dual and Lagrangian dual separation."},
+        {"id": "lefebvre", "title": "Validation against Lefebvre et al. (2024)", "page": "robust-lefebvre.html",
+         "summary": "Multiple knapsack and facility location with discrete uncertainty: idol_cl against the authors' "
+                    "branch-and-cut and the CCG code the paper compares with."},
     ]},
     {"id": "bilevel", "title": "Bilevel", "page": "bilevel.html", "experiments": []},
 ]
@@ -820,6 +824,8 @@ def build_site(results_dir: Path, site_dir: Path, dry_run: bool = False) -> None
                                                      nav_context("robust", "flambard")),
         "robust-subramanyam.html": subramanyam_site.render(env, results_dir, site_dir, generated_at,
                                                            nav_context("robust", "subramanyam")),
+        "robust-lefebvre.html": lefebvre_site.render(env, results_dir, site_dir, generated_at,
+                                                     nav_context("robust", "lefebvre")),
     }
     write_section_pages(env, site_dir, generated_at, status)
 

@@ -1,0 +1,13 @@
+diff --git a/state_machine_cpp/include/impl/__timer.h b/state_machine_cpp/include/impl/__timer.h
+index f6d4fd2..4b4dcba 100644
+--- a/state_machine_cpp/include/impl/__timer.h
++++ b/state_machine_cpp/include/impl/__timer.h
+@@ -12,7 +12,7 @@ namespace state_machine_cpp {
+ }
+ 
+ class state_machine_cpp::Timer {
+-    typedef std::chrono::time_point<std::chrono::system_clock, std::chrono::duration<double>> time;
++    typedef std::chrono::high_resolution_clock::time_point time;
+     bool m_has_started = false, m_has_stopped = false;
+     time m_starting_clock;
+     time m_ending_clock;

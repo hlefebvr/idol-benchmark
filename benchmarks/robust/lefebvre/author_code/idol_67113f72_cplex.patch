@@ -1,0 +1,1102 @@
+diff --git a/cmake/FindCPLEX.cmake b/cmake/FindCPLEX.cmake
+new file mode 100644
+index 00000000..76ca3348
+--- /dev/null
++++ b/cmake/FindCPLEX.cmake
+@@ -0,0 +1,29 @@
++# Finds the CPLEX callable library under CPLEX_DIR (or $CPLEX_HOME), the cplex/ directory of a CPLEX Studio.
++
++if (NOT DEFINED CPLEX_DIR)
++    set(CPLEX_DIR $ENV{CPLEX_HOME})
++endif()
++
++find_path(
++        CPLEX_INCLUDE_DIRS
++        NAMES ilcplex/cplex.h
++        HINTS ${CPLEX_DIR}
++        PATH_SUFFIXES include)
++
++find_library(
++        CPLEX_LIBRARY
++        NAMES cplex
++        HINTS ${CPLEX_DIR}
++        PATH_SUFFIXES lib/x86-64_linux/static_pic lib/arm64_osx/static_pic lib/x86-64_osx/static_pic)
++
++include(FindPackageHandleStandardArgs)
++find_package_handle_standard_args(CPLEX DEFAULT_MSG CPLEX_LIBRARY CPLEX_INCLUDE_DIRS)
++
++if (CPLEX_FOUND)
++    find_package(Threads REQUIRED)
++    add_library(cplex STATIC IMPORTED)
++    set_target_properties(cplex PROPERTIES
++            IMPORTED_LOCATION ${CPLEX_LIBRARY}
++            INTERFACE_INCLUDE_DIRECTORIES ${CPLEX_INCLUDE_DIRS}
++            INTERFACE_LINK_LIBRARIES "Threads::Threads;m;${CMAKE_DL_LIBS}")
++endif()
+diff --git a/lib/CMakeLists.txt b/lib/CMakeLists.txt
+index 0cf88323..4ffba679 100644
+--- a/lib/CMakeLists.txt
++++ b/lib/CMakeLists.txt
+@@ -1,4 +1,4 @@
+-add_library(idol STATIC include/modeling/numericals.h include/containers/Optional.h include/containers/Map.h include/modeling.h include/modeling/parameters/InParam.h include/modeling/models/Model.h src/modeling/models/Model.cpp include/modeling/objects/Object.h include/modeling/Types.h include/modeling/expressions/Constant.h src/modeling/expressions/Constant.cpp include/modeling/matrix/AbstractMatrixCoefficient.h include/modeling/matrix/MatrixCoefficientReference.h include/modeling/matrix/MatrixCoefficient.h src/modeling/matrix/MatrixCoefficient.cpp include/modeling/constraints/Ctr.h include/modeling/variables/Var.h src/modeling/matrix/MatrixCoefficientReference.cpp include/modeling/constraints/TempCtr.h src/modeling/constraints/TempCtr.cpp include/containers/IteratorForward.h include/modeling/solutions/AbstractSolution.h include/algorithms/solvers/SolutionStatus.h include/solvers.h include/modeling/solutions/Solution.h include/algorithms/branch-and-bound/BranchAndBound.h src/algorithms/branch-and-bound/BranchAndBound.cpp include/algorithms/branch-and-bound/Node.h include/algorithms/Algorithm.h include/algorithms/branch-and-bound/Nodes_Basic.h src/algorithms/branch-and-bound/Nodes_Basic.cpp include/algorithms/parameters/Logs.h src/algorithms/parameters/Log.cpp include/algorithms/decomposition/Decomposition.h include/algorithms/column-generation/ColumnGenerationBranchingSchemes_SP.h src/algorithms/column-generation/ColumnGenerationBranchingSchemes_SP.cpp include/algorithms/column-generation/ColumnGeneration.h include/algorithms/decomposition/GenerationAlgorithm.h src/algorithms/decomposition/GenerationAlgorithm.cpp src/algorithms/column-generation/ColumnGeneration.cpp include/algorithms/column-generation/ColumnGenerationSP.h include/modeling/variables/TempVar.h include/containers/Set.h src/algorithms/column-generation/ColumnGenerationSP.cpp include/algorithms/column-generation/ColumnGenerationBranchingScheme.h include/algorithms/column-generation/ColumnGenerationBranchingSchemes_RMP.h src/algorithms/column-generation/ColumnGenerationBranchingSchemes_RMP.cpp include/errors/Exception.h src/algorithms/decomposition/Decomposition.cpp include/algorithms/branch-and-bound/NodeStrategy.h include/algorithms/branch-and-bound/NodeStrategies_Basic.h include/algorithms/branch-and-bound/ActiveNodesManager.h include/algorithms/branch-and-bound/BranchingStrategy.h include/algorithms/branch-and-bound/NodeUpdator.h include/algorithms/branch-and-bound/BranchingStrategies_MostInfeasible.h include/algorithms/branch-and-bound/NodeUpdators_ByBoundVar.h include/algorithms.h include/algorithms/branch-and-bound/NodeUpdators_ByBoundCtr.h include/errors/NotImplemented.h include/modeling/expressions/LinExpr.h include/modeling/matrix/Row.h src/modeling/matrix/Row.cpp src/modeling/matrix/Column.cpp include/modeling/matrix/Column.h include/modeling/matrix/Matrix.h src/modeling/matrix/Matrix.cpp include/algorithms/row-generation/RowGeneration.h src/algorithms/row-generation/RowGeneration.cpp include/algorithms/row-generation/RowGenerationSP.h src/algorithms/row-generation/RowGenerationSP.cpp include/algorithms/row-generation/RowGenerationOriginalSpaceBuilder.h include/algorithms/row-generation/RowGenerationOriginalSpaceBuilders_Dual.h src/algorithms/row-generation/RowGenerationOriginalSpaceBuilders_Dual.cpp include/algorithms/row-generation/RowGenerationOriginalSpaceBuilders_Generated.h src/algorithms/row-generation/RowGenerationOriginalSpaceBuilders_Generated.cpp include/algorithms/branch-and-bound/ActiveNodesManagers_Basic.h include/algorithms/parameters/Timer.h src/algorithms/attributes/Timer.cpp include/algorithms/solvers/Solver.h src/algorithms/solvers/Solvers_GLPK.cpp include/algorithms/solvers/Solvers_Gurobi.h src/algorithms/solvers/Solvers_Gurobi.cpp src/problems/GAP/GAP_Instance.cpp include/problems/KP/KP_Instance.h src/problems/KP/KP_Instance.cpp include/problems/MKP/MKP_Instance.h src/problems/MKP/MKP_Instance.cpp include/algorithms/callbacks/Callbacks_RowGeneration.h include/algorithms/callbacks/Callback.h src/algorithms/callbacks/Callback.cpp include/algorithms/callbacks/AlgorithmInCallback.h src/algorithms/callbacks/AlgorithmInCallback.cpp src/algorithms/callbacks/Callbacks_RowGeneration.cpp include/containers/Vector.h include/algorithms/branch-and-bound/NodeSet.h src/algorithms/callbacks/BranchAndBoundCallback.cpp include/algorithms/callbacks/Callbacks_RoundingHeuristic.h include/algorithms/branch-and-bound/Attributes_BranchAndBound.h include/problems/robust/RobustProblem.h include/modeling/expressions/Expr.h include/modeling/expressions/operations/operators_Var.h src/modeling/expressions/operations/operators_Var.cpp src/modeling/expressions/operations/operators_Ctr.cpp src/modeling/expressions/operations/operators_Constant.cpp include/modeling/expressions/operations/operators_Constant.h include/modeling/expressions/operations/operators_Ctr.h include/modeling/expressions/operations/operators.h include/problems/MKP/MKP_Instance.h src/problems/MKP/MKP_Instance.cpp src/problems/FLP/FLP_Instance.cpp include/problems/FLP/FLP_Instance.h include/utilities/distances.h include/utilities/parse_delimited.h include/modeling/expressions/operations/operators_utils.h include/modeling/expressions/QuadExpr.h include/modeling/expressions/AbstractExpr.h include/modeling/variables/VarAttributes.h include/modeling/objects/ObjectStore.h include/modeling/constraints/CtrAttributes.h include/modeling/objects/ObjectId.h src/modeling/objects/ObjectId.cpp include/algorithms/parameters/Parameters.h include/algorithms/parameters/Parameters_Algorithm.h include/modeling/models/Attributes.h include/modeling/variables/Attributes_Var.h include/modeling/models/AttributeManagers_Base.h src/modeling/models/AttributeManagers_Base.cpp include/modeling/constraints/Attributes_Ctr.h include/modeling/models/Attributes_Model.h include/modeling/models/AttributeManager.h include/modeling/models/AttributeManager_Delegate.h include/algorithms/branch-and-bound/BranchingStrategies_VariableBranchingBase.h src/algorithms/Algorithm.cpp include/errors/AttributeBadRequest.h src/modeling/models/AttributeManager.cpp include/modeling/user_attributes/UserAttr.h include/modeling/user_attributes/UserAttrAttributes.h include/modeling/objects/ObjectAttributes.h include/modeling/objects/ObjectAttributesWithUserAttr.h include/reformulations/Reformulations_DantzigWolfe.h src/reformulations/Reformulations_DantzigWolfe.cpp include/algorithms/dantzig-wolfe/Pool.h include/algorithms/dantzig-wolfe/BranchingManager.h include/algorithms/dantzig-wolfe/DantzigWolfe.h include/algorithms/dantzig-wolfe/DantzigWolfeSP.h src/algorithms/dantzig-wolfe/DantzigWolfe.cpp src/algorithms/dantzig-wolfe/DantzigWolfeSP.cpp include/algorithms/dantzig-wolfe/Parameters_DantzigWolfe.h include/algorithms/dantzig-wolfe/BranchingManagers_OnPricing.h include/algorithms/dantzig-wolfe/BranchingManagers_OnMaster.h src/algorithms/dantzig-wolfe/BranchingManagers_OnPricing.cpp src/algorithms/dantzig-wolfe/BranchingManagers_OnMaster.cpp include/algorithms/callbacks/UserCallback.h include/algorithms/dantzig-wolfe/Attributes_DantzigWolfe.h include/algorithms/callbacks/Callbacks_PlotOptimalityGap.h include/algorithms/callbacks/Algorithm_Events.h include/algorithms/callbacks/Events.h src/algorithms/callbacks/Callbacks_PlotOptimalityGap.cpp include/algorithms/callbacks/Callbacks_FeasibilityPump.h include/algorithms/branch-and-bound/BranchAndBound_Events.h include/algorithms/callbacks/Callbacks_IntegerMasterProblem.h include/reformulations/Reformulations_Benders.h src/reformulations/Reformulations_Benders.cpp include/algorithms/benders/Benders.h include/algorithms/benders/BendersSP.h src/algorithms/benders/Benders.cpp src/algorithms/benders/BendersSP.cpp include/algorithms/benders/Callbacks_Benders.h src/algorithms/benders/Callbacks_Benders.cpp include/modeling/models/Env.h src/modeling/models/Env.cpp include/algorithms/benders/Nodes_BendersIIS.h)
++add_library(idol STATIC include/modeling/numericals.h include/containers/Optional.h include/containers/Map.h include/modeling.h include/modeling/parameters/InParam.h include/modeling/models/Model.h src/modeling/models/Model.cpp include/modeling/objects/Object.h include/modeling/Types.h include/modeling/expressions/Constant.h src/modeling/expressions/Constant.cpp include/modeling/matrix/AbstractMatrixCoefficient.h include/modeling/matrix/MatrixCoefficientReference.h include/modeling/matrix/MatrixCoefficient.h src/modeling/matrix/MatrixCoefficient.cpp include/modeling/constraints/Ctr.h include/modeling/variables/Var.h src/modeling/matrix/MatrixCoefficientReference.cpp include/modeling/constraints/TempCtr.h src/modeling/constraints/TempCtr.cpp include/containers/IteratorForward.h include/modeling/solutions/AbstractSolution.h include/algorithms/solvers/SolutionStatus.h include/solvers.h include/modeling/solutions/Solution.h include/algorithms/branch-and-bound/BranchAndBound.h src/algorithms/branch-and-bound/BranchAndBound.cpp include/algorithms/branch-and-bound/Node.h include/algorithms/Algorithm.h include/algorithms/branch-and-bound/Nodes_Basic.h src/algorithms/branch-and-bound/Nodes_Basic.cpp include/algorithms/parameters/Logs.h src/algorithms/parameters/Log.cpp include/algorithms/decomposition/Decomposition.h include/algorithms/column-generation/ColumnGenerationBranchingSchemes_SP.h src/algorithms/column-generation/ColumnGenerationBranchingSchemes_SP.cpp include/algorithms/column-generation/ColumnGeneration.h include/algorithms/decomposition/GenerationAlgorithm.h src/algorithms/decomposition/GenerationAlgorithm.cpp src/algorithms/column-generation/ColumnGeneration.cpp include/algorithms/column-generation/ColumnGenerationSP.h include/modeling/variables/TempVar.h include/containers/Set.h src/algorithms/column-generation/ColumnGenerationSP.cpp include/algorithms/column-generation/ColumnGenerationBranchingScheme.h include/algorithms/column-generation/ColumnGenerationBranchingSchemes_RMP.h src/algorithms/column-generation/ColumnGenerationBranchingSchemes_RMP.cpp include/errors/Exception.h src/algorithms/decomposition/Decomposition.cpp include/algorithms/branch-and-bound/NodeStrategy.h include/algorithms/branch-and-bound/NodeStrategies_Basic.h include/algorithms/branch-and-bound/ActiveNodesManager.h include/algorithms/branch-and-bound/BranchingStrategy.h include/algorithms/branch-and-bound/NodeUpdator.h include/algorithms/branch-and-bound/BranchingStrategies_MostInfeasible.h include/algorithms/branch-and-bound/NodeUpdators_ByBoundVar.h include/algorithms.h include/algorithms/branch-and-bound/NodeUpdators_ByBoundCtr.h include/errors/NotImplemented.h include/modeling/expressions/LinExpr.h include/modeling/matrix/Row.h src/modeling/matrix/Row.cpp src/modeling/matrix/Column.cpp include/modeling/matrix/Column.h include/modeling/matrix/Matrix.h src/modeling/matrix/Matrix.cpp include/algorithms/row-generation/RowGeneration.h src/algorithms/row-generation/RowGeneration.cpp include/algorithms/row-generation/RowGenerationSP.h src/algorithms/row-generation/RowGenerationSP.cpp include/algorithms/row-generation/RowGenerationOriginalSpaceBuilder.h include/algorithms/row-generation/RowGenerationOriginalSpaceBuilders_Dual.h src/algorithms/row-generation/RowGenerationOriginalSpaceBuilders_Dual.cpp include/algorithms/row-generation/RowGenerationOriginalSpaceBuilders_Generated.h src/algorithms/row-generation/RowGenerationOriginalSpaceBuilders_Generated.cpp include/algorithms/branch-and-bound/ActiveNodesManagers_Basic.h include/algorithms/parameters/Timer.h src/algorithms/attributes/Timer.cpp include/algorithms/solvers/Solver.h src/algorithms/solvers/Solvers_GLPK.cpp include/algorithms/solvers/Solvers_Gurobi.h src/algorithms/solvers/Solvers_Gurobi.cpp include/algorithms/solvers/Solvers_Cplex.h src/algorithms/solvers/Solvers_Cplex.cpp src/problems/GAP/GAP_Instance.cpp include/problems/KP/KP_Instance.h src/problems/KP/KP_Instance.cpp include/problems/MKP/MKP_Instance.h src/problems/MKP/MKP_Instance.cpp include/algorithms/callbacks/Callbacks_RowGeneration.h include/algorithms/callbacks/Callback.h src/algorithms/callbacks/Callback.cpp include/algorithms/callbacks/AlgorithmInCallback.h src/algorithms/callbacks/AlgorithmInCallback.cpp src/algorithms/callbacks/Callbacks_RowGeneration.cpp include/containers/Vector.h include/algorithms/branch-and-bound/NodeSet.h src/algorithms/callbacks/BranchAndBoundCallback.cpp include/algorithms/callbacks/Callbacks_RoundingHeuristic.h include/algorithms/branch-and-bound/Attributes_BranchAndBound.h include/problems/robust/RobustProblem.h include/modeling/expressions/Expr.h include/modeling/expressions/operations/operators_Var.h src/modeling/expressions/operations/operators_Var.cpp src/modeling/expressions/operations/operators_Ctr.cpp src/modeling/expressions/operations/operators_Constant.cpp include/modeling/expressions/operations/operators_Constant.h include/modeling/expressions/operations/operators_Ctr.h include/modeling/expressions/operations/operators.h include/problems/MKP/MKP_Instance.h src/problems/MKP/MKP_Instance.cpp src/problems/FLP/FLP_Instance.cpp include/problems/FLP/FLP_Instance.h include/utilities/distances.h include/utilities/parse_delimited.h include/modeling/expressions/operations/operators_utils.h include/modeling/expressions/QuadExpr.h include/modeling/expressions/AbstractExpr.h include/modeling/variables/VarAttributes.h include/modeling/objects/ObjectStore.h include/modeling/constraints/CtrAttributes.h include/modeling/objects/ObjectId.h src/modeling/objects/ObjectId.cpp include/algorithms/parameters/Parameters.h include/algorithms/parameters/Parameters_Algorithm.h include/modeling/models/Attributes.h include/modeling/variables/Attributes_Var.h include/modeling/models/AttributeManagers_Base.h src/modeling/models/AttributeManagers_Base.cpp include/modeling/constraints/Attributes_Ctr.h include/modeling/models/Attributes_Model.h include/modeling/models/AttributeManager.h include/modeling/models/AttributeManager_Delegate.h include/algorithms/branch-and-bound/BranchingStrategies_VariableBranchingBase.h src/algorithms/Algorithm.cpp include/errors/AttributeBadRequest.h src/modeling/models/AttributeManager.cpp include/modeling/user_attributes/UserAttr.h include/modeling/user_attributes/UserAttrAttributes.h include/modeling/objects/ObjectAttributes.h include/modeling/objects/ObjectAttributesWithUserAttr.h include/reformulations/Reformulations_DantzigWolfe.h src/reformulations/Reformulations_DantzigWolfe.cpp include/algorithms/dantzig-wolfe/Pool.h include/algorithms/dantzig-wolfe/BranchingManager.h include/algorithms/dantzig-wolfe/DantzigWolfe.h include/algorithms/dantzig-wolfe/DantzigWolfeSP.h src/algorithms/dantzig-wolfe/DantzigWolfe.cpp src/algorithms/dantzig-wolfe/DantzigWolfeSP.cpp include/algorithms/dantzig-wolfe/Parameters_DantzigWolfe.h include/algorithms/dantzig-wolfe/BranchingManagers_OnPricing.h include/algorithms/dantzig-wolfe/BranchingManagers_OnMaster.h src/algorithms/dantzig-wolfe/BranchingManagers_OnPricing.cpp src/algorithms/dantzig-wolfe/BranchingManagers_OnMaster.cpp include/algorithms/callbacks/UserCallback.h include/algorithms/dantzig-wolfe/Attributes_DantzigWolfe.h include/algorithms/callbacks/Callbacks_PlotOptimalityGap.h include/algorithms/callbacks/Algorithm_Events.h include/algorithms/callbacks/Events.h src/algorithms/callbacks/Callbacks_PlotOptimalityGap.cpp include/algorithms/callbacks/Callbacks_FeasibilityPump.h include/algorithms/branch-and-bound/BranchAndBound_Events.h include/algorithms/callbacks/Callbacks_IntegerMasterProblem.h include/reformulations/Reformulations_Benders.h src/reformulations/Reformulations_Benders.cpp include/algorithms/benders/Benders.h include/algorithms/benders/BendersSP.h src/algorithms/benders/Benders.cpp src/algorithms/benders/BendersSP.cpp include/algorithms/benders/Callbacks_Benders.h src/algorithms/benders/Callbacks_Benders.cpp include/modeling/models/Env.h src/modeling/models/Env.cpp include/algorithms/benders/Nodes_BendersIIS.h)
+ 
+ #find_package(OpenMP REQUIRED)
+ #target_link_libraries(idol PUBLIC OpenMP::OpenMP_CXX)
+@@ -20,6 +20,12 @@ if (${USE_GUROBI})
+ 
+ endif()
+ 
++if (${USE_CPLEX})
++    find_package(CPLEX REQUIRED)
++    target_link_libraries(idol PUBLIC cplex)
++    target_compile_definitions(idol PUBLIC IDOL_USE_CPLEX)
++endif()
++
+ if (${USE_GLPK})
+ 
+     if (NOT DEFINED GLPK_DIR)
+diff --git a/lib/include/algorithms/benders/BendersSP.h b/lib/include/algorithms/benders/BendersSP.h
+index 3c78e2f5..d2117874 100644
+--- a/lib/include/algorithms/benders/BendersSP.h
++++ b/lib/include/algorithms/benders/BendersSP.h
+@@ -45,6 +45,8 @@ public:
+ 
+     [[nodiscard]] PresentGenerators present_generators() const { return m_present_generators; }
+ 
++    [[nodiscard]] const Pool<Ctr>& pool() const { return m_pool; }
++
+     [[nodiscard]] double objective_value() const;
+ 
+     template<class AlgorithmT, class ...ArgsT> AlgorithmT& set_exact_solution_strategy(ArgsT&& ...t_args);
+diff --git a/lib/include/algorithms/benders/Nodes_BendersIIS.h b/lib/include/algorithms/benders/Nodes_BendersIIS.h
+index 408d82ff..946786e2 100644
+--- a/lib/include/algorithms/benders/Nodes_BendersIIS.h
++++ b/lib/include/algorithms/benders/Nodes_BendersIIS.h
+@@ -7,13 +7,13 @@
+ 
+ #include "../branch-and-bound/Nodes_Basic.h"
+ #include "Benders.h"
+-#include "../solvers/Solvers_Gurobi.h"
++#include "../solvers/Solvers_Cplex.h"
+ 
+ namespace Nodes {
+     class BendersIIS;
+ }
+ 
+-#ifdef IDOL_USE_GUROBI
++#ifdef IDOL_USE_CPLEX
+ 
+ class Nodes::BendersIIS : public Nodes::Basic {
+     BendersIIS(unsigned int t_id, const BendersIIS& t_src) : Nodes::Basic(t_id, t_src) {}
+@@ -23,7 +23,7 @@ public:
+     void save_solution(const Algorithm &t_strategy) override {
+ 
+         auto& benders = const_cast<Benders&>(t_strategy.as<Benders>());
+-        auto& gurobi = benders.master_solution_strategy().as<Solvers::Gurobi>();
++        auto& gurobi = benders.master_solution_strategy().as<Solvers::Cplex>();
+ 
+         const double optimal_node_value = gurobi.primal_solution().objective_value();
+ 
+@@ -35,7 +35,7 @@ public:
+         if (n_generators < 250) {
+ 
+             auto& rmp = gurobi.model();
+-            Solvers::Gurobi solver(rmp);
++            Solvers::Cplex solver(rmp);
+             solver.set(Param::Algorithm::TimeLimit, benders.remaining_time());
+             solver.set(Param::Algorithm::MaxThreads, benders.get(Param::Algorithm::MaxThreads));
+ 
+diff --git a/lib/include/algorithms/solvers/Solvers_Cplex.h b/lib/include/algorithms/solvers/Solvers_Cplex.h
+new file mode 100644
+index 00000000..2e934cc1
+--- /dev/null
++++ b/lib/include/algorithms/solvers/Solvers_Cplex.h
+@@ -0,0 +1,124 @@
++//
++// CPLEX counterpart of Solvers::Gurobi, through the CPLEX callable library.
++//
++
++#ifndef OPTIMIZE_SOLVERS_CPLEX_H
++#define OPTIMIZE_SOLVERS_CPLEX_H
++
++#include "Solver.h"
++#include "../callbacks/Callback.h"
++#include <memory>
++#include <exception>
++
++#ifdef IDOL_USE_CPLEX
++#include <ilcplex/cplex.h>
++
++namespace Solvers {
++    class Cplex;
++}
++
++/**
++ * Interfaces with the commercial solver CPLEX, as Solvers::Gurobi does with Gurobi.
++ *
++ * CPLEX refers to rows and columns by their position, which shifts when an earlier one is deleted: each row and
++ * column is held through a shared position, renumbered on deletion.
++ *
++ * With a callback, a candidate incumbent triggers Event_::BranchAndBound::NewIncumbentFound (Gurobi's MIPSOL) and the
++ * constraints added meanwhile reject it (Gurobi's lazy constraints). Param::Algorithm::BestObjStop and BestBoundStop
++ * have no CPLEX parameter for MIPs: they abort the search from the global progress callback, in the sense of the
++ * objective, as Gurobi's BestObjStop and BestBdStop.
++ */
++class Solvers::Cplex : public Solver<std::shared_ptr<int>, std::shared_ptr<int>> {
++    CPXENVptr m_env = nullptr;
++    CPXLPptr m_model = nullptr;
++    std::vector<std::shared_ptr<int>> m_columns;
++    std::vector<std::shared_ptr<int>> m_rows;
++
++    bool m_is_in_callback = false;
++    std::vector<double> m_candidate;
++    double m_candidate_objective = 0.;
++    std::vector<double> m_lazy_rhs;
++    std::vector<char> m_lazy_sense;
++    std::vector<int> m_lazy_begin;
++    std::vector<int> m_lazy_index;
++    std::vector<double> m_lazy_value;
++    bool m_best_obj_stop_is_set = false;
++    bool m_best_bound_stop_is_set = false;
++    bool m_aborted_by_objective_limit = false;
++    std::exception_ptr m_callback_exception;
++    std::vector<int> m_conflict_of_row;
++
++    void check(int t_status, const std::string& t_function) const;
++    void analyze_status(int t_status);
++    void set_problem_type();
++    void compute_conflict();
++    Solution::Primal primal_solution(SolutionStatus t_status, Reason t_reason, const std::function<double()>& t_get_obj_val, const std::function<double(int)>& t_get_primal_value) const;
++    Solution::Dual dual_solution(SolutionStatus t_status, const std::function<double()>& t_get_obj_val, const std::function<double(int)>& t_get_dual_value) const;
++    static char cplex_var_type(int t_type);
++    static char cplex_ctr_type(int t_type);
++    static double cplex_bound(double t_value);
++    static int CPXPUBLIC callback(CPXCALLBACKCONTEXTptr t_context, CPXLONG t_context_id, void* t_handle);
++    int on_candidate(CPXCALLBACKCONTEXTptr t_context);
++    int on_global_progress(CPXCALLBACKCONTEXTptr t_context);
++    [[nodiscard]] bool violates_a_lazy_constraint() const;
++protected:
++    void execute() override;
++    void execute_iis() override;
++
++    std::shared_ptr<int> create(const Var& t_var, bool t_with_collaterals) override;
++    std::shared_ptr<int> create(const Ctr& t_ctr, bool t_with_collaterals) override;
++
++    void update(const Var& t_var, std::shared_ptr<int>& t_impl) override;
++    void update(const Ctr& t_ctr, std::shared_ptr<int>& t_impl) override;
++
++    void update_obj() override;
++    void update_rhs() override;
++    void clear_rhs() override;
++
++    void remove(const Var &t_var, std::shared_ptr<int> &t_impl) override;
++    void remove(const Ctr &t_ctr, std::shared_ptr<int> &t_impl) override;
++public:
++    explicit Cplex(Model& t_model);
++
++    Cplex(const Cplex&) = delete;
++    Cplex& operator=(const Cplex&) = delete;
++
++    ~Cplex() override;
++
++    using Solver<std::shared_ptr<int>, std::shared_ptr<int>>::update;
++    using Solver<std::shared_ptr<int>, std::shared_ptr<int>>::remove;
++
++    [[nodiscard]] Solution::Primal primal_solution() const override;
++
++    [[nodiscard]] Solution::Dual dual_solution() const override;
++
++    [[nodiscard]] Solution::Dual farkas_certificate() const override;
++
++    [[nodiscard]] Solution::Primal unbounded_ray() const override;
++
++    [[nodiscard]] Solution::Dual iis() const override;
++
++    [[nodiscard]] int sense() const override;
++
++    void write(const std::string &t_filename) override;
++
++    Ctr add_ctr(TempCtr &&t_temporary_constraint) override;
++
++    using Solver::set;
++    using Solver::get;
++
++    void set(const Parameter<double> &t_param, double t_value) override;
++    void set(const Parameter<bool> &t_param, bool t_value) override;
++    void set(const Parameter<int> &t_param, int t_value) override;
++
++    void set(const AttributeWithTypeAndArguments<Constant, Ctr>& t_attr, const Ctr& t_ctr, Constant&& t_value) override;
++    void set(const AttributeWithTypeAndArguments<double, Var>& t_attr, const Var& t_var, double t_value) override;
++    void set(const AttributeWithTypeAndArguments<int, Var>& t_attr, const Var& t_var, int t_value) override;
++
++    [[nodiscard]] double get(const AttributeWithTypeAndArguments<double, void>& t_attr) const override;
++
++};
++
++#endif
++
++#endif //OPTIMIZE_SOLVERS_CPLEX_H
+diff --git a/lib/include/solvers.h b/lib/include/solvers.h
+index 0d028c63..12fab27f 100644
+--- a/lib/include/solvers.h
++++ b/lib/include/solvers.h
+@@ -18,6 +18,14 @@ using gurobi_solver = std::tuple<Solvers::Gurobi>;
+ using gurobi_solver = std::tuple<>;
+ #endif
+ 
++#ifdef IDOL_USE_CPLEX
++#include "algorithms/solvers/Solvers_Cplex.h"
++
++using cplex_solver = std::tuple<Solvers::Cplex>;
++#else
++using cplex_solver = std::tuple<>;
++#endif
++
+ #ifdef IDOL_USE_GLPK
+ #include "algorithms/solvers/Solvers_GLPK.h"
+ 
+@@ -27,8 +35,8 @@ using glpk_solver = std::tuple<>;
+ #endif
+ 
+ namespace impl {
+-    using lp_solvers = tuple_cat_t<gurobi_solver, glpk_solver>;
+-    using milp_solvers = tuple_cat_t<gurobi_solver, glpk_solver>;
++    using lp_solvers = tuple_cat_t<gurobi_solver, cplex_solver, glpk_solver>;
++    using milp_solvers = tuple_cat_t<gurobi_solver, cplex_solver, glpk_solver>;
+ }
+ 
+ constexpr bool has_lp_solver = std::tuple_size_v<impl::lp_solvers> > 0;
+diff --git a/lib/src/algorithms/solvers/Solvers_Cplex.cpp b/lib/src/algorithms/solvers/Solvers_Cplex.cpp
+new file mode 100644
+index 00000000..6a10de33
+--- /dev/null
++++ b/lib/src/algorithms/solvers/Solvers_Cplex.cpp
+@@ -0,0 +1,827 @@
++//
++// CPLEX counterpart of Solvers_Gurobi.cpp.
++//
++#include "../../../include/algorithms/solvers/Solvers_Cplex.h"
++#include "algorithms/branch-and-bound/BranchAndBound_Events.h"
++
++#ifdef IDOL_USE_CPLEX
++
++#include <algorithm>
++
++Solvers::Cplex::Cplex(Model &t_model) : Solver(t_model) {
++
++    int status = 0;
++    m_env = CPXopenCPLEX(&status);
++    check(status, "CPXopenCPLEX");
++    m_model = CPXcreateprob(m_env, &status, "idol");
++    check(status, "CPXcreateprob");
++
++    check(CPXsetintparam(m_env, CPXPARAM_ScreenOutput, CPX_OFF), "CPXsetintparam");
++
++    if (t_model.get(Attr::Obj::Expr).quadratic().empty()) {
++        check(CPXchgobjsen(m_env, m_model, t_model.get(Attr::Obj::Sense) == Minimize ? CPX_MIN : CPX_MAX), "CPXchgobjsen");
++    } else {
++        add_future_obj();
++    }
++
++    for (const auto& var : t_model.vars()) {
++        add_future(var, false);
++    }
++
++    for (const auto& ctr : t_model.ctrs()) {
++        add_future(ctr);
++    }
++
++}
++
++Solvers::Cplex::~Cplex() {
++    if (m_model) { CPXfreeprob(m_env, &m_model); }
++    if (m_env) { CPXcloseCPLEX(&m_env); }
++}
++
++void Solvers::Cplex::check(int t_status, const std::string& t_function) const {
++    if (t_status == 0) {
++        return;
++    }
++    char message[CPXMESSAGEBUFSIZE];
++    const char* text = CPXgeterrorstring(m_env, t_status, message);
++    throw Exception(t_function + " failed: " + (text ? std::string(message) : "CPLEX error " + std::to_string(t_status)));
++}
++
++void Solvers::Cplex::execute() {
++
++    m_is_in_callback = false;
++    m_aborted_by_objective_limit = false;
++    m_callback_exception = nullptr;
++
++    update();
++    set_problem_type();
++
++    const bool is_mip = CPXgetprobtype(m_env, m_model) == CPXPROB_MILP;
++
++    CPXLONG contexts = 0;
++    if (Algorithm::has_callback()) {
++        contexts |= CPX_CALLBACKCONTEXT_CANDIDATE;
++    }
++    if (m_best_obj_stop_is_set || m_best_bound_stop_is_set) {
++        contexts |= CPX_CALLBACKCONTEXT_GLOBAL_PROGRESS;
++    }
++    check(CPXcallbacksetfunc(m_env, m_model, contexts, contexts ? callback : nullptr, this), "CPXcallbacksetfunc");
++
++    // As Gurobi's LazyConstraints, which Solvers::Gurobi sets with a callback: presolve may not use reductions that
++    // constraints added later (rejecting candidates) would invalidate.
++    int reduce = CPX_PREREDUCE_PRIMALANDDUAL;
++    if (get(Param::Algorithm::InfeasibleOrUnboundedInfo)) {
++        reduce = CPX_PREREDUCE_NOPRIMALORDUAL;
++    } else if (Algorithm::has_callback()) {
++        reduce = CPX_PREREDUCE_PRIMALONLY;
++    }
++    check(CPXsetintparam(m_env, CPXPARAM_Preprocessing_Reduce, reduce), "CPXsetintparam");
++    check(CPXsetintparam(m_env, CPXPARAM_Preprocessing_Linear, Algorithm::has_callback() ? 0 : 1), "CPXsetintparam");
++
++    check(CPXsetintparam(m_env, CPXPARAM_Advance, get(Param::Algorithm::ResetBeforeSolving) ? 0 : 1), "CPXsetintparam");
++    check(CPXsetdblparam(m_env, CPXPARAM_TimeLimit, std::min(get(Param::Algorithm::TimeLimit), 1e75)), "CPXsetdblparam");
++
++    if (is_mip) {
++        check(CPXmipopt(m_env, m_model), "CPXmipopt");
++    } else {
++        check(CPXlpopt(m_env, m_model), "CPXlpopt");
++    }
++
++    if (m_callback_exception) {
++        std::rethrow_exception(m_callback_exception);
++    }
++
++    const int status = CPXgetstat(m_env, m_model);
++
++    analyze_status(status);
++
++    if (this->status() == Infeasible && get(Param::Algorithm::InfeasibleOrUnboundedInfo)) {
++        compute_conflict();
++    }
++
++}
++
++void Solvers::Cplex::set_problem_type() {
++
++    const int n_columns = CPXgetnumcols(m_env, m_model);
++    bool has_integer_columns = false;
++
++    if (CPXgetprobtype(m_env, m_model) == CPXPROB_MILP && n_columns > 0) {
++        std::vector<char> types(n_columns);
++        check(CPXgetctype(m_env, m_model, types.data(), 0, n_columns - 1), "CPXgetctype");
++        has_integer_columns = std::any_of(types.begin(), types.end(), [](char t_type) { return t_type != CPX_CONTINUOUS; });
++        if (!has_integer_columns) {
++            check(CPXchgprobtype(m_env, m_model, CPXPROB_LP), "CPXchgprobtype");
++        }
++    }
++
++}
++
++void Solvers::Cplex::analyze_status(int t_status) {
++
++    switch (t_status) {
++        case CPX_STAT_OPTIMAL:
++        case CPXMIP_OPTIMAL:
++        case CPXMIP_OPTIMAL_TOL:
++            set_status(Optimal);
++            set_reason(Proved);
++        break;
++        case CPX_STAT_INFEASIBLE:
++        case CPXMIP_INFEASIBLE:
++            set_status(Infeasible);
++            set_reason(Proved);
++        break;
++        case CPX_STAT_INForUNBD:
++        case CPXMIP_INForUNBD:
++            set_status(InfeasibleOrUnbounded);
++            set_reason(Proved);
++        break;
++        case CPX_STAT_UNBOUNDED:
++        case CPXMIP_UNBOUNDED:
++            set_status(Unbounded);
++            set_reason(Proved);
++        break;
++        case CPXMIP_ABORT_FEAS:
++        case CPXMIP_ABORT_INFEAS:
++        case CPX_STAT_ABORT_USER:
++            if (!m_aborted_by_objective_limit) {
++                throw Exception("CPLEX aborted with status " + std::to_string(t_status) + " which is not handled.");
++            }
++            set_status(Unknown);
++            set_reason(UserObjLimit);
++        break;
++        case CPX_STAT_ABORT_TIME_LIM:
++        case CPXMIP_TIME_LIM_FEAS:
++        case CPXMIP_TIME_LIM_INFEAS: {
++            int solution_type = CPX_NO_SOLN;
++            check(CPXsolninfo(m_env, m_model, nullptr, &solution_type, nullptr, nullptr), "CPXsolninfo");
++            set_status(solution_type != CPX_NO_SOLN ? Feasible : Infeasible);
++            set_reason(TimeLimit);
++        }
++        break;
++        case CPX_STAT_NUM_BEST:
++        case CPXMIP_FAIL_FEAS:
++        case CPXMIP_FAIL_INFEAS:
++        case CPXMIP_ABORT_RELAXATION_UNBOUNDED:
++            set_status(Fail);
++            set_reason(NotSpecified);
++        break;
++        default:
++            throw Exception("CPLEX returned with status " + std::to_string(t_status) + " which is not handled.");
++    }
++}
++
++char Solvers::Cplex::cplex_ctr_type(int t_type) {
++    if (t_type == Equal) {
++        return 'E';
++    }
++    if (t_type == LessOrEqual) {
++        return 'L';
++    }
++    if (t_type == GreaterOrEqual) {
++        return 'G';
++    }
++    throw Exception("Unknown constraint type " + std::to_string(t_type));
++}
++
++char Solvers::Cplex::cplex_var_type(int t_type) {
++    if (t_type == Continuous) {
++        return CPX_CONTINUOUS;
++    }
++    if (t_type == Integer) {
++        return CPX_INTEGER;
++    }
++    return CPX_BINARY;
++}
++
++double Solvers::Cplex::cplex_bound(double t_value) {
++    return std::clamp(t_value, -CPX_INFBOUND, CPX_INFBOUND);
++}
++
++Solution::Dual Solvers::Cplex::farkas_certificate() const {
++    throw NotImplemented("Retrieving Farkas certificate with CPLEX", "farkas_certificate");
++}
++
++Solution::Primal Solvers::Cplex::unbounded_ray() const {
++
++    if (status() != Unbounded) {
++        throw Exception("Only available for unbounded problems.");
++    }
++
++    if (!get(Param::Algorithm::InfeasibleOrUnboundedInfo)) {
++        throw Exception("Turn on InfeasibleOrUnboundedInfo before solving your model to access extreme ray information.");
++    }
++
++    std::vector<double> ray(m_columns.size());
++    check(CPXgetray(m_env, m_model, ray.data()), "CPXgetray");
++
++    Solution::Primal result;
++
++    double objective_value = 0.;
++    for (const auto& [var, coeff] : model().get(Attr::Obj::Expr).linear()) {
++        objective_value += ray[*future(var).impl()] * value(coeff);
++    }
++
++    result.set_objective_value(objective_value);
++
++    for (const auto& var : model().vars()) {
++        result.set(var, ray[*future(var).impl()]);
++    }
++
++    return result;
++}
++
++Solution::Primal Solvers::Cplex::primal_solution(
++             SolutionStatus t_status,
++             Reason t_reason,
++             const std::function<double()>& t_get_obj_val,
++             const std::function<double(int)>& t_get_primal_value) const {
++    Solution::Primal result;
++    result.set_status(t_status);
++    result.set_reason(t_reason);
++
++    if (t_status == Unbounded) {
++        result.set_objective_value(unbounded_objective_value());
++        return result;
++    }
++
++    if (t_status == Infeasible) {
++        result.set_objective_value(infeasible_objective_value());
++        return result;
++    }
++
++    if (!is_in(t_status, { Optimal, Feasible })) {
++        result.set_objective_value(0.);
++        return result;
++    }
++
++    result.set_objective_value(t_get_obj_val());
++
++    for (const auto& var : model().vars()) {
++        result.set(var, t_get_primal_value(*future(var).impl()));
++    }
++
++    for (auto& cb : m_callbacks) {
++        result.merge_without_conflict(cb->help());
++    }
++
++    return result;
++}
++
++Solution::Primal Solvers::Cplex::primal_solution() const {
++
++    if (m_is_in_callback) {
++        return primal_solution(
++                Optimal,
++                Proved,
++                [this]() { return m_candidate_objective; },
++                [this](int t_index) { return m_candidate[t_index]; }
++        );
++    }
++
++    std::vector<double> x(m_columns.size());
++    if (is_in(status(), { Optimal, Feasible }) && !x.empty()) {
++        check(CPXgetx(m_env, m_model, x.data(), 0, (int) x.size() - 1), "CPXgetx");
++    }
++
++    return primal_solution(
++            status(),
++            reason(),
++            [this](){ return get(Attr::Solution::ObjVal); },
++            [&x](int t_index){ return x[t_index]; }
++        );
++}
++
++Solution::Dual Solvers::Cplex::dual_solution(SolutionStatus t_status, const std::function<double()> &t_get_obj_val,
++                                             const std::function<double(int)> &t_get_dual_value) const {
++    Solution::Dual result;
++    const auto dual_status = t_status;
++    result.set_status(dual_status);
++
++    if (dual_status == Unbounded) {
++        result.set_objective_value(infeasible_objective_value());
++        return result;
++    }
++
++    if (is_in(dual_status, { Infeasible })) {
++        result.set_objective_value(unbounded_objective_value());
++        return result;
++    }
++
++    if (!is_in(result.status(), { Optimal, Feasible })) {
++        result.set_objective_value(0.);
++        return result;
++    }
++
++    result.set_objective_value(t_get_obj_val());
++
++    for (const auto& ctr : model().ctrs()) {
++        result.set(ctr, t_get_dual_value(*future(ctr).impl()));
++    }
++
++    return result;
++}
++
++Solution::Dual Solvers::Cplex::dual_solution() const {
++
++    std::vector<double> pi(m_rows.size());
++    if (is_in(dual(status()), { Optimal, Feasible }) && !pi.empty()) {
++        check(CPXgetpi(m_env, m_model, pi.data(), 0, (int) pi.size() - 1), "CPXgetpi");
++    }
++
++    return dual_solution(
++            dual(status()),
++            [this](){ return get(Attr::Solution::ObjVal); },
++            [&pi](int t_index){ return pi[t_index]; }
++            );
++}
++
++Solution::Dual Solvers::Cplex::iis() const {
++    return dual_solution(
++            Optimal,
++            [this](){ return infeasible_objective_value(); },
++            [this](int t_index){ return (double) m_conflict_of_row.at(t_index); }
++    );
++}
++
++void Solvers::Cplex::write(const std::string &t_filename) {
++    update();
++    check(CPXwriteprob(m_env, m_model, (t_filename + ".lp").c_str(), "LP"), "CPXwriteprob");
++}
++
++void Solvers::Cplex::execute_iis() {
++    update();
++    set_problem_type();
++    check(CPXsetdblparam(m_env, CPXPARAM_MIP_Tolerances_UpperCutoff, 1e75), "CPXsetdblparam");
++    check(CPXsetdblparam(m_env, CPXPARAM_MIP_Tolerances_LowerCutoff, -1e75), "CPXsetdblparam");
++    check(CPXsetdblparam(m_env, CPXPARAM_TimeLimit, std::min(get(Param::Algorithm::TimeLimit), 1e75)), "CPXsetdblparam");
++
++    compute_conflict();
++}
++
++void Solvers::Cplex::compute_conflict() {
++
++    // As Gurobi's IIS, a conflict over the rows and the bounds of the columns, one group each.
++    const int n_rows = (int) m_rows.size();
++    const int n_columns = (int) m_columns.size();
++    const int n_groups = n_rows + 2 * n_columns;
++
++    std::vector<double> preferences(n_groups, 1.);
++    std::vector<int> begins(n_groups);
++    std::vector<int> indices(n_groups);
++    std::vector<char> types(n_groups);
++
++    for (int i = 0 ; i < n_rows ; ++i) {
++        begins[i] = i;
++        indices[i] = i;
++        types[i] = CPX_CON_LINEAR;
++    }
++    for (int j = 0 ; j < n_columns ; ++j) {
++        for (int side = 0 ; side < 2 ; ++side) {
++            const int group = n_rows + 2 * j + side;
++            begins[group] = group;
++            indices[group] = j;
++            types[group] = side == 0 ? CPX_CON_LOWER_BOUND : CPX_CON_UPPER_BOUND;
++        }
++    }
++
++    check(CPXrefineconflictext(m_env, m_model, n_groups, n_groups, preferences.data(), begins.data(), indices.data(), types.data()), "CPXrefineconflictext");
++
++    if (CPXgetstat(m_env, m_model) == CPX_STAT_CONFLICT_FEASIBLE) {
++        throw Exception("Cannot compute IIS on a feasible model.");
++    }
++
++    std::vector<int> group_status(n_groups);
++    check(CPXgetconflictext(m_env, m_model, group_status.data(), 0, n_groups - 1), "CPXgetconflictext");
++
++    // A conflict that is not proven minimal (e.g., at the time limit) keeps its possible members, as a non-minimal IIS.
++    m_conflict_of_row.assign(n_rows, 0);
++    for (int i = 0 ; i < n_rows ; ++i) {
++        m_conflict_of_row[i] = group_status[i] == CPX_CONFLICT_MEMBER || group_status[i] == CPX_CONFLICT_POSSIBLE_MEMBER;
++    }
++
++}
++
++std::shared_ptr<int> Solvers::Cplex::create(const Ctr &t_ctr, bool t_with_collaterals) {
++
++    const auto& row = model().get(Attr::Ctr::Row, t_ctr);
++    const char type = cplex_ctr_type(model().get(Attr::Ctr::Type, t_ctr));
++    const double rhs = value(row.rhs());
++    std::string name = t_ctr.name();
++    char* names[] = { name.data() };
++
++    if (!row.quadratic().empty()) {
++        throw Exception("Quadratic constraints are not handled by Solvers::Cplex.");
++    }
++
++    std::vector<int> indices;
++    std::vector<double> values;
++    if (t_with_collaterals) {
++        for (const auto &[var, constant]: row.linear()) {
++            indices.emplace_back(*future(var).impl());
++            values.emplace_back(value(constant));
++        }
++    }
++
++    const int begin = 0;
++    check(CPXaddrows(m_env, m_model, 0, 1, (int) indices.size(), &rhs, &type, &begin, indices.data(), values.data(), nullptr, names), "CPXaddrows");
++
++    auto result = std::make_shared<int>((int) m_rows.size());
++    m_rows.emplace_back(result);
++    return result;
++}
++
++std::shared_ptr<int> Solvers::Cplex::create(const Var &t_var, bool t_with_collaterals) {
++
++    const auto& column = get(Attr::Var::Column, t_var);
++    const double lb = cplex_bound(get(Attr::Var::Lb, t_var));
++    const double ub = cplex_bound(get(Attr::Var::Ub, t_var));
++    const double objective = value(column.obj());
++    const char type = cplex_var_type(get(Attr::Var::Type, t_var));
++    std::string name = t_var.name();
++    char* names[] = { name.data() };
++
++    std::vector<int> indices;
++    std::vector<double> values;
++    if (t_with_collaterals) {
++
++        for (const auto& [ctr, constant] : column.linear()) {
++            indices.emplace_back(*future(ctr).impl());
++            values.emplace_back(value(constant));
++        }
++
++        if (!column.quadratic().empty()) {
++            throw Exception("Cannot add column with quadratic terms.");
++        }
++    }
++
++    const int begin = 0;
++    check(CPXaddcols(m_env, m_model, 1, (int) indices.size(), &objective, &begin, indices.data(), values.data(), &lb, &ub, names), "CPXaddcols");
++
++    auto result = std::make_shared<int>((int) m_columns.size());
++    m_columns.emplace_back(result);
++
++    if (type != CPX_CONTINUOUS) {
++        if (CPXgetprobtype(m_env, m_model) != CPXPROB_MILP) {
++            check(CPXchgprobtype(m_env, m_model, CPXPROB_MILP), "CPXchgprobtype");
++        }
++        const int index = *result;
++        check(CPXchgctype(m_env, m_model, 1, &index, &type), "CPXchgctype");
++    }
++
++    return result;
++}
++
++void Solvers::Cplex::remove(const Var &t_var, std::shared_ptr<int> &t_impl) {
++    const int index = *t_impl;
++    check(CPXdelcols(m_env, m_model, index, index), "CPXdelcols");
++    m_columns.erase(m_columns.begin() + index);
++    for (int j = index, n = (int) m_columns.size() ; j < n ; ++j) {
++        *m_columns[j] = j;
++    }
++}
++
++void Solvers::Cplex::remove(const Ctr &t_ctr, std::shared_ptr<int> &t_impl) {
++    const int index = *t_impl;
++    check(CPXdelrows(m_env, m_model, index, index), "CPXdelrows");
++    m_rows.erase(m_rows.begin() + index);
++    for (int i = index, n = (int) m_rows.size() ; i < n ; ++i) {
++        *m_rows[i] = i;
++    }
++}
++
++void Solvers::Cplex::update(const Var &t_var, std::shared_ptr<int> &t_impl) {
++    std::cout << "SKIPPED UPDATE VAR" << std::endl;
++}
++
++void Solvers::Cplex::update(const Ctr &t_ctr, std::shared_ptr<int> &t_impl) {
++    std::cout << "SKIPPED UPDATE CTR" << std::endl;
++}
++
++void Solvers::Cplex::update_obj() {
++
++    const auto& objective = model().get(Attr::Obj::Expr);
++
++    if (!objective.quadratic().empty()) {
++        throw Exception("Quadratic objectives are not handled by Solvers::Cplex.");
++    }
++
++    const int n_columns = (int) m_columns.size();
++    std::vector<int> indices(n_columns);
++    std::vector<double> coefficients(n_columns, 0.);
++    for (int j = 0 ; j < n_columns ; ++j) {
++        indices[j] = j;
++    }
++    for (const auto& [var, constant] : objective.linear()) {
++        coefficients[*future(var).impl()] += value(constant);
++    }
++
++    check(CPXchgobj(m_env, m_model, n_columns, indices.data(), coefficients.data()), "CPXchgobj");
++    check(CPXchgobjoffset(m_env, m_model, value(objective.constant())), "CPXchgobjoffset");
++    check(CPXchgobjsen(m_env, m_model, model().get(Attr::Obj::Sense) == Minimize ? CPX_MIN : CPX_MAX), "CPXchgobjsen");
++}
++
++void Solvers::Cplex::update_rhs() {
++
++    const auto& rhs = model().get(Attr::Rhs::Expr);
++
++    for (const auto& [ctr, constant] : rhs) {
++        const int index = *future(ctr).impl();
++        const double new_rhs = value(constant);
++        check(CPXchgrhs(m_env, m_model, 1, &index, &new_rhs), "CPXchgrhs");
++    }
++
++}
++
++void Solvers::Cplex::set(const Parameter<double> &t_param, double t_value) {
++
++    if (t_param.is_in_section(Param::Sections::Algorithm)) {
++
++        if (t_param == Param::Algorithm::MIPGap) {
++            check(CPXsetdblparam(m_env, CPXPARAM_MIP_Tolerances_MIPGap, t_value), "CPXsetdblparam");
++        } else if (t_param == Param::Algorithm::CutOff) {
++            const bool minimize = model().get(Attr::Obj::Sense) == Minimize;
++            check(CPXsetdblparam(m_env, minimize ? CPXPARAM_MIP_Tolerances_UpperCutoff : CPXPARAM_MIP_Tolerances_LowerCutoff, cplex_bound(t_value)), "CPXsetdblparam");
++        } else if (t_param == Param::Algorithm::BestObjStop) {
++            m_best_obj_stop_is_set = true;
++        } else if (t_param == Param::Algorithm::BestBoundStop) {
++            m_best_bound_stop_is_set = true;
++        }
++
++    }
++
++    Algorithm::set(t_param, t_value);
++
++}
++
++void Solvers::Cplex::set(const Parameter<bool> &t_param, bool t_value) {
++
++    if (t_param.is_in_section(Param::Sections::Algorithm)) {
++
++        // InfeasibleOrUnboundedInfo is applied at solve time: without primal and dual reductions, CPLEX tells
++        // infeasibility from unboundedness, as Gurobi's InfUnbdInfo.
++        if (t_param == Param::Algorithm::Presolve) {
++            check(CPXsetintparam(m_env, CPXPARAM_Preprocessing_Presolve, t_value ? CPX_ON : CPX_OFF), "CPXsetintparam");
++        }
++
++    }
++
++    Algorithm::set(t_param, t_value);
++
++}
++
++void Solvers::Cplex::set(const Parameter<int> &t_param, int t_value) {
++
++    if (t_param.is_in_section(Param::Sections::Algorithm)) {
++
++        if (t_param == Param::Algorithm::MaxThreads) {
++            check(CPXsetintparam(m_env, CPXPARAM_Threads, t_value), "CPXsetintparam");
++        }
++
++    }
++
++    Algorithm::set(t_param, t_value);
++}
++
++void
++Solvers::Cplex::set(const AttributeWithTypeAndArguments<Constant, Ctr> &t_attr, const Ctr &t_ctr, Constant &&t_value) {
++
++    if (t_attr == Attr::Ctr::Rhs) {
++
++        if (auto& future = this->future(t_ctr) ; future.has_impl()) {
++            const int index = *future.impl();
++            const double rhs = value(t_value);
++            check(CPXchgrhs(m_env, m_model, 1, &index, &rhs), "CPXchgrhs");
++        }
++
++        model().set(Attr::Ctr::Rhs, t_ctr, std::move(t_value));
++
++        return;
++
++    }
++
++    Delegate::set(t_attr, t_ctr, t_value);
++}
++
++void Solvers::Cplex::set(const AttributeWithTypeAndArguments<double, Var> &t_attr, const Var &t_var, double t_value) {
++
++    if (t_attr == Attr::Var::Lb || t_attr == Attr::Var::Ub) {
++
++        if (model().get(Attr::Var::Status, t_var)) {
++
++            const int index = *future(t_var).impl();
++            const char side = t_attr == Attr::Var::Lb ? 'L' : 'U';
++            const double bound = cplex_bound(t_value);
++            check(CPXchgbds(m_env, m_model, 1, &index, &side, &bound), "CPXchgbds");
++            model().set(t_attr, t_var, t_value);
++            return;
++        }
++
++        for (auto& ptr_to_cb : m_callbacks) {
++            ptr_to_cb->update_var_lb(t_var, t_value);
++        }
++
++        return;
++
++    }
++
++    Delegate::set(t_attr, t_var, t_value);
++}
++
++void Solvers::Cplex::set(const AttributeWithTypeAndArguments<int, Var> &t_attr, const Var &t_var, int t_value) {
++
++    if (t_attr == Attr::Var::Type) {
++
++        const int index = *future(t_var).impl();
++        const char type = cplex_var_type(t_value);
++        if (CPXgetprobtype(m_env, m_model) != CPXPROB_MILP && type != CPX_CONTINUOUS) {
++            check(CPXchgprobtype(m_env, m_model, CPXPROB_MILP), "CPXchgprobtype");
++        }
++        if (CPXgetprobtype(m_env, m_model) == CPXPROB_MILP) {
++            check(CPXchgctype(m_env, m_model, 1, &index, &type), "CPXchgctype");
++        }
++        model().set(t_attr, t_var, t_value);
++        return;
++
++    }
++
++    Delegate::set(t_attr, t_var, t_value);
++}
++
++double Solvers::Cplex::get(const AttributeWithTypeAndArguments<double, void> &t_attr) const {
++
++    if (t_attr == Attr::Solution::ObjVal) {
++
++        if (status() == Unbounded) {
++            return unbounded_objective_value();
++        }
++
++        if (status() == Infeasible) {
++            return infeasible_objective_value();
++        }
++
++        if (m_is_in_callback) {
++            return m_candidate_objective;
++        }
++
++        double result = 0.;
++        check(CPXgetobjval(m_env, m_model, &result), "CPXgetobjval");
++        return result;
++    }
++
++    return Delegate::get(t_attr);
++}
++
++Ctr Solvers::Cplex::add_ctr(TempCtr&& t_temporary_constraint) {
++
++    if (m_is_in_callback) {
++
++        m_lazy_begin.emplace_back((int) m_lazy_index.size());
++        for (const auto& [var, constant] : t_temporary_constraint.row().linear()) {
++            m_lazy_index.emplace_back(*future(var).impl());
++            m_lazy_value.emplace_back(value(constant));
++        }
++        m_lazy_sense.emplace_back(cplex_ctr_type(t_temporary_constraint.type()));
++        m_lazy_rhs.emplace_back(value(t_temporary_constraint.row().rhs()));
++
++        auto result = model().add_ctr(std::move(t_temporary_constraint));
++        add_future(result);
++
++        return result;
++    }
++
++    return Solver::add_ctr(std::move(t_temporary_constraint));
++}
++
++void Solvers::Cplex::clear_rhs() {
++
++    const auto& rhs = model().get(Attr::Rhs::Expr);
++
++    for (const auto& [ctr, constant] : rhs) {
++        const int index = *future(ctr).impl();
++        const double zero = 0.;
++        check(CPXchgrhs(m_env, m_model, 1, &index, &zero), "CPXchgrhs");
++    }
++
++    for (const auto& [ctr, constant] : rhs) {
++        model().set(Attr::Ctr::Rhs, ctr, 0.);
++    }
++}
++
++int Solvers::Cplex::sense() const {
++    return model().get(Attr::Obj::Sense);
++}
++
++int CPXPUBLIC Solvers::Cplex::callback(CPXCALLBACKCONTEXTptr t_context, CPXLONG t_context_id, void *t_handle) {
++
++    auto& self = *static_cast<Solvers::Cplex*>(t_handle);
++
++    try {
++        if (t_context_id == CPX_CALLBACKCONTEXT_CANDIDATE) {
++            return self.on_candidate(t_context);
++        }
++        if (t_context_id == CPX_CALLBACKCONTEXT_GLOBAL_PROGRESS) {
++            return self.on_global_progress(t_context);
++        }
++    } catch (...) {
++        self.m_is_in_callback = false;
++        self.m_callback_exception = std::current_exception();
++        CPXcallbackabort(t_context);
++        return 0;
++    }
++
++    return 0;
++}
++
++int Solvers::Cplex::on_candidate(CPXCALLBACKCONTEXTptr t_context) {
++
++    int is_point = 0;
++    check(CPXcallbackcandidateispoint(t_context, &is_point), "CPXcallbackcandidateispoint");
++    if (!is_point) {
++        return 0;
++    }
++
++    m_candidate.resize(m_columns.size());
++    check(CPXcallbackgetcandidatepoint(t_context, m_candidate.data(), 0, (int) m_candidate.size() - 1, &m_candidate_objective), "CPXcallbackgetcandidatepoint");
++
++    m_lazy_rhs.clear();
++    m_lazy_sense.clear();
++    m_lazy_begin.clear();
++    m_lazy_index.clear();
++    m_lazy_value.clear();
++
++    m_is_in_callback = true;
++    set_status(Optimal);
++    set_reason(Proved);
++    call_callback(Event_::BranchAndBound::NewIncumbentFound);
++    m_is_in_callback = false;
++
++    if (violates_a_lazy_constraint()) {
++        check(CPXcallbackrejectcandidate(t_context, (int) m_lazy_rhs.size(), (int) m_lazy_index.size(), m_lazy_rhs.data(),
++                                         m_lazy_sense.data(), m_lazy_begin.data(), m_lazy_index.data(), m_lazy_value.data()),
++              "CPXcallbackrejectcandidate");
++    }
++
++    return 0;
++}
++
++bool Solvers::Cplex::violates_a_lazy_constraint() const {
++
++    // Gurobi keeps a solution that satisfies the lazy constraints added in its callback; CPLEX rejects any candidate
++    // it is asked to. A candidate is rejected only if it violates one of them beyond Gurobi's default FeasibilityTol.
++    const double tolerance = 1e-6;
++
++    for (unsigned int i = 0, n = m_lazy_rhs.size() ; i < n ; ++i) {
++
++        const unsigned int end = i + 1 < n ? m_lazy_begin[i + 1] : m_lazy_index.size();
++        double lhs = 0.;
++        for (unsigned int k = m_lazy_begin[i] ; k < end ; ++k) {
++            lhs += m_lazy_value[k] * m_candidate[m_lazy_index[k]];
++        }
++
++        const double violation = m_lazy_sense[i] == 'L' ? lhs - m_lazy_rhs[i]
++                               : m_lazy_sense[i] == 'G' ? m_lazy_rhs[i] - lhs
++                               : std::abs(lhs - m_lazy_rhs[i]);
++        if (violation > tolerance) {
++            return true;
++        }
++
++    }
++
++    return false;
++}
++
++int Solvers::Cplex::on_global_progress(CPXCALLBACKCONTEXTptr t_context) {
++
++    const bool minimize = model().get(Attr::Obj::Sense) == Minimize;
++
++    int has_incumbent = 0;
++    check(CPXcallbackgetinfoint(t_context, CPXCALLBACKINFO_FEASIBLE, &has_incumbent), "CPXcallbackgetinfoint");
++
++    if (m_best_obj_stop_is_set && has_incumbent) {
++        double incumbent = 0.;
++        check(CPXcallbackgetinfodbl(t_context, CPXCALLBACKINFO_BEST_SOL, &incumbent), "CPXcallbackgetinfodbl");
++        const double stop = get(Param::Algorithm::BestObjStop);
++        if (minimize ? incumbent <= stop : incumbent >= stop) {
++            m_aborted_by_objective_limit = true;
++            CPXcallbackabort(t_context);
++            return 0;
++        }
++    }
++
++    if (m_best_bound_stop_is_set) {
++        double bound = 0.;
++        check(CPXcallbackgetinfodbl(t_context, CPXCALLBACKINFO_BEST_BND, &bound), "CPXcallbackgetinfodbl");
++        const double stop = get(Param::Algorithm::BestBoundStop);
++        if (minimize ? bound >= stop : bound <= stop) {
++            m_aborted_by_objective_limit = true;
++            CPXcallbackabort(t_context);
++            return 0;
++        }
++    }
++
++    return 0;
++}
++
++#endif

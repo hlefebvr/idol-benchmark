@@ -24,8 +24,10 @@ regressions as idol evolves.
 ```
 
 Each script takes `--preset bap` (default: MILP / Striplib branch-and-price)
-or `--preset flambard` (two-stage robust optimization, validation against
-Flambard et al. 2026; see `benchmarks/robust/flambard/README.md`).
+or one of the two-stage robust optimization presets, each a validation of
+idol against the code of a paper (see `benchmarks/robust/README.md`):
+`--preset flambard` (Flambard et al. 2026), `--preset subramanyam`
+(Subramanyam 2022) or `--preset lefebvre` (Lefebvre et al. 2024).
 
 Review `site/index.html` locally, then commit compact statistics and push to
 `main` to trigger the GitHub Actions deployment.
@@ -63,6 +65,8 @@ config/
 benchmarks/
   milp/striplib/       # manifest, method registry, adapter sources
   robust/flambard/     # robust preset: validation against Flambard et al. (2026)
+  robust/subramanyam/  # robust preset: validation against Subramanyam (2022)
+  robust/lefebvre/     # robust preset: validation against Lefebvre et al. (2024)
   bilevel/             # reserved
 scripts/               # shared Python modules and solver adapters
 results/milp/striplib/ # compact versioned statistics (committed)

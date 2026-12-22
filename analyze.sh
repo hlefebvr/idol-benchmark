@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# analyze.sh [--preset bap|flambard|subramanyam] [--no-download] [--campaign-id <id>] [--dry-run]
+# analyze.sh [--preset bap|flambard|subramanyam|lefebvre] [--no-download] [--campaign-id <id>] [--dry-run]
 #
 # Default: download results from HPC, collect statistics and build the website.
 # --no-download: skip the HPC rsync; build entirely from locally retained data
@@ -26,8 +26,10 @@ REPO="$(cd "$(dirname "$0")" && pwd)"
 # --preset bap (default): MILP / Striplib branch-and-price, below.
 # --preset flambard: robust validation against Flambard et al. (2026), handled
 # by benchmarks/robust/flambard/analyze.sh.
-# --preset subramanyam: robust comparison with Subramanyam (2022), handled
+# --preset subramanyam: robust validation against Subramanyam (2022), handled
 # by benchmarks/robust/subramanyam/analyze.sh.
+# --preset lefebvre: robust validation against Lefebvre, Malaguti and Monaci
+# (2024), handled by benchmarks/robust/lefebvre/analyze.sh.
 PRESET=bap
 ARGS=()
 while [[ $# -gt 0 ]]; do
@@ -42,7 +44,8 @@ case "$PRESET" in
     bap) ;;
     flambard) exec "$REPO/benchmarks/robust/flambard/analyze.sh" "$@" ;;
     subramanyam) exec "$REPO/benchmarks/robust/subramanyam/analyze.sh" "$@" ;;
-    *) echo "Unknown preset '$PRESET' (bap, flambard or subramanyam)." >&2; exit 2 ;;
+    lefebvre) exec "$REPO/benchmarks/robust/lefebvre/analyze.sh" "$@" ;;
+    *) echo "Unknown preset '$PRESET' (bap, flambard, subramanyam or lefebvre)." >&2; exit 2 ;;
 esac
 
 # ── Argument parsing ──────────────────────────────────────────────────────────

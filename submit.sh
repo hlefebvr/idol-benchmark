@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# submit.sh [--preset bap|flambard|subramanyam] [options]
+# submit.sh [--preset bap|flambard|subramanyam|lefebvre] [options]
 #
 # In HPC mode (default): run this script ON THE HPC LOGIN NODE after setup.sh.
 #   Reads ready_state.json, generates SLURM job arrays for each method, and
@@ -35,8 +35,10 @@ REPO="$(cd "$(dirname "$0")" && pwd)"
 # --preset bap (default): MILP / Striplib branch-and-price, below.
 # --preset flambard: robust validation against Flambard et al. (2026), handled
 # by benchmarks/robust/flambard/submit.sh.
-# --preset subramanyam: robust comparison with Subramanyam (2022), handled
+# --preset subramanyam: robust validation against Subramanyam (2022), handled
 # by benchmarks/robust/subramanyam/submit.sh.
+# --preset lefebvre: robust validation against Lefebvre, Malaguti and Monaci
+# (2024), handled by benchmarks/robust/lefebvre/submit.sh.
 PRESET=bap
 ARGS=()
 while [[ $# -gt 0 ]]; do
@@ -51,7 +53,8 @@ case "$PRESET" in
     bap) ;;
     flambard) exec "$REPO/benchmarks/robust/flambard/submit.sh" "$@" ;;
     subramanyam) exec "$REPO/benchmarks/robust/subramanyam/submit.sh" "$@" ;;
-    *) echo "Unknown preset '$PRESET' (bap, flambard or subramanyam)." >&2; exit 2 ;;
+    lefebvre) exec "$REPO/benchmarks/robust/lefebvre/submit.sh" "$@" ;;
+    *) echo "Unknown preset '$PRESET' (bap, flambard, subramanyam or lefebvre)." >&2; exit 2 ;;
 esac
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
