@@ -34,7 +34,13 @@ only (the rows with first-stage variables), so the arc duals sum to at most
 one; `--bound-provider 1` bounds the flow-conservation duals by one, the big-M
 of `P_Dual` (valid: shortest-path distances from the source under the arc
 duals). Relaxing every row instead (the default) also normalizes the
-potentials, a different and much slower separation problem. `--zero-one-polytope` asserts that the integer-budget sets are
+potentials, a different and much slower separation problem. The ndp models
+of idol-instances omit the implied flow row of each commodity's source,
+which fixes its potential to zero as in `P_Dual`.
+
+The `--bound-provider` value depends on the violation norm: with `linf`, the
+potentials are at most the sum of the arc duals, one; with `l1`, each arc
+dual is at most one and a potential at most the number of arcs of a path. `--zero-one-polytope` asserts that the integer-budget sets are
 totally unimodular (CMR is not needed).
 
 The authors' code is changed only by `author_code/cplex.patch`, which adds
