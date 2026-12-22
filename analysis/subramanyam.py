@@ -80,11 +80,11 @@ METHODS = {
     },
     "author-kkt": {
         "kind": "author", "pair": "idol-kkt", "label": "Subramanyam LinearizedKKT",
-        "problems": ("cflp", "srp"), "subproblem": "LinearizedKKT",
+        "problems": ("cflp",), "subproblem": "LinearizedKKT",
     },
     "author-dual": {
         "kind": "author", "pair": "idol-dual", "label": "Subramanyam LinearizedDual",
-        "problems": ("cflp", "srp"), "subproblem": "LinearizedDual",
+        "problems": ("cflp",), "subproblem": "LinearizedDual",
     },
     "author-lagrangian": {
         "kind": "author", "pair": "idol-ald", "label": "Subramanyam LagrangianDual",
@@ -94,9 +94,10 @@ METHODS = {
 IDOL_METHODS = [m for m, d in METHODS.items() if d["kind"] == "idol"]
 AUTHOR_METHODS = [m for m, d in METHODS.items() if d["kind"] == "author"]
 NOT_COMPARED = {
-    "srp": "On rostering, the author's LinearizedKKT and LinearizedDual reformulate the continuous part of the "
-           "recourse in the inner master problem of a nested CCG; idol has no such method (KKT-BigM and D-MILP "
-           "require a continuous recourse), so they are run without an idol counterpart.",
+    "srp": "On rostering, only the author's LagrangianDual is compared, with idol ALD: the author's LinearizedKKT "
+           "and LinearizedDual reformulate the continuous part of the mixed-integer recourse in the inner master "
+           "problem of a nested CCG, which idol has no equivalent for (KKT-BigM and D-MILP require a continuous "
+           "recourse), so they are not run.",
 }
 
 

@@ -29,8 +29,8 @@ separation problem.
 
 | Method | Code | Separation | Problems | Compared with |
 |---|---|---|---|---|
-| `author-kkt` | author | `LinearizedKKT` | cflp, srp | `idol-kkt` (cflp) |
-| `author-dual` | author | `LinearizedDual` | cflp, srp | `idol-dual` (cflp) |
+| `author-kkt` | author | `LinearizedKKT` | cflp | `idol-kkt` |
+| `author-dual` | author | `LinearizedDual` | cflp | `idol-dual` |
 | `author-lagrangian` | author | `LagrangianDual` | cflp, srp | `idol-ald` |
 | `idol-kkt` | idol_cl | `KKT-BigM` | cflp | `author-kkt` |
 | `idol-dual` | idol_cl | `D-MILP` | cflp | `author-dual` |
@@ -43,10 +43,12 @@ separation problem.
 - ALD verifies the penalty in deferred mode, as the author's code checks its
   Lagrangian coefficient once the gap is closed; on CFLP it dualizes the
   continuous recourse directly, as the author's dual subproblem.
-- On rostering, the author's LinearizedKKT and LinearizedDual reformulate the
-  continuous part of the recourse in the inner master of a nested CCG. idol
-  has no such method (KKT-BigM and D-MILP need a continuous recourse), so
-  they run without a counterpart.
+- On rostering, only LagrangianDual and idol ALD are compared. The author's
+  LinearizedKKT and LinearizedDual reformulate the continuous part of the
+  recourse in the inner master of a nested CCG; idol has no such method
+  (KKT-BigM and D-MILP need a continuous recourse), so they are not run.
+  Their rostering runs of the first reference campaign are left out of the
+  analysis.
 
 The exact commands are built by `analysis/subramanyam.py` (`idol_command`,
 `author_command`) and shown on the website. The author's code is changed only

@@ -33,6 +33,6 @@
     "cpus_per_task": 1
   },
   "complete": true,
-  "n_planned": 720,
-  "n_found": 720
+  "n_planned": 520,
+  "n_found": 520
 }
