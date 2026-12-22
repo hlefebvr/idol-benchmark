@@ -1,0 +1,44 @@
+[
+  {
+    "type": "idol",
+    "campaign_id": "idol_302d0ecac62a_8d4cf8f3",
+    "idol_sha": "302d0ecac62a25af7549763fab86ee7620a8dbc1",
+    "idol_tag": "",
+    "submitted_at": "2026-12-21T14:19:44.888589Z",
+    "complete": true,
+    "n_found": 1300,
+    "n_planned": 1300,
+    "methods": [
+      "idol-ccg",
+      "idol-sicg"
+    ]
+  },
+  {
+    "type": "refs",
+    "campaign_id": "refs_20261221_141945",
+    "idol_sha": null,
+    "idol_tag": null,
+    "submitted_at": "2026-12-21T14:19:45.902167Z",
+    "complete": true,
+    "n_found": 1300,
+    "n_planned": 1300,
+    "methods": [
+      "flambard-ccg",
+      "flambard-sicg"
+    ]
+  },
+  {
+    "type": "idol",
+    "campaign_id": "idol_1900194af669_a96edc0b",
+    "idol_sha": "1900194af6692f467b3370d04506009fb4fe9a8b",
+    "idol_tag": "",
+    "submitted_at": "2026-12-21T22:39:29.196220Z",
+    "complete": true,
+    "n_found": 1300,
+    "n_planned": 1300,
+    "methods": [
+      "idol-ccg",
+      "idol-sicg"
+    ]
+  }
+]

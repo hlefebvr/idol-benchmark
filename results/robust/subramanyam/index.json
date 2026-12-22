@@ -1,0 +1,32 @@
+[
+  {
+    "type": "idol",
+    "campaign_id": "idol_1900194af669_a96edc0b",
+    "idol_sha": "1900194af6692f467b3370d04506009fb4fe9a8b",
+    "idol_tag": "",
+    "submitted_at": "2026-12-21T22:52:55.101219Z",
+    "complete": true,
+    "n_found": 520,
+    "n_planned": 520,
+    "methods": [
+      "idol-kkt",
+      "idol-dual",
+      "idol-ald"
+    ]
+  },
+  {
+    "type": "refs",
+    "campaign_id": "refs_20261221_225256",
+    "idol_sha": null,
+    "idol_tag": null,
+    "submitted_at": "2026-12-21T22:52:56.792539Z",
+    "complete": true,
+    "n_found": 720,
+    "n_planned": 720,
+    "methods": [
+      "author-kkt",
+      "author-dual",
+      "author-lagrangian"
+    ]
+  }
+]

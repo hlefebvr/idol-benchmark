@@ -1,0 +1,38 @@
+{
+  "preset": "subramanyam",
+  "type": "refs",
+  "campaign_id": "refs_20261221_225256",
+  "generation_id": "20261221_225256_935949",
+  "submitted_at": "2026-12-21T22:52:56.792539Z",
+  "methods": [
+    "author-kkt",
+    "author-dual",
+    "author-lagrangian"
+  ],
+  "idol_sha": null,
+  "idol_tag": null,
+  "idol_cl_sha256": null,
+  "author_commit": "cd5bfcb228799deee3b24aae869a8a0521953a63",
+  "author_patch_sha256": "18682ad8955bcb5ae9232bf80ad47de7894283ccaf74ba2a4c0f49050b00afed",
+  "manifest_sha256": "9c6f237c37a86369b66510b3d514be5e89fc467e62ca5af5bff165d1c988d7a5",
+  "benchmark_sha": "f0eae45d7f933a50f0790f1051ddf9d39a495d62+uncommitted",
+  "versions": {
+    "idol": "0.12.0",
+    "cplex": "libcplex2220.so",
+    "julia": "julia version 1.10.5",
+    "julia_packages": "CPLEX=1.2.0 JuMP=1.33.0 MathOptInterface=1.56.1 RobustOptLagrangianDual=0.1.0",
+    "compiler": "g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-14)",
+    "python": "3.9.25"
+  },
+  "slurm": {
+    "partition": "cpu-dedicated",
+    "account": "dedicated-cpu@lirmm",
+    "qos": "dedicated",
+    "array_max_concurrent": 50,
+    "mem_mb": 10240,
+    "cpus_per_task": 1
+  },
+  "complete": true,
+  "n_planned": 720,
+  "n_found": 720
+}
