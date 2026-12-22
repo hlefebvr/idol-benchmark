@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # analyze.sh [--preset bap|flambard|subramanyam|lefebvre] [--no-download] [--campaign-id <id>] [--dry-run]
+# analyze.sh --preset lefebvre,subramanyam,flambard [--no-download]
 #
 # Default: download results from HPC, collect statistics and build the website.
 # --no-download: skip the HPC rsync; build entirely from locally retained data
@@ -30,6 +31,8 @@ REPO="$(cd "$(dirname "$0")" && pwd)"
 # by benchmarks/robust/subramanyam/analyze.sh.
 # --preset lefebvre: robust validation against Lefebvre, Malaguti and Monaci
 # (2024), handled by benchmarks/robust/lefebvre/analyze.sh.
+# Several presets, comma-separated: each is analyzed in turn with the same
+# options, and the website is built once at the end.
 PRESET=bap
 ARGS=()
 while [[ $# -gt 0 ]]; do
@@ -40,6 +43,23 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 set -- "${ARGS[@]+"${ARGS[@]}"}"
+if [[ "$PRESET" == *,* ]]; then
+    IFS=',' read -r -a PRESETS <<< "$PRESET"
+    for preset in "${PRESETS[@]}"; do
+        case "$preset" in
+            flambard|subramanyam|lefebvre) ;;
+            *) echo "Unknown preset '$preset' in a list (flambard, subramanyam or lefebvre)." >&2; exit 2 ;;
+        esac
+    done
+    for preset in "${PRESETS[@]}"; do
+        echo "=== Preset $preset ==="
+        ANALYZE_NO_SITE=1 "$REPO/benchmarks/robust/$preset/analyze.sh" "$@"
+    done
+    echo "Building the website ..."
+    python3 "$REPO/scripts/build_site.py" --results "$REPO/results" --site "$REPO/site"
+    echo "site/ ready for local review; publication happens when main is pushed."
+    exit 0
+fi
 case "$PRESET" in
     bap) ;;
     flambard) exec "$REPO/benchmarks/robust/flambard/analyze.sh" "$@" ;;

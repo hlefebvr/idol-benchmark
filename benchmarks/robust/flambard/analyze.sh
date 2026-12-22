@@ -55,6 +55,8 @@ if [[ -d "$STAGING" ]]; then
         --complete "${COMPLETE[@]+"${COMPLETE[@]}"}"
 fi
 
+# The top-level ./analyze.sh with several presets builds the site once, after all of them.
+[[ "${ANALYZE_NO_SITE:-0}" == 1 ]] && exit 0
 echo "Building the website ..."
 python3 "$REPO/scripts/build_site.py" --results "$REPO/results" --site "$REPO/site"
 echo "site/ ready for local review; publication happens when main is pushed."
