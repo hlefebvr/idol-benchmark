@@ -108,10 +108,10 @@ def idol_command(method, case, inputs_root, idol_cl="idol_cl", json_output="resu
         command += ["--complete-recourse", "--bound-provider", str(model_dir / "dual_bounds.txt")]
     else:
         # As P_Dual: the largest violation of the capacity rows only (the rows with first-stage variables), so
-        # that the arc duals sum to at most one. The potentials of the flow-conservation rows then lie in [-1, 1]
-        # (shortest-path distances from the source under the arc duals), the big-M of P_Dual.
+        # that the arc duals sum to at most one. dual_bounds.txt bounds the potentials of the flow rows in [0, 1]
+        # (shortest-path distances from the source under the arc duals), the big-M values of P_Dual.
         command += ["--separation-type", "feasibility", "--violation-norm", "linf",
-                    "--elastic-rows", "linking", "--bound-provider", "1"]
+                    "--elastic-rows", "linking", "--bound-provider", str(model_dir / "dual_bounds.txt")]
     if METHODS[method]["algorithm"] == "SICG":
         command += ["--pooled-separation", "on", "--cut-selection", "on",
                     "--pool-expansion", "on", "--mountain-climbing", "off"]
@@ -254,8 +254,7 @@ def input_files(case, idol_instances_root):
         "sha256_par": model_dir / "uncertainty.par",
         "sha256_unc": instance_dir / "uncertainty_sets" / case["uncertainty_set"],
     }
-    if case["problem"] == "fltp":
-        files["sha256_dual_bounds"] = model_dir / "dual_bounds.txt"
+    files["sha256_dual_bounds"] = model_dir / "dual_bounds.txt"
     return files
 
 

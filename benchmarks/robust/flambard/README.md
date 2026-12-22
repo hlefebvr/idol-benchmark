@@ -31,16 +31,18 @@ bounds `dual_bounds.txt` of idol-instances (c_max, the bound of `Q_Dual`);
 ndp uses idol's feasibility separation as `P_Dual`: `--violation-norm linf
 --elastic-rows linking` minimizes the largest violation of the capacity rows
 only (the rows with first-stage variables), so the arc duals sum to at most
-one; `--bound-provider 1` bounds the flow-conservation duals by one, the big-M
-of `P_Dual` (valid: shortest-path distances from the source under the arc
-duals). Relaxing every row instead (the default) also normalizes the
+one; `--bound-provider dual_bounds.txt` bounds the flow-conservation duals in
+[0, 1], the big-M values of `P_Dual` (valid: shortest-path distances from the
+source under the arc duals). Relaxing every row instead (the default) also normalizes the
 potentials, a different and much slower separation problem. The ndp models
 of idol-instances omit the implied flow row of each commodity's source,
 which fixes its potential to zero as in `P_Dual`.
 
-The `--bound-provider` value depends on the violation norm: with `linf`, the
-potentials are at most the sum of the arc duals, one; with `l1`, each arc
-dual is at most one and a potential at most the number of arcs of a path. `--zero-one-polytope` asserts that the integer-budget sets are
+These bounds depend on the violation norm: with `linf`, the potentials are at
+most the sum of the arc duals, one; with `l1`, each arc dual is at most one
+and a potential at most the number of arcs of a path. Bounding the potentials
+in [-1, 1] instead of [0, 1] is valid too, but makes the separation problems
+about four times slower. `--zero-one-polytope` asserts that the integer-budget sets are
 totally unimodular (CMR is not needed).
 
 The authors' code is changed only by `author_code/cplex.patch`, which adds
