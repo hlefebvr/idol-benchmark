@@ -112,11 +112,11 @@ table.t tr:hover td{background:#F8FAFC}
   <div class="tab-panel{% if loop.first %} active{% endif %}" id="tab-{{ tab.id }}">
     {% if tab.not_compared %}<div class="banner info">{{ tab.not_compared }}</div>{% endif %}
     <div class="card">
-      <table class="t"><tr><th>Method</th><th>Solved</th><th>Unsolved at limit</th><th>Errors</th><th>Missing</th><th>Pending</th><th>Shifted geo. mean time (s)</th></tr>
+      <table class="t"><tr><th>Method</th><th>Solved</th><th>Unsolved at time limit</th><th>Stopped before the limit</th><th>Errors</th><th>Missing</th><th>Pending</th><th>Shifted geo. mean time (s)</th></tr>
       {% for s in tab.summary %}<tr><td><span class="dot" style="background:{{ s.color }}"></span>{{ s.label }}</td>
-        <td><strong>{{ s.solved }}</strong>/{{ s.n }}</td><td>{{ s.unsolved }}</td><td>{{ s.error }}</td><td>{{ s.missing }}</td><td>{{ s.pending }}</td>
+        <td><strong>{{ s.solved }}</strong>/{{ s.n }}</td><td>{{ s.at_limit }}</td><td>{{ s.stopped }}</td><td>{{ s.error }}</td><td>{{ s.missing }}</td><td>{{ s.pending }}</td>
         <td>{{ '%.2f' % s.sgm if s.sgm is not none else '–' }}</td></tr>{% endfor %}</table>
-      <p class="caption">Out of {{ tab.n_cases }} cases. Shifted geometric mean (1 s) with unsolved at {{ protocol.time_limit }} s.</p>
+      <p class="caption">Out of {{ tab.n_cases }} cases. "Stopped before the limit": not solved, ended for another reason (e.g. numerical). Shifted geometric mean (1 s) with unsolved at {{ protocol.time_limit }} s.</p>
     </div>
     <div class="row">
       <div class="col card">{{ tab.time | safe }}<p class="caption">Solve time reported by each code; start-up, Julia compilation and the CCG warm-up excluded.</p></div>
@@ -154,7 +154,7 @@ table.t tr:hover td{background:#F8FAFC}
   <div class="card">
     <div class="controls">
       <input id="filter" placeholder="Filter cases…">
-      <select id="problem"><option value="">All problems</option><option value="mkp">mkp</option><option value="flp">flp</option></select>
+      <select id="problem"><option value="">All problems</option><option value="flp">flp</option><option value="mkp">mkp</option></select>
       <select id="status"><option value="">Any status</option><option value="unsolved">Not solved by some method</option><option value="disagree">With a contradiction</option></select>
       <span class="small" id="count"></span>
     </div>

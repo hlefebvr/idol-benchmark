@@ -26,7 +26,7 @@ MANIFEST = REPO / "benchmarks/robust/flambard/manifest.csv"
 COLORS = {"idol-ccg": "#2F42FF", "idol-sicg": "#D62728",
           "flambard-ccg": "#7DA0FA", "flambard-sicg": "#FF9896"}
 DASH = {"idol-ccg": "solid", "idol-sicg": "solid", "flambard-ccg": "dash", "flambard-sicg": "dash"}
-PROBLEMS = [("all", "Both problems"), ("fltp", "Facility location (fltp)"),
+PROBLEMS = [("fltp", "Facility location (fltp)"),
             ("ndp", "Network design (ndp)")]
 PROBLEM_NAMES = {"fltp": "Facility location with uncertain demands and disruptions",
                  "ndp": "Network design with arc disruptions and uncertain demands"}
@@ -107,7 +107,9 @@ def summary(rows_by_method, n_cases):
         table.append({
             "method": method, "label": flambard.METHODS[method]["label"], "color": COLORS[method],
             "solved": len(solved), "n": n_cases,
-            "unsolved": count("feasible", "unknown"), "error": count("error"),
+            "at_limit": sum(r["status"] in ("feasible", "unknown") and r["termination"] == "time_limit" for r in rows),
+            "stopped": sum(r["status"] in ("feasible", "unknown") and r["termination"] != "time_limit" for r in rows),
+            "error": count("error"),
             "missing": count("missing"), "pending": count("pending"),
             "warnings": sum(r["numerical_warning"] for r in solved),
             "sgm": shifted_geomean(times),
@@ -127,8 +129,8 @@ def render(env, results_root, site_dir, generated_at, nav):
 
     tabs = []
     for problem, title in PROBLEMS:
-        in_problem = [r for r in rows if problem == "all" or r["problem"] == problem]
-        n_cases = sum(problem == "all" or c["problem"] == problem for c in cases)
+        in_problem = [r for r in rows if r["problem"] == problem]
+        n_cases = sum(c["problem"] == problem for c in cases)
         by_method = {m: [r for r in in_problem if r["method_id"] == m] for m in methods}
         if not methods:
             break

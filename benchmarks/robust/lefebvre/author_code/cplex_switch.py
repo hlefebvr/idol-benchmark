@@ -31,6 +31,12 @@ EDITS = {
          "set_master_solution_strategy<Solvers::Cplex>()"),
         ("Solver.h", "set_exact_solution_strategy<Solvers::Gurobi>()",
          "set_exact_solution_strategy<Solvers::Cplex>()"),
+        # The solver computing an IIS at each node takes the thread count of
+        # Benders, which defaults to every core of the machine: on a job
+        # limited to one CPU, these threads share it and stall the search.
+        ("Solver.h", "    sp_solver.set(Param::Algorithm::MaxThreads, 1);\n",
+         "    sp_solver.set(Param::Algorithm::MaxThreads, 1);\n"
+         "    benders.set(Param::Algorithm::MaxThreads, 1);\n"),
     ],
     # The CCG code depends on CPLEX instead of Gurobi (its set_solver_CPLEX
     # loads it), and declares Statistics, which it loads: Julia >= 1.9

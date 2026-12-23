@@ -26,9 +26,11 @@ HERE = REPO / "benchmarks/robust/lefebvre"
 MANIFEST = HERE / "manifest.csv"
 COLORS = {"idol-lcg": "#2F42FF", "idol-ald": "#D62728", "author-bc": "#7DA0FA", "author-ccg": "#FF9896"}
 DASH = {m: "solid" if d["kind"] == "idol" else "dash" for m, d in protocol.METHODS.items()}
-PROBLEM_TITLES = {"mkp": "Multiple knapsack (mkp)", "flp": "Facility location (flp)"}
-PROBLEM_NAMES = {"mkp": "Multiple knapsack with uncertain item weights, binary recourse (Section 5.2 of the paper)",
-                 "flp": "Facility location with full facility disruptions, binary recourse (Section 5.1.2)"}
+# The order of the tabs and lists of the page: FLP first.
+SHOWN_PROBLEMS = ("flp", "mkp")
+PROBLEM_TITLES = {"flp": "Facility location (flp)", "mkp": "Multiple knapsack (mkp)"}
+PROBLEM_NAMES = {"flp": "Facility location with full facility disruptions, binary recourse (Section 5.1.2)",
+                 "mkp": "Multiple knapsack with uncertain item weights, binary recourse (Section 5.2 of the paper)"}
 NUMERIC = ["objective", "bound", "time_s", "wall_time_s", "nodes", "cuts", "master_solves"]
 DOWNLOADS = ["manifest.csv", "author_code/cplex_switch.py", "author_code/idol_67113f72_cplex.patch",
              "author_code/state_machine_cpp_macos.patch", "author_code/solve.jl", "author_code/Project.toml",
@@ -71,7 +73,9 @@ def summary(rows_by_method, n_cases):
         table.append({
             "method": method, "label": protocol.METHODS[method]["label"], "color": COLORS[method],
             "solved": sum(protocol.is_solved(r) for r in rows), "n": n_cases,
-            "unsolved": count("feasible", "unknown"), "error": count("error"),
+            "at_limit": sum(r["status"] in ("feasible", "unknown") and r["termination"] == "time_limit" for r in rows),
+            "stopped": sum(r["status"] in ("feasible", "unknown") and r["termination"] != "time_limit" for r in rows),
+            "error": count("error"),
             "missing": count("missing"), "pending": count("pending"), "sgm": shifted_geomean(times),
         })
     return table
@@ -81,7 +85,7 @@ def scatter(rows, idol_method, author_method, cases):
     by_key = {(r["case_id"], r["method_id"]): r for r in rows}
     limit = protocol.TIME_LIMIT_S
     groups = {}
-    for problem, symbol in (("mkp", "circle"), ("flp", "diamond")):
+    for problem, symbol in (("flp", "diamond"), ("mkp", "circle")):
         points = []
         for case in cases:
             if case["problem"] != problem:
@@ -110,7 +114,7 @@ def render(env, results_root, site_dir, generated_at, nav):
     shown = display()
 
     tabs = []
-    for problem in protocol.PROBLEMS:
+    for problem in SHOWN_PROBLEMS:
         in_problem = [m for m in methods if problem in protocol.METHODS[m]["problems"]]
         if not in_problem:
             continue
@@ -183,7 +187,7 @@ def render(env, results_root, site_dir, generated_at, nav):
         idol_meta=idol_campaign[0] if idol_campaign else None,
         refs_meta=refs_campaign[0] if refs_campaign else None,
         campaigns=[m for m, _ in sorted(campaigns, key=lambda c: c[0].get("submitted_at") or "")],
-        n_cases=len(cases), n_by_problem={p: sum(c["problem"] == p for c in cases) for p in protocol.PROBLEMS},
+        n_cases=len(cases), n_by_problem={p: sum(c["problem"] == p for c in cases) for p in SHOWN_PROBLEMS},
         tabs=tabs, scatters=scatters, contradictions=contradictions, failures=failures,
         methods=methods_info, method_ids=methods,
         method_labels={m: d["label"] for m, d in protocol.METHODS.items()},

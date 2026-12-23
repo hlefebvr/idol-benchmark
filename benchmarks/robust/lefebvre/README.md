@@ -58,6 +58,12 @@ changed only to use CPLEX, by `author_code/`:
   They are edits rather than patches so that no content of the private
   repositories is published here.
   - The FLP code uses `Solvers::Cplex` instead of Gurobi.
+  - The FLP code also sets one thread on `Benders`. The solver computing an
+    IIS at each node (`Nodes::BendersIIS`) takes its thread count from
+    `Benders`, whose default is every core of the machine
+    (`std::thread::hardware_concurrency()`). In a SLURM task with one CPU,
+    those threads share it and the search stalls: locally, 1000 threads on
+    10 cores did not finish a 1 s solve in 600 s.
   - MOSEK is disabled in state_opt_cpp, with no tests or examples.
   - The CCG code depends on CPLEX instead of Gurobi. It also declares
     `Statistics`, which it loads: Julia ≥ 1.9 requires the declaration, and

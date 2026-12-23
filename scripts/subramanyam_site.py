@@ -69,7 +69,9 @@ def summary(rows_by_method, n_cases):
         table.append({
             "method": method, "label": protocol.METHODS[method]["label"], "color": COLORS[method],
             "solved": sum(protocol.is_solved(r) for r in rows), "n": n_cases,
-            "unsolved": count("feasible", "unknown"), "error": count("error"),
+            "at_limit": sum(r["status"] in ("feasible", "unknown") and r["termination"] == "time_limit" for r in rows),
+            "stopped": sum(r["status"] in ("feasible", "unknown") and r["termination"] != "time_limit" for r in rows),
+            "error": count("error"),
             "missing": count("missing"), "pending": count("pending"), "sgm": shifted_geomean(times),
         })
     return table
