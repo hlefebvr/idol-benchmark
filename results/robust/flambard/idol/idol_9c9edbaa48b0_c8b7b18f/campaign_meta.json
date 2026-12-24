@@ -1,0 +1,37 @@
+{
+  "preset": "flambard",
+  "type": "idol",
+  "campaign_id": "idol_9c9edbaa48b0_c8b7b18f",
+  "generation_id": "20261222_120606_2237319",
+  "submitted_at": "2026-12-22T12:06:06.571638Z",
+  "methods": [
+    "idol-ccg",
+    "idol-sicg"
+  ],
+  "idol_sha": "9c9edbaa48b09d8757568ab97fd31308feed2e34",
+  "idol_tag": "",
+  "idol_cl_sha256": "c8b7b18fc78e61cf10667545ed517b274d4bae864172738f0d357c87d2bad12b",
+  "author_commit": "a2fba17",
+  "author_patch_sha256": "4c87a6ae3e988318359ba833bee18ee80506071b5ea172699bae0b11bb7da1f6",
+  "manifest_sha256": "2f6f6f87befdc6c5ecbcfe55f21ed9b12018d2aa084b49cc69ef10b0840bc8e2",
+  "benchmark_sha": "41dd3debae822513d31b08ad962b473683a01691+uncommitted",
+  "versions": {
+    "idol": "0.12.0",
+    "cplex": "libcplex2220.so",
+    "julia": "julia version 1.10.5",
+    "julia_packages": "ArgParse=1.2.0 CPLEX=1.2.0 HiGHS=1.29.1 JuMP=1.33.0 MathOptInterface=1.56.1 TimerOutputs=1.2.3",
+    "compiler": "g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-14)",
+    "python": "3.9.25"
+  },
+  "slurm": {
+    "partition": "cpu-dedicated",
+    "account": "dedicated-cpu@lirmm",
+    "qos": "dedicated",
+    "array_max_concurrent": 50,
+    "mem_mb": 10240,
+    "cpus_per_task": 1
+  },
+  "complete": true,
+  "n_planned": 1300,
+  "n_found": 1300
+}

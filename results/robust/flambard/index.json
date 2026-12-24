@@ -40,5 +40,19 @@
       "idol-ccg",
       "idol-sicg"
     ]
+  },
+  {
+    "type": "idol",
+    "campaign_id": "idol_9c9edbaa48b0_c8b7b18f",
+    "idol_sha": "9c9edbaa48b09d8757568ab97fd31308feed2e34",
+    "idol_tag": "",
+    "submitted_at": "2026-12-22T12:06:06.571638Z",
+    "complete": true,
+    "n_found": 1300,
+    "n_planned": 1300,
+    "methods": [
+      "idol-ccg",
+      "idol-sicg"
+    ]
   }
 ]

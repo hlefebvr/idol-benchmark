@@ -28,5 +28,20 @@
       "author-dual",
       "author-lagrangian"
     ]
+  },
+  {
+    "type": "idol",
+    "campaign_id": "idol_9c9edbaa48b0_c8b7b18f",
+    "idol_sha": "9c9edbaa48b09d8757568ab97fd31308feed2e34",
+    "idol_tag": "",
+    "submitted_at": "2026-12-22T12:06:08.086216Z",
+    "complete": true,
+    "n_found": 520,
+    "n_planned": 520,
+    "methods": [
+      "idol-kkt",
+      "idol-dual",
+      "idol-ald"
+    ]
   }
 ]
