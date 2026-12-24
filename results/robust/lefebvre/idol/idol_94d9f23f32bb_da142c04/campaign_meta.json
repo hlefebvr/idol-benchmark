@@ -1,0 +1,46 @@
+{
+  "preset": "lefebvre",
+  "type": "idol",
+  "campaign_id": "idol_94d9f23f32bb_da142c04",
+  "generation_id": "20261223_113724_2494834",
+  "submitted_at": "2026-12-23T11:37:24.217982Z",
+  "methods": [
+    "idol-lcg",
+    "idol-ald"
+  ],
+  "idol_sha": "94d9f23f32bb12f3f798912dd0e73663029ba7d6",
+  "idol_tag": "",
+  "idol_cl_sha256": "da142c0407899b5235f560d965ce23794aab0d858b0670682712387e0ee89a43",
+  "author_commits": {
+    "adjustbale_multiple_knapsack": "3ab4ef54bc09f200ffb5cacd6081fcffce168d34",
+    "state_opt_cpp": "891f0ae85ef4fd70d45431d2aa0b2f16fd40040b",
+    "state_machine_cpp": "53186f1e434f53944585195195ce150c3c6a5a0e",
+    "AC_AdjustableRobustOptimizationWithBinaryUncertainty": "5c2582f44a77732e112f675dbc9bd5006cb183d8",
+    "compare_RobustOptLagrangianDual.jl": "ab06f6e8527d8928531f3e554568135d043ea894",
+    "idol-67113f72": "67113f72617277797c46aa0dcc83b93ca4f351aa"
+  },
+  "patches_sha256": "09462a67a7a02470a85044977fd3cbfc1503fce9cecb912cc376cc4fecad65fa",
+  "refs_sha256": null,
+  "manifest_sha256": "6ce39174021280db57e9ff1335fd65b332452141064605b5cae281b2d11ce6f3",
+  "benchmark_sha": "831a2ec2e112ef699a0acdc4399e7c24f5cd164b+uncommitted",
+  "versions": {
+    "idol": "0.12.0",
+    "cplex": "libcplex2220.so",
+    "julia": "julia version 1.10.5",
+    "julia_packages": "CPLEX=1.2.0 JuMP=1.33.0 MathOptInterface=1.56.1 RobustOptLagrangianDual=0.1.0",
+    "compiler": "c++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-14)",
+    "cmake": "cmake version 3.31.8",
+    "python": "3.9.25"
+  },
+  "slurm": {
+    "partition": "cpu-dedicated",
+    "account": "dedicated-cpu@lirmm",
+    "qos": "dedicated",
+    "array_max_concurrent": 50,
+    "mem_mb": 10240,
+    "cpus_per_task": 1
+  },
+  "complete": true,
+  "n_planned": 1680,
+  "n_found": 1680
+}

@@ -56,6 +56,9 @@ def compact_row(case, method, record, absent_status):
     if record is None:
         row.update(status=absent_status, termination=absent_status)
         return row
+    if method == "author-bc":
+        amend = lefebvre.amend_flp_result if case["problem"] == "flp" else lefebvre.amend_mkp_result
+        record = amend(record)
     for key in COLUMNS[3:]:
         if key in record:
             row[key] = record[key]

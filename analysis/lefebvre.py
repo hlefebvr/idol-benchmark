@@ -44,6 +44,9 @@ WALL_GRACE_S = 900
 OBJECTIVE_AGREE_REL = 2e-4
 BOUND_AGREE_ABS = 1e-3
 BOUND_AGREE_REL = 1e-6
+# The authors' branch-and-cut codes print their values with the default
+# precision of C++ streams, 6 significant digits: half a unit of the last one.
+PRINTED_REL = {"author-bc": 5e-6}
 
 GITHUB = "https://github.com/hlefebvr/%s.git"
 # Reference code, at the commits that produced the paper's results (private
@@ -319,21 +322,34 @@ def parse_mkp_output(text):
         fields = line.strip().split(",")
         if len(fields) < 13 or not fields[0].startswith("instance_mkp_"):
             continue
-        budget, native = int(fields[4]), fields[6]
-        lower, upper = finite_or_none(fields[8], 1e300), finite_or_none(fields[9], 1e300)
-        if native == "Optimal":
-            status, termination = "optimal", "normal"
-        elif native == "Infeasible":
-            status, termination = "infeasible", "normal"
-        else:
-            termination = "time_limit" if native in ("TimeFeasible", "TimeInfeasible") else "other"
-            status = "feasible" if upper is not None else "unknown"
-        results[budget] = {
-            "status": status, "termination": termination, "native_status": native,
-            "objective": upper, "bound": lower, "time_s": finite_or_none(fields[5]),
+        budget = int(fields[4])
+        results[budget] = amend_mkp_result({
+            "native_status": fields[6],
+            "objective": finite_or_none(fields[9], 1e300), "bound": finite_or_none(fields[8], 1e300),
+            "time_s": finite_or_none(fields[5]),
             "metrics": {"nodes": int(fields[10]), "cuts": int(fields[11]), "master_solves": None},
-        }
+        })
     return results
+
+
+def amend_mkp_result(result):
+    """Status of a result of mkp_solve. The status it prints is that of the
+    last solve of the restricted master (rmp.solution_status() in
+    mkp_solve_main.cpp), not that of the algorithm: a run is solved when it
+    ends before its time limit with the bounds of its branch-and-bound equal
+    (it stops then: no run of the campaign ends otherwise), and an unsolved
+    run that ends at its time limit is a time limit."""
+    upper, lower, time_s = result.get("objective"), result.get("bound"), finite_or_none(result.get("time_s"))
+    ended_early = time_s is not None and time_s < TIME_LIMIT_S
+    if ended_early and upper is not None and lower is not None \
+            and upper - lower <= REL_GAP * max(abs(upper), 1.0):
+        status, termination = "optimal", "normal"
+    elif ended_early and upper is None and lower is None and result["native_status"] == "Infeasible":
+        status, termination = "infeasible", "normal"
+    else:
+        status = "feasible" if upper is not None else "unknown"
+        termination = "other" if ended_early else "time_limit"
+    return dict(result, status=status, termination=termination)
 
 
 def parse_flp_output(text):
@@ -355,14 +371,39 @@ def parse_flp_output(text):
         else:
             termination = "time_limit" if reason == "TimeLimit" else "other"
             status = "feasible" if objective is not None else "unknown"
-        results[budget] = {
+        results[budget] = amend_flp_result({
             "status": status, "termination": termination, "native_status": "%s (%s)" % (native, reason),
             "objective": objective,
             "bound": objective - abs_gap if objective is not None and abs_gap is not None else None,
             "time_s": finite_or_none(fields[5]),
             "metrics": {"nodes": int(float(fields[6])), "cuts": int(float(fields[9])), "master_solves": None},
-        }
+        })
     return results
+
+
+def amend_flp_result(result):
+    """The bound of an unsolved run of the FLP branch-and-cut (idol 67113f72)
+    is not valid, and a "Fail (NotSpecified)" is a time limit when the time is
+    exhausted. The node solver, Benders, gets the remaining time:
+    - when the time runs out in a solve of its master or subproblem, the node
+      is not solved to optimality and the run is a "Fail (NotSpecified)"; the
+      lower bound is then updated without the failed node and its unsolved
+      siblings, and becomes the objective when no other node is active
+      (BranchAndBound.cpp, execute and update_best_lower_bound);
+    - when it runs out between two of its iterations, Benders stops with the
+      status of its master, Optimal (Benders.cpp, main_loop and
+      stopping_condition), and the node takes the value of a master that
+      lacks cuts (Nodes_BendersIIS.h): the master maximizes over the
+      disruptions theta <= f(xi; x, y) for the generated (x, y) only, so this
+      value is at least the bound of the node, max over xi of min over (x, y).
+    The objective, a solution, remains."""
+    if result.get("status") in ("optimal", "infeasible"):
+        return result
+    termination = result["termination"]
+    if result.get("native_status") == "Fail (NotSpecified)":
+        time_s = finite_or_none(result.get("time_s"))
+        termination = "time_limit" if time_s is not None and time_s >= TIME_LIMIT_S else termination
+    return dict(result, bound=None, termination=termination)
 
 
 def normalize_ccg(json_path, time_limit=TIME_LIMIT_S):
@@ -411,10 +452,11 @@ def contradictions(results):
     for i, a in enumerate(methods):
         for b in methods[i + 1:]:
             ra, rb = results[a], results[b]
+            printed = PRINTED_REL.get(a, 0.0) + PRINTED_REL.get(b, 0.0)
             if ra["status"] == "optimal" and rb["status"] == "optimal" \
                     and ra["objective"] is not None and rb["objective"] is not None \
                     and abs(ra["objective"] - rb["objective"]) \
-                    > OBJECTIVE_AGREE_REL * max(abs(ra["objective"]), abs(rb["objective"]), 1.0):
+                    > (OBJECTIVE_AGREE_REL + printed) * max(abs(ra["objective"]), abs(rb["objective"]), 1.0):
                 found.append(("objective_mismatch", a, b,
                               "optimal values %.10g and %.10g" % (ra["objective"], rb["objective"])))
             for x, y in ((a, b), (b, a)):
@@ -425,7 +467,7 @@ def contradictions(results):
                                   % (x, y, ry["objective"])))
                 if rx["bound"] is not None and ry["objective"] is not None \
                         and rx["bound"] - ry["objective"] \
-                        > BOUND_AGREE_ABS + BOUND_AGREE_REL * max(abs(rx["bound"]), abs(ry["objective"])):
+                        > BOUND_AGREE_ABS + (BOUND_AGREE_REL + printed) * max(abs(rx["bound"]), abs(ry["objective"])):
                     found.append(("bound_violation", x, y,
                                   "lower bound %.10g of %s above the solution value %.10g of %s"
                                   % (rx["bound"], x, ry["objective"], y)))
