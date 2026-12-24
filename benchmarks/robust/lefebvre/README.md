@@ -65,6 +65,10 @@ changed only to use CPLEX, by `author_code/`:
     those threads share it and the search stalls: locally, 1000 threads on
     10 cores did not finish a 1 s solve in 600 s.
   - MOSEK is disabled in state_opt_cpp, with no tests or examples.
+  - state_opt_cpp, on which the MKP code is built, runs every CPLEX solve
+    with one thread instead of two. In the first reference campaign, run
+    with two threads in one-CPU SLURM tasks, the MKP code took 40 to 70
+    times its local time, against 1 to 3 times for idol.
   - The CCG code depends on CPLEX instead of Gurobi. It also declares
     `Statistics`, which it loads: Julia ≥ 1.9 requires the declaration, and
     the behaviour is unchanged.

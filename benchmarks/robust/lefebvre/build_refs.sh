@@ -10,7 +10,8 @@
 # The sources are copied and changed only by
 #   author_code/cplex_switch.py        state_opt_cpp: MOSEK disabled (CPLEX is
 #                                      the only solver used), no tests or
-#                                      examples; the FLP code uses CPLEX
+#                                      examples, one CPLEX thread; the FLP
+#                                      code uses CPLEX
 #                                      instead of Gurobi. CPLEX_PATH is
 #                                      appended to the parameters.cfg of
 #                                      state_opt_cpp.

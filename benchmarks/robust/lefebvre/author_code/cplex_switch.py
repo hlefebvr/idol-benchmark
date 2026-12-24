@@ -23,6 +23,11 @@ EDITS = {
         ("parameters.cfg", "COMPILE_TESTS = YES", "COMPILE_TESTS = NO"),
         ("parameters.cfg", "COMPILE_EXAMPLES = YES", "COMPILE_EXAMPLES = NO"),
         ("cmake/state_opt_cpp-config.cmake.in", "# Finds mosek\nfind_dependency(MOSEK REQUIRED)\n", ""),
+        # Every CPLEX solve of the MKP code runs with two threads; in a job
+        # limited to one CPU, they share it.
+        ("state_opt_cpp/src/solver-interfaces/cplex/cplex_Cplex.cpp",
+         "m_cplex.setParam(IloCplex::Param::Threads, 2);",
+         "m_cplex.setParam(IloCplex::Param::Threads, 1);"),
     ],
     # The FLP branch-and-cut uses CPLEX instead of Gurobi.
     "AC_AdjustableRobustOptimizationWithBinaryUncertainty": [
